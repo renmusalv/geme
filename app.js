@@ -128,7 +128,7 @@ function showEditor(){
  if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
  if(d.id==='puzzle')form.append(sel('puzzleSize','拼图规格',[[2,'2 × 2'],[3,'3 × 3']]));
  const adv=el('details','fieldset');adv.append(el('summary','','反馈与进阶'));const retry=new Set(['bubble','drag','find','bridge','spell','order','group','trace','puzzle','voice','link','single']);if(retry.has(d.id))adv.append(sel('retry','答错后',['true','false'].map((x,i)=>[x,i?'结束作答':'允许再试'])));
- if(['bubble','spell','order','flip','group','puzzle','link','single'].includes(d.id))adv.append(sel('shuffle','打乱对象顺序',[['false','不打乱'],['true','每次重玩打乱']]));
+ if(['spell','order','flip','group','puzzle','link','single'].includes(d.id))adv.append(sel('shuffle','打乱对象顺序',[['false','不打乱'],['true','每次重玩打乱']]));
  adv.append(field('explanation','解析文案','textarea'));form.append(adv);
  setNotice('配置仅保存在本浏览器。');
 }
@@ -284,9 +284,29 @@ function bubbleBlow(){
  }
  return fx;
 }
+// Select eligible content in rotation, then shuffle its lanes independently.
+let lastBubbleOpening=[];
+function bubblePositionLayout(items,previous=[],random=Math.random){
+ const order=items.slice(),prior=new Map(previous.map(({item,lane})=>[lane,item]));
+ if(order.length===1){
+  const lanes=[0,1,2].filter(lane=>prior.get(lane)!==order[0]);
+  return [{item:order[0],lane:lanes[Math.floor(random()*lanes.length)]}];
+ }
+ for(let i=order.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1));
+  [order[i],order[j]]=[order[j],order[i]];
+ }
+ // A shuffle can return the same lane. Swap those items without creating
+ // new matches: option identities and lane assignments are unique.
+ for(let i=0;i<order.length;i++)if(prior.get(i)===order[i]){
+  const offset=1+Math.floor(random()*(order.length-1)),j=(i+offset)%order.length;
+  [order[i],order[j]]=[order[j],order[i]];
+ }
+ return order.map((item,lane)=>({item,lane}));
+}
 function nextBubbleWave(){
  if(s.ended)return;
- const wave=[],pool=s.order;
+ const wave=[],pool=indices(m.items.length);
  let cursor=s.bubbleCursor??0;
  for(let tried=0;tried<pool.length&&wave.length<c.bubbleCount;tried++){
    const i=pool[cursor%pool.length];cursor++;
@@ -295,6 +315,9 @@ function nextBubbleWave(){
  const phase=s.bubblePhase??0;
  s.bubblePhase=(phase+1)%BUBBLE_DRIFT_MS.length;
  s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
+ const first=!s.bubbleLayout;
+ s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
+ if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
  render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD+120);
 }
@@ -327,16 +350,17 @@ function tapBubble(i,b){
  }
 }
 PLAY.bubble=()=>{
- const x=el('div','bubble-field'),wave=s.bubbleWave??[];
+ const x=el('div','bubble-field'),layout=s.bubbleLayout??[];
  x.style.setProperty('--bubble-lead',BUBBLE_BLOW_LEAD+'ms');
- x.style.setProperty('--cols',Math.min(4,wave.length||1));
- x.style.setProperty('--rows',wave.length>4?2:1);x.classList.toggle('two-rows',wave.length>4);
- x.classList.toggle('dense',wave.length>=4);
- for(const [lane,i] of wave.entries()){
-   const slot=el('div','bubble-lane');
+ x.style.setProperty('--cols',layout.length===1?3:Math.min(4,layout.length||1));
+ x.style.setProperty('--rows',layout.length>4?2:1);x.classList.toggle('two-rows',layout.length>4);
+ x.classList.toggle('dense',layout.length>=4);
+ for(const [index,{lane,item:i}] of layout.entries()){
+   const slot=el('div','bubble-lane');slot.dataset.lane=String(lane);
+   if(layout.length===1)slot.style.gridColumnStart=String(lane+1);
    slot.style.setProperty('--sway',(lane%2===0?'1':'-1'));
    slot.style.setProperty('--skew',((lane%4)*13-17)+'px');
-   slot.style.setProperty('--bubble-time',s.bubbleDrift[lane]+'ms');
+   slot.style.setProperty('--bubble-time',s.bubbleDrift[index]+'ms');
    const label=m.items[i],b=tile(label,()=>tapBubble(i,b),'bubble float-bubble');
    if(!bubbleSprite(b,label)){
     // Reserve more space for an isolated letter, picture, or vocabulary word.
