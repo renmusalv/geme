@@ -397,3 +397,24 @@ body.game-expanded{overflow:hidden}
  .stage:is(.faithful,[data-game="bubble"]) .game-top .prompt{padding:3px 7px;font-size:clamp(15px,3.5cqw,20px);line-height:1.2}
  .stage:is(.faithful,[data-game="bubble"]) .game-top .progress{font-size:11px}
 }
+
+.teacher-section{min-width:0;margin:4px 0 0;padding:10px;border:1px solid #dce7f3;border-radius:12px;display:grid;gap:8px;background:#f8fbff}
+.teacher-section legend{font-weight:800;font-size:14px;color:#283f58;padding:0 4px}
+.teacher-note{font-size:12px;color:#536981;margin:0;line-height:1.5}
+.teacher-list,.teacher-members{display:grid;gap:7px;min-width:0}
+.teacher-card{border:1px solid #d8e3f0;border-radius:9px;background:#fff;padding:8px;display:grid;gap:5px;min-width:0}
+.teacher-card.teacher-selected{border-color:#79b5a0;background:#f0faf5}
+.teacher-card-top,.teacher-tools{display:flex;align-items:center;gap:4px;min-width:0;flex-wrap:wrap}
+.teacher-card-top{justify-content:space-between;font-size:12px;color:#395771}
+.teacher-field{display:grid;gap:3px;min-width:0;margin:0;font-size:12px;color:#45617b;font-weight:650}
+.teacher-field input{width:100%;min-width:0;min-height:38px;border:1px solid #c4d5e7;border-radius:7px;background:#fff;padding:5px 8px;color:#233950;font-size:14px}
+.teacher-answer{display:flex;align-items:center;gap:6px;width:max-content;min-height:31px;margin:0;font-size:13px;font-weight:750;color:#244d42;cursor:pointer}
+.teacher-answer input{margin:0;width:17px;height:17px;accent-color:#167653}
+.teacher-quota{grid-template-columns:1fr 70px;align-items:center}
+.teacher-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.teacher-small,.teacher-add{border:1px solid #bdd0e5;border-radius:7px;background:#f1f7ff;color:#244f79;min-height:31px;padding:3px 8px;font-weight:700;font-size:12px;cursor:pointer}
+.teacher-add{min-height:36px;text-align:center}
+.teacher-small:disabled,.teacher-add:disabled{opacity:.43;cursor:default}
+.teacher-card :focus-visible,.teacher-add:focus-visible{outline:2px solid #2468b2;outline-offset:2px}
+.teacher-members .teacher-card{background:#f7fafd}
+@media(max-width:760px){.teacher-add,.teacher-field input{min-height:44px}.teacher-answer,.teacher-small{min-height:40px}}

@@ -106,6 +106,7 @@ function openGame(){const id=decodeURIComponentSafe(location.hash.slice(1));if(i
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
 function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
+let readTeacherContent=null;
 function showEditor(){
  const form=$('editor');form.replaceChildren();
  function field(k,label,type,opt,help){const w=el('label','field'),title=el('span','',label),input=el(type==='textarea'?'textarea':type==='select'?'select':'input');input.name=k;
@@ -114,39 +115,14 @@ function showEditor(){
  }
  const sel=(k,label,list)=>field(k,label,'select',list);
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])),field('prompt','题干','text'));
- const spec={bubble:['泡泡内容','每行一项，例如 小狗、小猫、小兔（各占一行）。中文直接显示；填 🐶、🐱、🐰 使用原画。'],mole:['出现对象','每行填写一个题目对象，例如 apple、banana。'],repeat:['点击对象 / 奖励','第一行为点击对象，第二行为奖励。'],drag:['物品与接收对象','每行一个；最后一行为接收对象。'],flip:['卡片配对','每行「图片或词=对应词」，共 2～5 对。'],find:['场景物品','每行一个；最多 12 个分布在场景里。'],bridge:['场景选项','每行一个选项。每答对一次铺一块石头，铺满三块后过河。'],spell:['字母顺序','每行一个，以正确顺序填写。'],order:['卡片顺序','每行一张，以正确顺序填写。'],group:['物品与类别','每行「类别=物品1,物品2」。'],voice:['画面提示 / 可接受答案','首行展示提示，其余每行一个可接受答案。'],link:['连线对应项','每行「左项=右项」，共 2～6 对。'],single:['场景选项','每行一个选项，点选后立刻判定。']}[d.id];
- if(spec)form.append(field('items',spec[0],'textarea',null,spec[1]));
- if(LIST.has(d.id))form.append(field('answers','正确项序号','text',null,['bubble','find'].includes(d.id)?'从 1 开始。多个序号可用逗号或顿号分隔，例如 1、2。':'从 1 开始，只填一个序号。'));
- if(d.id==='bubble'){
-  form.append(field('bubbleCount','每次出现的泡泡数','number',[1,8],'最多同时出现 8 个；不够时只显示仍可出现的选项。'));
-  const group=el('fieldset','target-quotas'),values=el('div','target-quota-values');
-  const savedCounts={...c.bubbleTargets};
-  group.append(el('legend','','每个正确选项需点中几次'),values,el('small','','每项可设 1～20 次，未点够的选项会继续出现。'));
-  form.append(group);
-  function syncTargets(){
-   for(const input of values.querySelectorAll('input'))savedCounts[input.dataset.target]=input.value;
-   const items=lines(form.elements.namedItem('items').value),keys=targetKeys(form.elements.namedItem('answers').value,items.length);
-   const old=new Map([...values.querySelectorAll('.field')].map(row=>[Number(row.querySelector('input').dataset.target),row]));
-   if(!keys.length){values.replaceChildren(el('p','help','请先填写正确项序号。'));return;}
-   if(values.firstElementChild?.classList.contains('help'))values.replaceChildren();
-   for(const [key,row] of old)if(!keys.includes(key))row.remove();
-   keys.forEach((key,position)=>{
-    const row=old.get(key)||field('bubble-hit-'+key,'','number',[1,20]),input=row.querySelector('input');
-    row.firstElementChild.textContent='第 '+key+' 项 · '+bubbleName(items[key-1]);
-    if(!old.has(key)){input.dataset.target=key;input.value=savedCounts[key]??1;input.required=true;}
-    if(values.children[position]!==row)values.insertBefore(row,values.children[position]||null);
-   });
-  }
-  form.elements.namedItem('answers').addEventListener('input',syncTargets);
-  form.elements.namedItem('items').addEventListener('input',syncTargets);
-  syncTargets();
- }
+ readTeacherContent=teacherEditor(d,c,form);
+ if(d.id==='bubble')form.append(field('bubbleCount','每次出现的泡泡数','number',[1,8],'最多同时出现 8 个；不够时只显示仍可出现的选项。'));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
   const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
   const title=el('strong','field','玩法规则');title.id='mole-rules-title';
   const row=el('div','row');row.append(field('count','命中目标次数','number',[1,20]),field('speed','每只停留时长（毫秒）','number',[650,4000]));
-  rules.append(title,sel('moleBomb','炸弹干扰',[['true','开启'],['false','关闭']]),row);form.append(rules);
+  rules.append(title,field('moleBomb','炸弹干扰','select',[['true','开启'],['false','关闭']],'关掉炸弹后，题目仍需有一个普通干扰项。'),row);form.append(rules);
  }
  if(d.id==='voice')form.append(sel('language','听题 / 识别语言',[['en-US','英语'],['zh-CN','普通话']]));
  if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
@@ -157,7 +133,14 @@ function showEditor(){
  setNotice('配置仅保存在本浏览器。');
 }
 function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
-$('editor').onsubmit=e=>{e.preventDefault();const raw=Object.fromEntries(new FormData(e.currentTarget));for(const k of ['retry','shuffle','moleBomb'])if(k in raw)raw[k]=raw[k]==='true';if(d.id==='bubble'){raw.bubbleTargets=Object.fromEntries([...e.currentTarget.querySelectorAll('[data-target]')].map(input=>[input.dataset.target,input.value]));}try{apply({...c,...raw},'配置已应用。')}catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}};
+$('editor').onsubmit=e=>{
+ e.preventDefault();
+ const raw=Object.fromEntries(new FormData(e.currentTarget));
+ delete raw['teacher-correct'];
+ for(const k of ['retry','shuffle','moleBomb'])if(k in raw)raw[k]=raw[k]==='true';
+ try{apply({...c,...raw,...readTeacherContent?.()},'配置已应用。')}
+ catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}
+};
 $('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>32000)throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
