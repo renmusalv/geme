@@ -1,0 +1,556 @@
+'use strict';
+const $=id=>document.getElementById(id);
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
+const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，铺满三块就能过河。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
+const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
+const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
+const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
+const fields=s=>String(s??'').split(/[,，]/).map(v=>v.trim()).filter(Boolean);
+// Chinese IMEs often emit full-width digits or use 、 as the list separator
+// when entering answer numbers. Do not normalize the actual learning content.
+const answerNumbers=s=>[...new Set(String(s??'').normalize('NFKC').split(/[,、;\s]+/).filter(Boolean).map(v=>/^[0-9]+$/.test(v)?Number(v):NaN))];
+const targetKeys=(answers,n)=>answerNumbers(answers).filter(k=>Number.isInteger(k)&&k>=1&&k<=n);
+function bubbleQuotas(d,config,custom){
+ const sample=config.items===d.items.join('\n')&&config.answers===d.answers.join(',');
+ return Object.fromEntries(targetKeys(config.answers,lines(config.items).length).map(k=>
+  [k,between(custom?.[k],1,20,sample?d.bubbleTargets?.[k]??1:1)]));
+}
+// Old bridge configs stored several pipe-delimited rows. Carry over the first
+// usable answer set into the single-question editor without changing other settings.
+function migrateBridge(d,raw){
+ if(d.id!=='bridge'||typeof raw?.items!=='string'||fields(raw.answers).length)return raw;
+ const old=lines(raw.items);if(!old.length||!old.every(row=>row.split('|').length===3))return raw;
+ for(const row of old){
+  const [prompt,values,index]=row.split('|').map(v=>v.trim()),options=fields(values),answer=Number(index);
+  if(prompt&&options.length>=2&&options.length<=8&&Number.isInteger(answer)&&answer>=1&&answer<=options.length){
+   const title=raw.prompt&&!['听一听，找到对应的单词。','帮小狐狸过河！'].includes(raw.prompt)?raw.prompt:prompt;
+   return {...raw,prompt:title,items:options.join('\n'),answers:String(answer)};
+  }
+ }
+ return raw;
+}
+const clean=(d,raw)=>{raw=migrateBridge(d,raw);const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],...(d.id==='bubble'?[['bubbleCount',1,8]]:[]),['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble')o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);if(d.id==='mole'&&o.items==='apple\nbanana')o.items+='\n💣';return o;};
+function moleKey(label){
+ const v=label.normalize('NFKC').trim().toLowerCase();
+ return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
+}
+function moleDistractors(items,answer){
+ const seen=new Set([moleKey(items[answer])]);
+ return items.flatMap((label,i)=>{const key=moleKey(label);if(seen.has(key))return [];seen.add(key);return [i];});
+}
+const singleAnswer=new Set(['single','mole','drag','bridge']);
+function resolve(d,c){
+ const raw=lines(c.items), id=d.id;
+ if(!c.prompt.trim())throw Error('请填写题干。');
+ if(raw.some(x=>x.length>140))throw Error('每行题目内容最多 140 字。');
+ if(LIST.has(id)){
+   const items=raw.slice(0,id==='find'?12:8), n=items.length-(id==='drag'?1:0), answer=answerNumbers(c.answers);
+   if(n<2||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
+   if(!answer.length||answer.some(i=>!Number.isInteger(i)||i<1||i>n)||(singleAnswer.has(id)&&answer.length!==1))throw Error('配置未应用：正确项请填 1～'+n+' 之间的'+(singleAnswer.has(id)?'一个序号。':'序号，例如 1 或 1、2。'));
+   const resolved={items,answer:answer.map(i=>i-1)};
+   if(id==='mole'){
+    if(moleKey(items[answer[0]-1])==='bomb')throw Error('炸弹只能作为干扰项，请选择其他正确项。');
+    resolved.distractors=moleDistractors(items,answer[0]-1);
+    if(!resolved.distractors.length)throw Error('至少添加 1 个与正确项不同的干扰项。');
+   }
+   if(id==='bubble'){
+    const quotas=bubbleQuotas(d,c,c.bubbleTargets);
+    resolved.needed=answer.map(i=>quotas[i]).reduce((n,count)=>n+count,0);
+    resolved.quotas=Object.fromEntries(answer.map(i=>[i-1,quotas[i]]));
+   }
+   return resolved;
+ }
+ if(PAIR.has(id)){
+   if(raw.length<2||raw.length>(id==='flip'?5:6)||raw.some(x=>x.split('=').length!==2||x.split('=').some(a=>!a.trim())))throw Error('每行用等号分隔，填写 2～'+(id==='flip'?'5':'6')+' 组。');
+   const pairs=raw.map(l=>l.split('=').map(v=>v.trim()));
+   if(id==='group'&&(pairs.some(p=>!fields(p[1]).length)||pairs.flatMap(p=>fields(p[1])).length>12))throw Error('每个分类至少放 1 项，全部物品不超过 12 个。');
+   return {pairs};
+ }
+ if(['spell','order'].includes(id)&&(raw.length<2||raw.length>8))throw Error('依照正确顺序填 2～8 行。');
+ if(['voice','repeat'].includes(id)&&(raw.length<2||raw.length>(id==='voice'?7:2)))throw Error(id==='voice'?'第 1 行是提示物，其余 1～6 行为可接受答案。':'请分别填写点击对象与奖励，共 2 行。');
+ return {items:raw};
+}
+// The editor and guided learning share the same authored configuration.
+function gameConfig(game,stored){
+ const cfg=clean(game,stored);
+ try{resolve(game,cfg);return cfg;}catch{return defaults(game);}
+}
+let saved={};try{const v=JSON.parse(localStorage.getItem('gameplay-lab-v1')||'{}');if(v&&typeof v==='object')saved=v;}catch{}
+let d,c,m,s,generation=0;let timers=new Set(), recording=null,recognition=null,stream=null, recordingUrl='',dragger=null,moleAction=null,dragSuppressUntil=0;
+function after(fn,ms){const g=generation,id=setTimeout(()=>{timers.delete(id);if(g===generation)fn()},ms);timers.add(id);return id;}
+function persist(){try{localStorage.setItem('gameplay-lab-v1',JSON.stringify(saved));return true}catch{return false}}
+function stopIO(){if(recognition){try{recognition.abort()}catch{}recognition=null;}if(recording&&recording.state!=='inactive'){try{recording.stop()}catch{}}recording=null;stream?.getTracks().forEach(t=>t.stop());stream=null;if(recordingUrl){URL.revokeObjectURL(recordingUrl);recordingUrl='';}}
+function escText(el,value){el.textContent=value;return el}
+function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
+function button(cls,txt,fn){const b=el('button',cls,txt);b.type='button';if(fn)b.onclick=fn;return b;}
+function mix(items){const list=items.slice();for(let i=list.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[list[i],list[j]]=[list[j],list[i]];}if(list.length>1&&list.every((v,i)=>v===items[i]))list.push(list.shift());return list;}
+const indices=n=>Array.from({length:n},(_,i)=>i);
+const ordered=n=>c.shuffle?mix(indices(n)):indices(n);
+function pickGame(id){if(d?.id!==id)location.hash=id;else reset();}
+function openGame(){const id=decodeURIComponentSafe(location.hash.slice(1));if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
+ $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
+ showEditor();reset();
+}
+function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
+function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
+function showEditor(){
+ const form=$('editor');form.replaceChildren();
+ function field(k,label,type,opt,help){const w=el('label','field'),title=el('span','',label),input=el(type==='textarea'?'textarea':type==='select'?'select':'input');input.name=k;
+  if(type==='textarea'){input.rows=k==='items'?4:2;input.maxLength=k==='items'?1800:280;} else if(type==='select'){for(const [v,n] of opt){const o=el('option','',n);o.value=v;input.append(o);}}else{input.type=type;if(type==='number'){[input.min,input.max]=opt;input.step=1;}else input.maxLength=280;}
+  input.value=String(c[k]);w.append(title,input);if(help)w.append(el('small','',help));return w;
+ }
+ const sel=(k,label,list)=>field(k,label,'select',list);
+ form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])),field('prompt','题干','text'));
+ const spec={bubble:['泡泡内容','每行一项，例如 小狗、小猫、小兔（各占一行）。中文直接显示；填 🐶、🐱、🐰 使用原画。'],mole:['出现对象','每行一个对象，正确项和干扰项会穿插、逐只出现。填 💣 或「炸弹」显示炸弹干扰项。'],repeat:['点击对象 / 奖励','第一行为点击对象，第二行为奖励。'],drag:['物品与接收对象','每行一个；最后一行为接收对象。'],flip:['卡片配对','每行「图片或词=对应词」，共 2～5 对。'],find:['场景物品','每行一个；最多 12 个分布在场景里。'],bridge:['场景选项','每行一个选项。每答对一次铺一块石头，铺满三块后过河。'],spell:['字母顺序','每行一个，以正确顺序填写。'],order:['卡片顺序','每行一张，以正确顺序填写。'],group:['物品与类别','每行「类别=物品1,物品2」。'],voice:['画面提示 / 可接受答案','首行展示提示，其余每行一个可接受答案。'],link:['连线对应项','每行「左项=右项」，共 2～6 对。'],single:['场景选项','每行一个选项，点选后立刻判定。']}[d.id];
+ if(spec)form.append(field('items',spec[0],'textarea',null,spec[1]));
+ if(LIST.has(d.id))form.append(field('answers','正确项序号','text',null,['bubble','find'].includes(d.id)?'从 1 开始。多个序号可用逗号或顿号分隔，例如 1、2。':'从 1 开始，只填一个序号。'));
+ if(d.id==='bubble'){
+  form.append(field('bubbleCount','每次出现的泡泡数','number',[1,8],'最多同时出现 8 个；不够时只显示仍可出现的选项。'));
+  const group=el('fieldset','target-quotas'),values=el('div','target-quota-values');
+  const savedCounts={...c.bubbleTargets};
+  group.append(el('legend','','每个正确选项需点中几次'),values,el('small','','每项可设 1～20 次，未点够的选项会继续出现。'));
+  form.append(group);
+  function syncTargets(){
+   for(const input of values.querySelectorAll('input'))savedCounts[input.dataset.target]=input.value;
+   const items=lines(form.elements.namedItem('items').value),keys=targetKeys(form.elements.namedItem('answers').value,items.length);
+   const old=new Map([...values.querySelectorAll('.field')].map(row=>[Number(row.querySelector('input').dataset.target),row]));
+   if(!keys.length){values.replaceChildren(el('p','help','请先填写正确项序号。'));return;}
+   if(values.firstElementChild?.classList.contains('help'))values.replaceChildren();
+   for(const [key,row] of old)if(!keys.includes(key))row.remove();
+   keys.forEach((key,position)=>{
+    const row=old.get(key)||field('bubble-hit-'+key,'','number',[1,20]),input=row.querySelector('input');
+    row.firstElementChild.textContent='第 '+key+' 项 · '+bubbleName(items[key-1]);
+    if(!old.has(key)){input.dataset.target=key;input.value=savedCounts[key]??1;input.required=true;}
+    if(values.children[position]!==row)values.insertBefore(row,values.children[position]||null);
+   });
+  }
+  form.elements.namedItem('answers').addEventListener('input',syncTargets);
+  form.elements.namedItem('items').addEventListener('input',syncTargets);
+  syncTargets();
+ }
+ if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
+ if(d.id==='mole'){const row=el('div','row');row.append(field('count','命中目标次数','number',[1,20]),field('speed','每只停留时长（毫秒）','number',[650,4000]));form.append(row);}
+ if(d.id==='voice')form.append(sel('language','听题 / 识别语言',[['en-US','英语'],['zh-CN','普通话']]));
+ if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
+ if(d.id==='puzzle')form.append(sel('puzzleSize','拼图规格',[[2,'2 × 2'],[3,'3 × 3']]));
+ const adv=el('details','fieldset');adv.append(el('summary','','反馈与进阶'));const retry=new Set(['bubble','drag','find','bridge','spell','order','group','trace','puzzle','voice','link','single']);if(retry.has(d.id))adv.append(sel('retry','答错后',['true','false'].map((x,i)=>[x,i?'结束作答':'允许再试'])));
+ if(['bubble','spell','order','flip','group','puzzle','link','single'].includes(d.id))adv.append(sel('shuffle','打乱对象顺序',[['false','不打乱'],['true','每次重玩打乱']]));
+ adv.append(field('explanation','解析文案','textarea'));form.append(adv);
+ setNotice('配置仅保存在本浏览器。');
+}
+function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+$('editor').onsubmit=e=>{e.preventDefault();const raw=Object.fromEntries(new FormData(e.currentTarget));for(const k of ['retry','shuffle'])if(k in raw)raw[k]=raw[k]==='true';if(d.id==='bubble'){raw.bubbleTargets=Object.fromEntries([...e.currentTarget.querySelectorAll('[data-target]')].map(input=>[input.dataset.target,input.value]));}try{apply({...c,...raw},'配置已应用。')}catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}};
+$('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
+$('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
+$('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>32000)throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
+$('restart').onclick=()=>reset();
+$('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
+const answerTypes=new Set(['good','bad','progress','notice']);
+function paintFeedback(hint){
+ const show=answerTypes.has(s.hintType)&&s.hintUntil>performance.now();
+ hint.textContent=s.hint;hint.dataset.type=s.hintType;hint.dataset.active=String(show);
+}
+function say(text,type=''){
+ if(type==='bad'&&!s.ended)s.hadMistake=true;
+ s.hint=text;s.hintType=type;s.hintUntil=answerTypes.has(type)?performance.now()+1850:0;
+ const status=$('feedback');status.textContent=text;status.dataset.type=type;
+ const hint=$('stage').querySelector('.in-game-hint');if(hint)paintFeedback(hint);
+ if(s.hintUntil){
+  const until=s.hintUntil;
+  after(()=>{if(s.hintUntil===until){s.hintUntil=0;const last=$('stage').querySelector('.in-game-hint');if(last)paintFeedback(last);}},1850);
+ }
+}
+function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
+function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
+function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
+function reset(){globalThis.lessonUI?.clear();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;m=resolve(d,c);s=ready();$('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;say(hints[d.id]);if(d.id==='bubble')nextBubbleWave();else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();}
+function speak(text){if(!('speechSynthesis'in window)){say('此浏览器暂不支持朗读。','notice');return;}try{const u=new SpeechSynthesisUtterance(text);u.lang=d.id==='voice'?c.language:(/[\u3400-\u9fff]/.test(text)?'zh-CN':'en-US');speechSynthesis.cancel();speechSynthesis.speak(u);}catch{say('暂时无法朗读。','notice')}}
+function selected(i){s.selected=s.selected===i?null:i;render();}
+function wrongGlow(i,t){s.glow=i;mistake(t);render();if(!s.ended)after(()=>{s.glow=null;if(dragger)$('stage').querySelectorAll('.bad').forEach(b=>b.classList.remove('bad'));else render()},380);}
+function handled(fn){return ()=>{if(!s.ended)fn();};}
+function tile(txt,fn,cl=''){const b=button('tile '+cl,txt,fn&&handled(fn));if(s.ended)b.disabled=true;return b;}
+function mat(help){const x=el('div','mat');if(help)x.append(el('p','help',help));return x;}
+const isLearning=()=>Boolean(globalThis.lessonUI?.active());
+function updateProgress(progress){
+ if(!progress)return;
+ const lesson=globalThis.lessonUI?.questionProgress();
+ progress.hidden=!lesson;
+ progress.textContent=lesson??'';
+ if(lesson)progress.setAttribute('aria-label','学习题目进度：'+lesson);
+ else progress.removeAttribute('aria-label');
+}
+function showStageResult(stage){
+ if(globalThis.lessonUI)return;
+ if(!stage.querySelector('.stage-result'))stage.append(el('div','stage-result'+(s.win?'':' unsuccessful'),s.win?'✓ 完成':'未完成'));
+ if(!stage.querySelector('.stage-replay'))stage.append(button('stage-replay','再玩一次',reset));
+}
+function render(){
+ const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
+ stage.dataset.game=d.id;stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ const bg=SKINS[d.id][c.skin],art='url("'+siteAsset('assets/'+bg+'.webp')+'")';stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
+ const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',c.prompt),progress=el('span','progress');
+ if([...c.prompt].length>24)copy.tabIndex=0;
+ prompt.append(copy);
+ const back=button('figma-nav','',()=>{if(globalThis.lessonUI?.active()){globalThis.lessonUI.exit();return;}if(document.fullscreenElement){document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}const picker=$('mobile-games');if(picker.offsetParent)picker.focus();else $('games').querySelector('.active')?.focus();});
+ const listen=button('figma-nav','',()=>speak(stage.dataset.spoken||c.prompt));
+ for(const [control,asset,label] of [[back,'figma-back.svg','回到玩法列表'],[listen,'figma-audio.svg','播放题干']]){
+   const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=48;icon.height=48;
+   control.append(icon);control.title=label;control.setAttribute('aria-label',label);
+ }
+ head.append(back,prompt,progress,listen);
+ delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
+ const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
+ updateProgress(progress);if(s.ended)showStageResult(stage);
+ if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
+ if(voiceActive)$('voiceSim')?.focus({preventScroll:true});
+ if(d.id==='link'&&!stage.classList.contains('faithful'))drawLinks();
+}
+const PLAY={};
+const BRIDGE_STONES=3,BRIDGE_POS=[44,94,170,246,312];
+function bridgeWalk(step,via){
+ s.bridgeWalkFrom=s.bridgeStep??0;s.bridgeStep=step;s.bridgeVia=via;render();
+}
+function tapBridge(i){
+ if(s.ended||s.bridgeLocked)return;
+ if(i!==m.answer[0]){
+  s.glow=i;mistake('这不是要找的选项，再试试。');render();
+  if(!s.ended)after(()=>{if(!s.bridgeLocked&&s.glow===i){s.glow=null;render();}},380);
+  return;
+ }
+ s.glow=null;s.hits++;s.bridgeLocked=true;s.bridgeJustLaid=s.hits-1;
+ const hit=s.hits,left=BRIDGE_STONES-hit;
+ say(left?'答对了！继续铺路。':'答对了！最后一块铺好了。','good');
+ render();
+ after(()=>{
+  s.bridgeJustLaid=null;
+  if(left){
+   bridgeWalk(hit);
+   after(()=>{s.bridgeWalkFrom=null;s.order=mix(s.order);s.bridgeLocked=false;render();},395);
+  }else{
+   // One uninterrupted last move: touch the new stone, then step off onto the shore.
+   bridgeWalk(BRIDGE_STONES+1,BRIDGE_STONES);
+   after(()=>{s.bridgeWalkFrom=null;finish(true,'路铺好了，顺利过河！');render();},670);
+  }
+ },220);
+}
+// Use separate timings for each slot. Rotate the ordering on the next
+// spawn so an answer is not consistently faster or slower than distractors.
+const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
+function bubbleDriftTimes(count,phase){
+ return Array.from({length:count},(_,i)=>BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]);
+}
+// The original answer artwork is flattened. Display just the intended object
+// from the original fill as an interactive sprite, not a static answer underlay.
+const ANIMAL_TOKEN={'🐶':0,'🐱':1,'🐰':2};
+const ANIMAL_LABEL=['小狗','小猫','小兔'];
+const bubbleName=value=>Object.hasOwn(ANIMAL_TOKEN,value)?ANIMAL_LABEL[ANIMAL_TOKEN[value]]:value;
+const BUBBLE_SPRITES=[{asset:'492-1140.webp',rects:[[330,317,268,275],[614,317,268,275],[898,317,268,275]]},
+ {asset:'492-1156.webp',rects:[[334,325,266,266],[626,325,266,266],[920,325,266,266]]}];
+function bubbleSprite(b,label){
+ if(!Object.hasOwn(ANIMAL_TOKEN,label))return false;
+ const k=ANIMAL_TOKEN[label],{asset,rects}=BUBBLE_SPRITES[c.skin],[x,y,w,h]=rects[k];
+ const art=el('span','bubble-art');art.setAttribute('aria-hidden','true');
+ art.style.backgroundImage='url("'+siteAsset('assets/'+asset)+'")';
+ art.style.backgroundSize=(1280/w*100)+'% '+(720/h*100)+'%';
+ art.style.backgroundPosition=(x/(1280-w)*100)+'% '+(y/(720-h)*100)+'%';
+ b.textContent='';b.classList.add('animal-bubble');b.setAttribute('aria-label','泡泡 '+ANIMAL_LABEL[k]);b.append(art);return true;
+}
+function nextBubbleWave(){
+ if(s.ended)return;
+ const wave=[],pool=s.order;
+ let cursor=s.bubbleCursor??0;
+ for(let tried=0;tried<pool.length&&wave.length<c.bubbleCount;tried++){
+   const i=pool[cursor%pool.length];cursor++;
+   if(!s.matched.has(i))wave.push(i);
+ }
+ const phase=s.bubblePhase??0;
+ s.bubblePhase=(phase+1)%BUBBLE_DRIFT_MS.length;
+ s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
+ s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
+ render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+120);
+}
+function scheduleBubbleWave(delay){
+ if(s.bubbleTimer){clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);}
+ s.bubbleTimer=after(nextBubbleWave,delay);
+
+}
+function tapBubble(i,b){
+ if(s.ended||b.disabled||s.bubblePopped.has(i)||s.matched.has(i))return;
+ if(!m.answer.includes(i)){
+   mistake('这个泡泡不是目标，再看看题干。');
+   if(s.ended){render();return;}
+   b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
+ }
+ const required=m.quotas[i],count=(s.bubbleHits[i]??0)+1;
+ s.hits++;s.bubbleHits[i]=count;s.bubblePopped.add(i);
+ if(count>=required)s.matched.add(i);
+ b.disabled=true;b.parentNode.classList.add('popped');
+ const stage=$('stage');updateProgress(stage.querySelector('.progress'));
+ if(s.hits>=m.needed){
+  clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
+  finish(true,'太棒了，目标泡泡都点够啦！');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
+ }else{
+  say('点对了！继续找。','good');
+  // Once the visible targets have been popped, another set can drift in sooner.
+  if(!s.bubbleWave.some(j=>m.quotas[j]&&!s.bubblePopped.has(j)&&!s.matched.has(j))){
+   scheduleBubbleWave(1150);
+  }
+ }
+}
+PLAY.bubble=()=>{
+ const x=el('div','bubble-field'),wave=s.bubbleWave??[];
+ x.style.setProperty('--cols',Math.min(4,wave.length||1));
+ x.style.setProperty('--rows',wave.length>4?2:1);x.classList.toggle('two-rows',wave.length>4);
+ x.classList.toggle('dense',wave.length>=4);
+ for(const [lane,i] of wave.entries()){
+   const slot=el('div','bubble-lane');
+   slot.style.setProperty('--sway',(lane%2===0?'1':'-1'));
+   slot.style.setProperty('--skew',((lane%4)*13-17)+'px');
+   slot.style.setProperty('--bubble-time',s.bubbleDrift[lane]+'ms');
+   const label=m.items[i],b=tile(label,()=>tapBubble(i,b),'bubble float-bubble');
+   if(!bubbleSprite(b,label)){
+    // Reserve more space for an isolated letter, picture, or vocabulary word.
+    const length=[...label].length;
+    const scale=length<=2?1:length<=5?.77:length<=9?.62:length<=20?.48:.33;
+    b.style.setProperty('--label-scale',String(scale));b.classList.add('word-bubble');
+    const content=el('span','bubble-label',label);b.replaceChildren(content);
+    b.setAttribute('aria-label','泡泡 '+label);b.title=label;
+   }
+   slot.addEventListener('animationend',e=>{if(e.target===slot&&e.animationName==='bubble-float'){slot.classList.add('drifted');b.disabled=true;}});
+   b.dataset.focus='choice-'+i;
+   b.disabled||=s.bubblePopped.has(i)||s.matched.has(i);if(s.bubblePopped.has(i)||s.matched.has(i))slot.classList.add('popped');
+   slot.append(b);x.append(slot);
+ }
+ return x;
+};
+function oneOf(i){if(s.matched.has(i))return;if(!m.answer.includes(i)){wrongGlow(i,'这个不是目标，再看看题干。');return;}s.matched.add(i);if(s.matched.size===m.answer.length)finish();else say('找对了！继续找。','good');render();}
+PLAY.single=()=>{const x=mat('选一个场景物品'), grid=el('div','optGrid');for(const i of s.order){const b=tile(m.items[i],()=>oneOf(i),'big '+(s.matched.has(i)?'good':s.glow===i?'bad':''));b.dataset.focus='choice-'+i;grid.append(b);}x.append(grid);return x;};
+PLAY.find=()=>{const x=el('div','objects'),loc=[[13,20],[26,77],[50,35],[77,16],[67,76],[39,60],[85,57],[12,50],[84,83],[29,29],[62,54],[51,87]];m.items.forEach((v,i)=>{const b=tile(v,()=>oneOf(i),s.matched.has(i)?'good':s.glow===i?'bad':'');b.style.left=loc[i][0]+'%';b.style.top=loc[i][1]+'%';b.disabled||=s.matched.has(i);b.dataset.focus='object-'+i;b.setAttribute('aria-label','场景物品 '+v+'，位置 '+(i+1));x.append(b);});return x;};
+PLAY.repeat=()=>{const x=mat(s.ended?'奖励解锁！':'点一点，解锁奖励'),b=tile(s.win?m.items[1]:m.items[0],()=>{s.hits++;if(s.hits>=c.count)finish(true,'完成啦，奖励已解锁！');render();},'big '+(s.win?'good':''));b.dataset.focus='repeat';b.style.justifySelf='center';x.append(b);return x;};
+function nextMoleEntry(answer,distractors,previous,random=Math.random){
+ const holes=indices(6).filter(x=>x!==previous?.hole);
+ const kind=previous?.run>=2?(previous.kind==='target'?'distractor':'target'):(random()<.58?'target':'distractor');
+ const unused=distractors.filter(x=>x!==previous?.item),pool=unused.length?unused:distractors;
+ return {hole:holes[Math.floor(random()*holes.length)],
+  item:kind==='target'?answer:pool[Math.floor(random()*pool.length)],
+  kind,run:previous?.kind===kind?previous.run+1:1,status:''};
+}
+function cancelMole(){
+ clearTimeout(moleAction);timers.delete(moleAction);moleAction=null;
+}
+function scheduleMole(delay,fn=popMole){
+ cancelMole();moleAction=after(fn,delay);
+}
+function popMole(){
+ if(!s.running||s.ended)return;
+ const entry=nextMoleEntry(m.answer[0],m.distractors,s.lastMole);
+ s.lastMole=entry;s.moleSlots=[entry];render();
+ const duration=Math.round(c.speed*(.9+Math.random()*.2));
+ scheduleMole(duration,retreatMole);
+}
+function retreatMole(){
+ if(!s.running||s.ended)return;
+ const sprite=$('stage').querySelector('.mole-person');
+ if(sprite){sprite.disabled=true;sprite.classList.add('mole-retreat');}
+ scheduleMole(170,()=>{
+  s.moleSlots=[];render();scheduleMole(95+Math.floor(Math.random()*170));
+ });
+}
+function tapMole(entry,control){
+ if(s.ended||!s.running||entry.status||!s.moleSlots.includes(entry))return;
+ const right=entry.item===m.answer[0],target=m.items[m.answer[0]],label=m.items[entry.item],bomb=moleKey(label)==='bomb';
+ entry.status=right?'hit':'miss';
+ control.disabled=true;
+ control.classList.add('mole-'+entry.status);
+ const badge=el('span','mole-feedback',right?'✓':'×');badge.setAttribute('aria-hidden','true');control.append(badge);
+ control.setAttribute('aria-label','出现 '+(bomb?'炸弹':label)+'，'+(right?'点对了':'不是目标'));
+ if(right){
+  s.hits++;
+  const stage=$('stage');updateProgress(stage.querySelector('.progress'));
+  if(s.hits>=c.count){
+   s.running=false;cancelMole();finish(true,'点对了！目标都找齐啦。');
+   stage.querySelectorAll('.mole-person').forEach(b=>b.disabled=true);showStageResult(stage);
+  }else{
+   say('点对了！继续找。','good');scheduleMole(360,retreatMole);
+  }
+ }else{
+  say(bomb?'点到炸弹了！继续找目标。':'点错了，这不是 '+target+'。再找找！','bad');
+  scheduleMole(430,retreatMole);
+ }
+}
+PLAY.flip=()=>{const x=mat('翻开两张卡片找对应项'),grid=el('div','cardGrid');grid.style.setProperty('--cols',m.pairs.length<3?'2':m.pairs.length>4?'5':'3');
+ s.deck.forEach(i=>{const pair=Math.floor(i/2),match=s.matched.has(pair),seen=s.picked.includes(i),b=tile(match||seen?m.pairs[pair][i%2]:'✦',()=>{if(s.picked.length===2||s.picked.includes(i)||match)return;s.picked.push(i);if(s.picked.length===2){const pair2=Math.floor(s.picked[0]/2);if(pair2===pair){s.matched.add(pair);s.picked=[];if(s.matched.size===m.pairs.length)finish();else say('配成一对！','good');}else{say('不是同一组，记住它们的位置。','bad');after(()=>{s.picked=[];render()},820);}}render();},'card '+(match?'good':seen?'sel':'back'));b.disabled||=match;b.dataset.focus='flip-'+i;b.setAttribute('aria-label',seen||match?b.textContent:'翻开卡片 '+(s.deck.indexOf(i)+1));grid.append(b);});x.append(grid);return x;};
+// All six drag games use viewport client coordinates. Keep the exact point
+// that was grabbed (not the center) and use a separate, transparent overlay.
+function endDrag(block){
+ if(!dragger)return;
+ const z=dragger;dragger=null;
+ z.layer?.remove();z.b.classList.remove('drag-in-flight');z.target?.classList.remove('hot');
+ if(z.b.hasPointerCapture?.(z.pid))try{z.b.releasePointerCapture(z.pid);}catch{}
+ if(block)dragSuppressUntil=performance.now()+450;
+}
+function withDrag(b,i,move){
+ b.classList.add('drag-item');b.dataset.focus='drag-'+i;b.draggable=false;
+ b.addEventListener('dragstart',e=>e.preventDefault());
+ b.addEventListener('pointerdown',e=>{
+  if(s.ended||b.disabled||e.button!==0||dragger)return;
+  const box=b.getBoundingClientRect();
+  dragger={i,x:e.clientX,y:e.clientY,grabX:e.clientX-box.left,grabY:e.clientY-box.top,
+   width:box.width,height:box.height,pid:e.pointerId,ghost:null,move,b,stage:b.closest('.stage')};
+ });
+ b.addEventListener('lostpointercapture',e=>{if(dragger?.b===b&&dragger.pid===e.pointerId)endDrag(true);});
+ b.onclick=e=>{if(!s.ended&&!suppressDragClick(e))selected(i);};return b;
+}
+function suppressDragClick(e){return Boolean(e?.detail)&&performance.now()<dragSuppressUntil;}
+document.addEventListener('pointerdown',()=>{if(!dragger)dragSuppressUntil=0;},true);
+function freezeDragArt(source,clone){
+ const styles=getComputedStyle(source);
+ for(let i=0;i<styles.length;i++){const key=styles[i];clone.style.setProperty(key,styles.getPropertyValue(key));}
+ clone.style.transition='none';clone.style.animation='none';clone.style.pointerEvents='none';
+ clone.removeAttribute('id');clone.removeAttribute('data-focus');clone.removeAttribute('data-drop');
+ for(let i=0;i<source.children.length;i++)freezeDragArt(source.children[i],clone.children[i]);
+}
+function startDrag(z){
+ const ghost=z.b.cloneNode(true);freezeDragArt(z.b,ghost);
+ ghost.className='drag-ghost';ghost.setAttribute('aria-hidden','true');ghost.tabIndex=-1;
+ Object.assign(ghost.style,{position:'absolute',inset:'auto',left:'0px',top:'0px',margin:'0',
+  width:z.width+'px',height:z.height+'px',minWidth:'0',minHeight:'0',maxWidth:'none',
+  maxHeight:'none',boxSizing:'border-box',transform:'none',translate:'none',scale:'none',rotate:'none',
+  visibility:'visible',opacity:'1',zIndex:'auto'});
+ const fullscreen=document.fullscreenElement;
+ z.layer=el('div','drag-overlay'+(fullscreen?' in-fullscreen':''));
+ z.layer.setAttribute('aria-hidden','true');z.layer.append(ghost);(fullscreen||document.body).append(z.layer);
+ z.ghost=ghost;z.b.classList.add('drag-in-flight');
+ try{z.b.setPointerCapture(z.pid);}catch{}
+}
+function dragPosition(z,x,y,origin){
+ return {left:x-z.grabX-origin.left,top:y-z.grabY-origin.top};
+}
+function dropAt(z,x,y){
+ const target=document.elementFromPoint(x,y)?.closest('[data-drop]');
+ return target&&target!==z.b&&!target.disabled&&z.stage?.contains(target)?target:null;
+}
+document.addEventListener('pointermove',e=>{
+ const z=dragger;if(!z||z.pid!==e.pointerId)return;
+ if(!z.ghost&&Math.hypot(e.clientX-z.x,e.clientY-z.y)>6)startDrag(z);
+ if(!z.ghost)return;
+ const pos=dragPosition(z,e.clientX,e.clientY,z.layer.getBoundingClientRect());
+ z.ghost.style.left=pos.left+'px';z.ghost.style.top=pos.top+'px';
+ const target=dropAt(z,e.clientX,e.clientY);
+ if(target!==z.target){z.target?.classList.remove('hot');target?.classList.add('hot');z.target=target;}
+});
+document.addEventListener('pointerup',e=>{
+ const z=dragger;if(!z||z.pid!==e.pointerId)return;
+ const target=z.ghost?dropAt(z,e.clientX,e.clientY):null;
+ endDrag(Boolean(z.ghost));
+ if(s.ended)return;
+ if(target)z.move(z.i,Number(target.dataset.drop));
+ else if(z.ghost)say(d.id==='link'?'没有连到卡片，拖到另一张卡片上。':'没有放进目标位置，可以再拖一次。','notice');
+});
+document.addEventListener('pointercancel',e=>{if(dragger?.pid===e.pointerId)endDrag(false);});
+document.addEventListener('fullscreenchange',()=>endDrag(true));
+window.addEventListener('blur',()=>endDrag(false));
+function drop(node,i,move){node.classList.add('drop');node.dataset.drop=i;node.dataset.focus='drop-'+i;node.onclick=e=>{if(!s.ended&&!suppressDragClick(e)&&s.selected!==null)move(s.selected,i);};return node;}
+PLAY.drag=()=>{const x=mat('把对的物品送过去'),row=el('div','tokens');const move=(i,j)=>{if(j!==0)return;if(i===m.answer[0]){s.matched.add(i);finish();render();}else wrongGlow(i,'接收对象要的是另一件物品。');};
+ const dest=drop(tile(m.items.at(-1),null,'big slot '+(s.win?'good':'')),0,move);dest.style.justifySelf='center';dest.setAttribute('aria-label','接收对象 '+m.items.at(-1));x.append(dest);
+ m.items.slice(0,-1).forEach((v,i)=>row.append(withDrag(tile(v,null,s.selected===i?'sel':s.matched.has(i)?'good':s.glow===i?'bad':''),i,move)));x.append(row);return x;};
+function sortPlay(){
+ const x=mat(d.id==='spell'?'把字母放入下面的空格。':'按事情发生的顺序放入编号格。'), row=el('div','tokens'),slots=el('div','slots');
+ const move=(i,j)=>{if(s.placed[j]!==undefined||Object.values(s.placed).includes(i))return;if(i!==j&&!(d.id==='spell'&&m.items[i]===m.items[j])){wrongGlow(i,'这个位置不对，再试一次。');return;}s.placed[j]=i;s.selected=null;s.glow=null;if(Object.keys(s.placed).length===m.items.length)finish();else say('放对了！','good');render();};
+ for(const i of s.order){const put=Object.values(s.placed).includes(i),b=tile(m.items[i],null,put?'good':s.selected===i?'sel':s.glow===i?'bad':'');b.disabled||=put;row.append(withDrag(b,i,move));}
+ m.items.forEach((_,j)=>{const k=s.placed[j],b=drop(tile(k===undefined?String(j+1):m.items[k],null,'slot '+(k!==undefined?'good':'')),j,move);b.disabled||=k!==undefined;b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);slots.append(b);});x.append(row,slots);return x;
+}
+PLAY.spell=PLAY.order=sortPlay;
+PLAY.group=()=>{const x=mat('每个类别可放多个物品'), row=el('div','tokens'),dest=el('div','slots'),items=m.pairs.flatMap(([_,str],j)=>fields(str).map(v=>({v,j})));
+ const move=(i,j)=>{if(s.matched.has(i))return;if(items[i].j!==j){wrongGlow(i,'这个物品不属于这一类。');return;}s.matched.add(i);s.selected=null;s.glow=null;if(s.matched.size===items.length)finish();else say('归类正确！','good');render();};
+ for(const i of s.order.length?s.order:(s.groupOrder??=ordered(items.length))){const v=items[i].v,b=tile(v,null,s.matched.has(i)?'good':s.selected===i?'sel':s.glow===i?'bad':'');b.disabled||=s.matched.has(i);row.append(withDrag(b,i,move));}
+ m.pairs.forEach(([label],j)=>{const placed=[...s.matched].filter(i=>items[i].j===j).map(i=>items[i].v);dest.append(drop(tile(label+(placed.length?' '+placed.join(' '):''),null,'slot '+(placed.length?'good':'')),j,move));});x.append(row,dest);return x;};
+function linkWrong(i,j){
+ if(s.linkError||s.ended)return;
+ s.selected=null;s.glow=null;s.linkError=new Set([i,j]);
+ mistake('这两张不是一对，再找找。');render();
+ after(()=>{s.linkError=null;render();},430);
+}
+PLAY.link=()=>{const x=mat('配对成功后会保留连线'),w=el('div','linkWrap'),left=el('div','col'),right=el('div','col'),svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('aria-hidden','true');
+ const move=(i,j)=>{if(s.matched.has(i)||s.matched.has(j))return;if(i!==j){wrongGlow(i,'左右不是一对，再找找。');return;}s.matched.add(i);s.selected=null;s.glow=null;if(s.matched.size===m.pairs.length)finish();else say('连对了！','good');render();};
+ m.pairs.forEach(([a],i)=>{const b=tile(a,null,s.matched.has(i)?'good':s.selected===i?'sel':s.glow===i?'bad':'');b.dataset.l=i;b.disabled||=s.matched.has(i);left.append(withDrag(b,i,move));});
+ for(const j of s.columns){const b=drop(tile(m.pairs[j][1],null,s.matched.has(j)?'good':''),j,move);b.dataset.r=j;b.disabled||=s.matched.has(j);right.append(b);}
+ w.append(svg,left,right);x.append(w);return x;};
+function drawLinks(){if($('stage').classList.contains('faithful'))return;const w=$('stage').querySelector('.linkWrap');if(!w)return;const svg=w.firstChild,b=w.getBoundingClientRect();svg.replaceChildren();svg.setAttribute('viewBox','0 0 '+b.width+' '+b.height);
+ for(const i of s.matched){const a=w.querySelector('[data-l="'+i+'"]').getBoundingClientRect(),z=w.querySelector('[data-r="'+i+'"]').getBoundingClientRect(),line=document.createElementNS('http://www.w3.org/2000/svg','path'),x1=a.right-b.left,y1=a.top+a.height/2-b.top,x2=z.left-b.left,y2=z.top+z.height/2-b.top;
+ line.setAttribute('d','M '+x1+' '+y1+' C '+(x1+25)+' '+y1+', '+(x2-25)+' '+y2+', '+x2+' '+y2);line.setAttribute('fill','none');line.setAttribute('stroke','#28a36d');line.setAttribute('stroke-width','4');svg.append(line);}
+}
+window.addEventListener('resize',drawLinks);
+const PATHS={a:[[[100,207],[220,29]],[[220,29],[340,207]],[[152,134],[287,134]]],wave:[[[38,140],[91,82],[147,61],[203,100],[258,154],[317,176],[379,118]]],zig:[[[38,170],[110,64],[176,151],[245,45],[311,141],[379,59]]]};
+function sample(vertices){const out=[vertices[0]];for(let i=1;i<vertices.length;i++){const a=vertices[i-1],b=vertices[i],steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/9);for(let j=1;j<=steps;j++)out.push([a[0]+(b[0]-a[0])*j/steps,a[1]+(b[1]-a[1])*j/steps]);}return out;}
+function ns(tag,props){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);return n;}
+const pointstr=pts=>pts.map(p=>p.join(',')).join(' ');
+PLAY.trace=()=>{
+ const paths=PATHS[c.shape],current=paths[s.traceAt],x=mat(current?'笔画 '+(s.traceAt+1)+' / '+paths.length:'全部笔画已完成');x.classList.add('trace');
+ const svg=ns('svg',{viewBox:'0 0 420 235','aria-label':'描画练习面板'});x.append(svg);
+ paths.forEach((line,i)=>svg.append(ns('polyline',{points:pointstr(line),stroke:i<s.traceAt?'#68f0a8':'#a7c8ff','stroke-width':i<s.traceAt?'8':'6','stroke-dasharray':i<s.traceAt?'none':'9 9'})));
+ if(!current||s.ended)return x;
+ const start=current[0],last=current.at(-1);svg.append(ns('circle',{cx:start[0],cy:start[1],r:10,fill:'#6af9ad'}),ns('circle',{cx:last[0],cy:last[1],r:9,fill:'#ffe091'}));
+ const ink=ns('polyline',{points:'',stroke:'#4ef2fc','stroke-width':'7'});svg.append(ink);
+ const checkpoints=sample(current);let at=0,holding=null,inkPts=[],prior=null;
+ const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const z=p.matrixTransform(svg.getScreenCTM().inverse());return [z.x,z.y];};
+ const near=(a,b,r)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=r;
+ const accept=p=>{while(at<checkpoints.length&&near(p,checkpoints[at],Math.max(8,c.tolerance*.64)))at++;};
+ svg.onpointerdown=e=>{if(holding!==null||e.button!==0)return;const p=pos(e);if(!near(p,start,c.tolerance)){say('从亮绿起点开始描画。','bad');return;}e.preventDefault();svg.setPointerCapture(e.pointerId);holding=e.pointerId;inkPts=[p];prior=p;at=0;accept(p);ink.setAttribute('points',pointstr(inkPts));};
+ svg.onpointermove=e=>{if(holding!==e.pointerId)return;const p=pos(e);for(const item of sample([prior,p]))accept(item);prior=p;inkPts.push(p);if(inkPts.length>1400)inkPts=inkPts.filter((_,i)=>i%2===0);ink.setAttribute('points',pointstr(inkPts));};
+ svg.onpointerup=e=>{if(holding!==e.pointerId)return;holding=null;const p=pos(e);for(const item of sample([prior,p]))accept(item);if(at===checkpoints.length&&near(p,last,c.tolerance)){s.traceAt++;if(s.traceAt===paths.length)finish();else say('这一笔完成，请描下一笔。','good');}else mistake('沿着虚线，走到黄色终点。');render();};
+ svg.onpointercancel=()=>{if(holding===null)return;holding=null;ink.setAttribute('points','');say('描画已中断，请从起点重试。','notice');};return x;
+};
+const puzzleArt=['puzzle-map.svg','puzzle-orbit.svg'];
+function puzzleLook(b,i,n){b.style.setProperty('--puzzle','url("'+siteAsset('assets/'+puzzleArt[c.skin])+'")');b.style.backgroundSize=(n*100)+'% '+(n*100)+'%';b.style.backgroundPosition=(i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';}
+PLAY.puzzle=()=>{const n=c.puzzleSize,N=n*n,order=s.puzzleOrder??=ordered(N),x=mat('拖动图片碎片，把整幅图拼回来。'),board=el('div','puzzleBoard'),row=el('div','tokens');board.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';board.style.gridTemplateRows=board.style.gridTemplateColumns;board.style.maxWidth=n===3?'230px':'205px';
+ const move=(i,j)=>{if(s.matched.has(i)||s.matched.has(j))return;if(i!==j){wrongGlow(i,'看看颜色和图案边缘，再试一次。');return;}s.matched.add(i);s.selected=null;s.glow=null;if(s.matched.size===N)finish();else say('拼对一块！','good');render();};
+ indices(N).forEach(i=>{const filled=s.matched.has(i),b=drop(tile(filled?'':'·',null,'slot puzzleSlot '+(filled?'filled good':'')),i,move);if(filled)puzzleLook(b,i,n);b.disabled||=filled;b.setAttribute('aria-label','拼图位置 '+(i+1)+(filled?' 已拼好':''));board.append(b);});
+ order.forEach(i=>{if(s.matched.has(i))return;const b=tile('',null,'piece '+(s.selected===i?'sel':s.glow===i?'bad':''));puzzleLook(b,i,n);b.setAttribute('aria-label','拼图碎片 '+(order.indexOf(i)+1));row.append(withDrag(b,i,move));});x.append(board,row);return x;};
+const norm=x=>x.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{S}]/gu,' ').trim().replace(/\s+/g,' ');
+function assessVoice(text){if(s.ended)return;if(!text.trim()){say('先输入答案，再测试判定。','notice');return;}s.transcript=text;s.answer=text;const good=m.items.slice(1).some(v=>norm(v)===norm(text));if(good)finish(true,'答对了！答案匹配成功。');else mistake('答案不匹配，再试一次。');render();}
+function mic(){
+ const sr=window.SpeechRecognition||window.webkitSpeechRecognition,g=generation;
+ if(s.rec){if(recognition){try{recognition.stop()}catch{}}else if(recording&&recording.state!=='inactive'){recording.stop();}return;}
+ if(sr){try{
+  const r=new sr();recognition=r;r.lang=c.language;r.continuous=false;r.interimResults=false;
+  r.onresult=e=>{if(g===generation&&!s.ended){s.rec=false;assessVoice(e.results[0][0].transcript);}};
+  r.onerror=()=>{if(g===generation&&!s.ended){s.rec=false;say('语音识别未能完成，可改用本地录音或文字测试。','notice');render();}};
+  r.onend=()=>{if(g===generation){recognition=null;if(s.rec){s.rec=false;render();}}};
+  r.start();s.rec=true;say('正在听，请说出答案。');render();return;
+ }catch{recognition=null;}}
+ localRecord();
+}
+async function localRecord(){
+ const g=generation;
+ if(s.rec){if(recording?.state==='recording')recording.stop();return;}
+ if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){say('浏览器没有可用录音功能，可用文字测试。','notice');return;}
+ s.rec=true;say('等待麦克风许可。');render();
+ try{
+  const audio=await navigator.mediaDevices.getUserMedia({audio:true});if(g!==generation||s.ended){audio.getTracks().forEach(t=>t.stop());return;}stream=audio;
+  const r=new MediaRecorder(audio),chunks=[];recording=r;r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+  r.onstop=()=>{audio.getTracks().forEach(t=>t.stop());if(g!==generation||s.ended)return;if(recordingUrl)URL.revokeObjectURL(recordingUrl);recordingUrl=chunks.length?URL.createObjectURL(new Blob(chunks,{type:r.mimeType})):'';recording=null;s.rec=false;say(recordingUrl?'录音只可本地回放，不会判分。可输入文字测试。':'没有录到声音，可重试。');render();};
+  r.start();say('正在本地录音。再次点录音按钮停止。');render();after(()=>{if(r.state==='recording')r.stop();},15000);
+ }catch{if(g===generation){stream?.getTracks().forEach(t=>t.stop());stream=null;s.rec=false;say('麦克风不可用，可用文字测试。','notice');render();}}
+}
+PLAY.voice=()=>{const x=mat('听题，然后说出你的答案'),obj=el('div','tile big',m.items[0]),row=el('div','voiceControls'),sr=window.SpeechRecognition||window.webkitSpeechRecognition;obj.style.justifySelf='center';
+ const micButton=button('primary',s.rec&&recognition?'停止识别':'🎙 语音作答',mic);micButton.disabled=s.ended||Boolean(s.rec&&!recognition);
+ const recButton=button('minor',s.rec&&!recognition?'停止录音':'本地录音',localRecord);recButton.disabled=s.ended||Boolean(s.rec&&recognition);if(sr)row.append(micButton);row.append(recButton);
+ const sim=el('input');sim.id='voiceSim';sim.placeholder='输入模拟识别文本';sim.setAttribute('aria-label','模拟识别文本');sim.maxLength=140;sim.value=s.answer;sim.disabled=s.ended;sim.oninput=()=>s.answer=sim.value;sim.onkeydown=e=>{if(e.key==='Enter')assessVoice(sim.value);};const check=button('minor','测试判定',()=>assessVoice(sim.value));check.disabled=s.ended;row.append(sim,check);x.append(obj,row);
+ if(recordingUrl){const a=el('audio','voice-result');a.controls=true;a.src=recordingUrl;x.append(a);}
+ if(s.transcript)x.append(el('p','help','识别 / 模拟文本：'+s.transcript));
+ x.append(el('p','help',sr?'语音识别可能使用浏览器的在线服务；本地录音仅回放。':'当前浏览器未提供语音识别。可本地录音回放，或输入文字测试匹配。'));return x;};
+$('total').textContent=CATALOG.length;
+for(const game of CATALOG){const b=button('game-tab','',()=>pickGame(game.id));b.dataset.game=game.id;const icon=el('i','',game.icon);icon.setAttribute('aria-hidden','true');b.append(icon,el('span','',game.name));$('games').append(b);}
+window.addEventListener('hashchange',openGame);
+window.addEventListener('pagehide',stopIO);
+const mobileGames=$('mobile-games');
+for(const entry of CATALOG){const option=el('option','',entry.name);option.value=entry.id;mobileGames.append(option);}
+mobileGames.onchange=()=>pickGame(mobileGames.value);
+$('mobile-settings').onclick=()=>{
+ const settings=$('settings'),button=$('mobile-settings'),expanded=settings.dataset.mobileOpen!=='true';
+ settings.dataset.mobileOpen=String(expanded);button.setAttribute('aria-expanded',String(expanded));
+ button.textContent=expanded?'收起配置':'展开配置';
+};
+window.addEventListener('DOMContentLoaded',openGame,{once:true});
