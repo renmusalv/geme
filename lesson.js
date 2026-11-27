@@ -1,6 +1,6 @@
 'use strict';
 (() => {
- const stage=$('stage'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const stage=$('stage'),skipButton=$('skip-lesson'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const folder='assets/lesson/';
  const sprites=[
   ['img5',195.15,45.26,64.942,75.37,'rotate(34.54deg) scaleY(-1) skewX(1.92deg)',36.246,65.086],
@@ -80,9 +80,23 @@
   if(graded){const extra=badge(outcome);if(extra)bar.append(extra);}
   overlay.append(bar);stage.append(overlay);action.focus({preventScroll:true});
  }
+ function addStageSkip(){
+  if(!run||run.switching||s.ended)return;
+  const control=button('lesson-skip lesson-skip-stage','跳过本题',skipQuestion);
+  control.dataset.focus='lesson-stage-skip';stage.append(control);
+ }
+ function skipQuestion(){
+  const lesson=run;
+  if(!lesson||lesson.switching||lesson.exiting||s.ended||lesson.resultIndex===lesson.index)return;
+  lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;
+  s.ended=true;stopQuestion();
+  try{window.speechSynthesis?.cancel();}catch{}
+  continueLesson();
+ }
  function finished(won){
   const lesson=run, wasMistake=s.hadMistake===true, graded=d.id!=='repeat';
-  if(lesson&&lesson.resultIndex!==lesson.index){
+  if(lesson&&!lesson.switching&&lesson.resultIndex!==lesson.index){
+   skipButton.hidden=true;stage.querySelector('.lesson-skip-stage')?.remove();
    const outcome=lessonOutcome(lesson.streak,won,wasMistake,graded);
    lesson.streak=outcome.streak;lesson.results.push(outcome.tone);lesson.resultIndex=lesson.index;
    after(()=>showVerdict(outcome),motion.matches?0:520);
@@ -99,27 +113,29 @@
   const {game,config}=run.deck[run.index];
   d=game;c=config;
   $('title').textContent=d.name;$('summary').textContent='';
-  reset();
+  skipButton.hidden=false;skipButton.disabled=false;reset();
   const next=run.deck[run.index+1];if(next)prep('assets/'+SKINS[next.game.id][next.config.skin]+'.webp');
  }
  function continueLesson(){
-  if(!run||run.switching)return;
-  run.switching=true;
+  if(!run||run.switching||run.exiting)return;
+  run.switching=true;skipButton.disabled=true;stage.inert=true;
   const step=++sceneToken,lesson=run,target=run.deck[run.index+1];
   stage.classList.add('lesson-transition');
   const wait=new Promise(r=>setTimeout(r,motion.matches?0:165));
   const scene=target?Promise.race([prep('assets/'+SKINS[target.game.id][target.config.skin]+'.webp'),new Promise(r=>setTimeout(r,320))]):Promise.resolve();
   Promise.all([wait,scene]).then(()=>{
-   if(run!==lesson||sceneToken!==step)return;
+   if(run!==lesson||sceneToken!==step||lesson.exiting)return;
+   stage.inert=false;
    if(!target){summary();stage.classList.remove('lesson-transition');return;}
-   run.index++;loadQuestion();stage.classList.remove('lesson-transition');stage.focus({preventScroll:true});run.switching=false;
+   run.index++;run.switching=false;loadQuestion();stage.classList.remove('lesson-transition');stage.focus({preventScroll:true});
   });
  }
  function summary(){
-  clear();stage.replaceChildren();stage.classList.remove('faithful');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
+  skipButton.hidden=true;clear();stage.replaceChildren();stage.classList.remove('faithful');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
   const wrap=el('section','lesson-summary');wrap.setAttribute('aria-label','学习结果');
-  wrap.append(el('div','lesson-sun','✦'),el('h3','','今天的学习完成啦！'),
-    el('p','',run.results.filter(x=>x==='correct').length+' 题一次答对 · 完成 '+run.results.length+' 题'));
+  const skipped=run.results.filter(x=>x==='skipped').length,answered=run.results.length-skipped;
+  wrap.append(el('div','lesson-sun','✦'),el('h3','',answered?'今天的学习完成啦！':'本次学习结束'),
+    el('p','',run.results.filter(x=>x==='correct').length+' 题一次答对 · 已作答 '+answered+' 题'+(skipped?' · 跳过 '+skipped+' 题':'')));
   const again=button('verdict-next','再学一遍',()=>{run=null;open(true)});
   wrap.append(again,button('minor','返回玩法',exit));stage.append(wrap);again.focus({preventScroll:true});
   $('title').textContent='学习完成';$('summary').textContent='可以重新随机出题，再试一次。';
@@ -135,7 +151,7 @@
  }
  function leave(){
   if(!run)return;
-  run=null;sceneToken++;clear();stage.classList.remove('lesson-transition');document.body.classList.remove('learning');
+  run=null;sceneToken++;stage.inert=false;skipButton.hidden=true;clear();stage.classList.remove('lesson-transition');document.body.classList.remove('learning');
   $('lesson-navigation').hidden=true;$('restart').hidden=false;
   requestAnimationFrame(()=>{
    if(!run){const small=$('start-lesson-mobile');(small.offsetParent?small:$('start-lesson')).focus({preventScroll:true});}
@@ -149,5 +165,6 @@
   open();
  };
  $('exit-lesson').onclick=exit;
- globalThis.lessonUI={open,leave,clear,finished,questionProgress,exit,active:()=>!!run};
+ skipButton.onclick=skipQuestion;
+ globalThis.lessonUI={open,leave,clear,finished,questionProgress,exit,addStageSkip,active:()=>!!run};
 })();

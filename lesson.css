@@ -75,3 +75,15 @@
  #lesson-navigation{padding:8px 8px 0}
  .lesson-back{padding-inline:8px 12px}
 }
+
+#lesson-navigation{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lesson-skip{display:inline-flex;align-items:center;justify-content:center;min-height:44px;
+ padding:7px 14px;border:1px solid #b9cce3;border-radius:10px;background:#f3f7fd;
+ color:#31537c;font:inherit;font-size:14px;font-weight:750;white-space:nowrap;cursor:pointer}
+.lesson-skip:hover{background:#e5effd}
+.lesson-skip:focus-visible{outline:3px solid #2855cf;outline-offset:2px}
+.lesson-skip:disabled{opacity:.6;cursor:default}
+.stage .lesson-skip-stage{display:none}
+.learning .stage:fullscreen .lesson-skip-stage,.learning.game-expanded .stage .lesson-skip-stage{
+ display:inline-flex;position:absolute;right:2%;bottom:2%;z-index:8;
+ background:#f3f7fded;box-shadow:0 2px 8px #25477a38}

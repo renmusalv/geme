@@ -181,7 +181,8 @@ function say(text,type=''){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function reset(){globalThis.lessonUI?.clear();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;m=resolve(d,c);s=ready();$('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;say(hints[d.id]);if(d.id==='bubble')nextBubbleWave();else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();}
+function stopQuestion(){generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function reset(){globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();$('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;say(hints[d.id]);if(d.id==='bubble')nextBubbleWave();else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();}
 function speak(text){if(!('speechSynthesis'in window)){say('此浏览器暂不支持朗读。','notice');return;}try{const u=new SpeechSynthesisUtterance(text);u.lang=d.id==='voice'?c.language:(/[\u3400-\u9fff]/.test(text)?'zh-CN':'en-US');speechSynthesis.cancel();speechSynthesis.speak(u);}catch{say('暂时无法朗读。','notice')}}
 function selected(i){s.selected=s.selected===i?null:i;render();}
 function wrongGlow(i,t){s.glow=i;mistake(t);render();if(!s.ended)after(()=>{s.glow=null;if(dragger)$('stage').querySelectorAll('.bad').forEach(b=>b.classList.remove('bad'));else render()},380);}
@@ -218,7 +219,7 @@ function render(){
  head.append(back,prompt,progress,listen);
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
- updateProgress(progress);if(s.ended)showStageResult(stage);
+ updateProgress(progress);if(s.ended)showStageResult(stage);else globalThis.lessonUI?.addStageSkip();
  if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
  if(voiceActive)$('voiceSim')?.focus({preventScroll:true});
  if(d.id==='link'&&!stage.classList.contains('faithful'))drawLinks();
