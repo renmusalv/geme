@@ -418,3 +418,25 @@ body.game-expanded{overflow:hidden}
 .teacher-card :focus-visible,.teacher-add:focus-visible{outline:2px solid #2468b2;outline-offset:2px}
 .teacher-members .teacher-card{background:#f7fafd}
 @media(max-width:760px){.teacher-add,.teacher-field input{min-height:44px}.teacher-answer,.teacher-small{min-height:40px}}
+
+.bubble-count-setting{display:grid;gap:6px;padding:8px;border-radius:8px;background:#eaf4ff}
+.bubble-field.two-rows .tile.float-bubble{width:min(91%,clamp(44px,14cqw,128px))}
+.bubble-field.two-rows .bubble-lane{--drift:clamp(7px,2.4cqw,25px)}
+
+/* Piglet's face and fresh bubbles match the baked artwork in both skins. */
+.bubble-blow{display:none;position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;overflow:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .bubble-blow{display:block}
+ .bubble-field .bubble-lane{animation-delay:var(--bubble-lead,0ms)}
+ .bubble-pig-exhale{opacity:0;animation:piglet-exhale 590ms ease both}
+ .bubble-pig-cheek{animation:piglet-cheek 590ms ease both;transform-box:fill-box;transform-origin:center}
+ .bubble-breath-puff{opacity:0;animation:piglet-puff 510ms var(--puff-delay) ease-out both}
+ @keyframes piglet-exhale{0%,9%,100%{opacity:0}23%,60%{opacity:1}82%{opacity:0}}
+ @keyframes piglet-cheek{0%,100%{scale:.75}33%,63%{scale:1.32 1.12}}
+ @keyframes piglet-puff{
+  0%{opacity:0;transform:translate(0,0) scale(.25)}
+  18%{opacity:1}
+  65%{opacity:.8}
+  100%{opacity:0;transform:translate(var(--puff-x),var(--puff-y)) scale(1.5)}
+ }
+}

@@ -3,7 +3,7 @@
 function teacherEditor(game, config, form) {
  const id=game.id, rows=lines(config.items), picks=new Set(answerNumbers(config.answers)), flagGroup='teacher-correct';
  const blocks={
-  bubble:['泡泡选项','填写文字或图标，可勾选多个正确选项。🐶、🐱、🐰 显示原画。','泡泡内容',2,8],
+  bubble:['泡泡选项','填写文字或图标，可勾选多个正确选项。🐶、🐱、🐰 显示原画。','泡泡内容',2,BUBBLE_MAX],
   mole:['出现对象','选一个正确对象，其余是干扰项。炸弹在「玩法规则」设置。','对象内容',1,8],
   find:['场景物品','勾选需要找出的物品，可以多选。','物品内容',2,12],
   bridge:['铺路选项','选一个正确选项；孩子每答对一次铺一块石头。','选项内容',2,8],
@@ -123,9 +123,18 @@ function teacherEditor(game, config, form) {
  const graded=LIST.has(id), multi=graded&&!singleAnswer.has(id),ranked=id==='spell'||id==='order';
  const fixed=id==='voice'?input('画面提示',rows[0]):id==='drag'?input('接收对象',rows.at(-1)):null;
  if(id==='voice'){const hint=start('画面提示');hint.append(fixed.labelEl);box.before(hint);}
+ let bubbleCount,bubbleInfo;
+ if(id==='bubble'){
+  bubbleCount=el('select');bubbleCount.name='bubbleCount';
+  bubbleInfo=el('p','teacher-note');bubbleInfo.id='bubble-count-info';bubbleInfo.setAttribute('aria-live','polite');
+  bubbleCount.setAttribute('aria-describedby',bubbleInfo.id);
+  const countField=el('label','field');countField.append(el('span','','每次出现的泡泡数'),bubbleCount);
+  const countGroup=el('div','bubble-count-setting');countGroup.append(countField,bubbleInfo);box.append(countGroup);
+ }
  const candidates=id==='voice'?rows.slice(1):id==='drag'?rows.slice(0,-1):rows;
  const options=list(box,{initial:candidates,min,max,addLabel:id==='voice'?'添加可接受答案':ranked?'添加'+label:id==='drag'||id==='find'?'添加物品':'添加选项',ranked,entry(card,value,i){
   const item=input(label,value);card.append(item.labelEl);
+  if(id==='bubble')item.field.addEventListener('input',()=>syncBubbleCount());
   const state={heading:ranked?(id==='spell'?'字母':'卡片'):id==='voice'?'答案':'选项',first:item.field};
   if(!graded)return state;
   const toggle=el('input');toggle.type=multi?'checkbox':'radio';toggle.name=flagGroup;toggle.checked=picks.has(i+1);
@@ -139,6 +148,20 @@ function teacherEditor(game, config, form) {
   toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();});
   state.update=update;update();return state;
  }});
+ function syncBubbleCount(){
+  const max=bubbleCountLimit(options.objects.filter(record=>trimValue(record.first)).length);
+  const previous=bubbleCount.value===''?config.bubbleCount:Number(bubbleCount.value);
+  if(bubbleCount.options.length!==(max||1)||bubbleCount.disabled!==(max===0)){
+   bubbleCount.replaceChildren(...Array.from({length:max||1},(_,i)=>{
+    const opt=el('option','',max?(i+1)+' 个':'请先填写选项');opt.value=max?String(i+1):'';return opt;
+   }));
+  }
+  bubbleCount.disabled=max===0;
+  if(max)bubbleCount.value=String(Math.min(previous,max));
+  bubbleInfo.textContent=max===0?'先添加并填写泡泡选项。':
+   max===BUBBLE_MAX?'已填满 '+max+' 个选项，可设为同时出现 '+max+' 个。':'已填写 '+max+' 个选项，最多同时出现 '+max+' 个。想显示更多，请先添加并填写选项。';
+ }
+ if(id==='bubble'){options.onChange(syncBubbleCount);syncBubbleCount();}
  if(id==='drag')start('放到哪里','单独填写接收物品的对象，例如河马。').append(fixed.labelEl);
  return ()=>{
   const entries=options.objects.map(r=>get(r.first,label)), next={items:entries.join('\n')};

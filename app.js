@@ -2,11 +2,12 @@
 const $=id=>document.getElementById(id);
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，铺满三块就能过河。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
-const MOLE_BOMB=-1;
+const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
 const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
+const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
 const fields=s=>String(s??'').split(/[,，]/).map(v=>v.trim()).filter(Boolean);
 // Chinese IMEs often emit full-width digits or use 、 as the list separator
 // when entering answer numbers. Do not normalize the actual learning content.
@@ -31,7 +32,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],...(d.id==='bubble'?[['bubbleCount',1,8]]:[]),['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble')o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -55,7 +56,7 @@ function resolve(d,c){
  if(!c.prompt.trim())throw Error('请填写题干。');
  if(raw.some(x=>x.length>140))throw Error('每行题目内容最多 140 字。');
  if(LIST.has(id)){
-   const items=raw.slice(0,id==='find'?12:8), n=items.length-(id==='drag'?1:0), answer=answerNumbers(c.answers);
+   const items=raw.slice(0,id==='bubble'?BUBBLE_MAX:id==='find'?12:8), n=items.length-(id==='drag'?1:0), answer=answerNumbers(c.answers);
    if(id==='mole'&&raw.some(v=>moleKey(v)==='bomb'))throw Error('炸弹请在「玩法规则」开启，不用填写为题目内容。');
    if(id==='mole'&&n===0)throw Error('请至少填写 1 个题目对象。');
    if((id!=='mole'&&n<2)||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
@@ -116,7 +117,6 @@ function showEditor(){
  const sel=(k,label,list)=>field(k,label,'select',list);
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])),field('prompt','题干','text'));
  readTeacherContent=teacherEditor(d,c,form);
- if(d.id==='bubble')form.append(field('bubbleCount','每次出现的泡泡数','number',[1,8],'最多同时出现 8 个；不够时只显示仍可出现的选项。'));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
   const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
@@ -201,6 +201,7 @@ function render(){
  }
  head.append(back,prompt,progress,listen);
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
+ if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  updateProgress(progress);if(s.ended)showStageResult(stage);else globalThis.lessonUI?.addStageSkip();
  if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
@@ -237,6 +238,7 @@ function tapBridge(i){
 }
 // Use separate timings for each slot. Rotate the ordering on the next
 // spawn so an answer is not consistently faster or slower than distractors.
+const BUBBLE_BLOW_LEAD=220;
 const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
 function bubbleDriftTimes(count,phase){
  return Array.from({length:count},(_,i)=>BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]);
@@ -257,6 +259,31 @@ function bubbleSprite(b,label){
  art.style.backgroundPosition=(x/(1280-w)*100)+'% '+(y/(720-h)*100)+'%';
  b.textContent='';b.classList.add('animal-bubble');b.setAttribute('aria-label','泡泡 '+ANIMAL_LABEL[k]);b.append(art);return true;
 }
+// The scene artwork already contains Piglet. Animate the expression and
+// the burst over their exact scene positions rather than drawing a second character.
+function bubbleBlow(){
+ const fx=ns('svg',{viewBox:'0 0 1439 810',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true',focusable:'false',class:'bubble-blow'});
+ const cloud=c.skin===1, face=ns('g',{class:'bubble-pig-exhale'});
+ for(const [x,y,angle] of cloud?[[189,468,-9],[253,450,-11]]:[[188,476,-9],[250,458,-11]]){
+  const eye=ns('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
+  eye.append(ns('ellipse',{rx:7.4,ry:11.5,fill:'#ffc5a2'}),
+   ns('path',{d:'M-5 1 Q0 -4 5 1',fill:'none',stroke:'#492b22','stroke-width':2.7,'stroke-linecap':'round'}));
+  face.append(eye);
+ }
+ for(const [x,y] of cloud?[[158,506],[280,475]]:[[157,513],[275,481]]){
+  face.append(ns('ellipse',{class:'bubble-pig-cheek',cx:x,cy:y,rx:12,ry:7,fill:'#ff8999',transform:'rotate(-14 '+x+' '+y+')'}));
+ }
+ fx.append(face);
+ const srcX=cloud?325:321,srcY=cloud?541:546;
+ for(const [i,[radius,dx,dy]] of [[11,83,-38],[8,111,-76],[15,147,-42],[7,124,-11]].entries()){
+  const placement=ns('g',{transform:'translate('+srcX+' '+srcY+')'}), droplet=ns('g',{class:'bubble-breath-puff'});
+  droplet.style.setProperty('--puff-x',dx+'px');droplet.style.setProperty('--puff-y',dy+'px');droplet.style.setProperty('--puff-delay',(105+i*44)+'ms');
+  droplet.append(ns('circle',{r:radius,fill:'#c9f3ff','fill-opacity':.52,stroke:'#f6ffff','stroke-width':2.25}),
+   ns('path',{d:'M'+(-radius*.54)+' '+(-radius*.25)+' Q'+(-radius*.45)+' '+(-radius*.66)+' '+(-radius*.04)+' '+(-radius*.72),fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round'}));
+  placement.append(droplet);fx.append(placement);
+ }
+ return fx;
+}
 function nextBubbleWave(){
  if(s.ended)return;
  const wave=[],pool=s.order;
@@ -269,7 +296,7 @@ function nextBubbleWave(){
  s.bubblePhase=(phase+1)%BUBBLE_DRIFT_MS.length;
  s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
- render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+120);
+ render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD+120);
 }
 function scheduleBubbleWave(delay){
  if(s.bubbleTimer){clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);}
@@ -301,6 +328,7 @@ function tapBubble(i,b){
 }
 PLAY.bubble=()=>{
  const x=el('div','bubble-field'),wave=s.bubbleWave??[];
+ x.style.setProperty('--bubble-lead',BUBBLE_BLOW_LEAD+'ms');
  x.style.setProperty('--cols',Math.min(4,wave.length||1));
  x.style.setProperty('--rows',wave.length>4?2:1);x.classList.toggle('two-rows',wave.length>4);
  x.classList.toggle('dense',wave.length>=4);
