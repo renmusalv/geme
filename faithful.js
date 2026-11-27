@@ -53,7 +53,7 @@ PLAY.mole=()=>{
  const readyToStart=!s.running&&!s.ended&&!isLearning();
  if(readyToStart){const b=rectButton(x,'开始',()=>{s.running=true;say('游戏开始，看到目标就点。');popMole();},[161,59,78,31],'scene-cta');b.setAttribute('aria-label','开始');}
  for(const entry of s.moleSlots){
-  const [hx,hy,hw]=holes[entry.hole],v=m.items[entry.item],key=moleKey(v),bomb=key==='bomb';
+  const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
   const art=key==='apple'?[163,77,73,66]:key==='banana'?[270,139,74,67]:null;
   const b=rectButton(x,v,()=>tapMole(entry,b),[hx+6,hy-32,hw-12,62],'mole-person');
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;

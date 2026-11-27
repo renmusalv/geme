@@ -2,8 +2,9 @@
 const $=id=>document.getElementById(id);
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，铺满三块就能过河。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
+const MOLE_BOMB=-1;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const fields=s=>String(s??'').split(/[,，]/).map(v=>v.trim()).filter(Boolean);
@@ -30,10 +31,19 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateBridge(d,raw);const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],...(d.id==='bubble'?[['bubbleCount',1,8]]:[]),['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble')o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);if(d.id==='mole'&&o.items==='apple\nbanana')o.items+='\n💣';return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],...(d.id==='bubble'?[['bubbleCount',1,8]]:[]),['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble')o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
+}
+// Old saved and imported configs put the rule sprite in the content list.
+function migrateMole(d,raw){
+ if(d.id!=='mole'||typeof raw?.items!=='string'||typeof raw.moleBomb==='boolean')return raw;
+ const old=lines(raw.items),keep=old.map(v=>moleKey(v)!=='bomb');
+ if(keep.every(Boolean))return raw;
+ const selected=answerNumbers(raw.answers);
+ const answer=selected.length===1&&keep[selected[0]-1]?String(keep.slice(0,selected[0]).filter(Boolean).length):'';
+ return {...raw,moleBomb:true,items:old.filter((_,i)=>keep[i]).join('\n'),answers:answer};
 }
 function moleDistractors(items,answer){
  const seen=new Set([moleKey(items[answer])]);
@@ -46,12 +56,14 @@ function resolve(d,c){
  if(raw.some(x=>x.length>140))throw Error('每行题目内容最多 140 字。');
  if(LIST.has(id)){
    const items=raw.slice(0,id==='find'?12:8), n=items.length-(id==='drag'?1:0), answer=answerNumbers(c.answers);
-   if(n<2||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
+   if(id==='mole'&&raw.some(v=>moleKey(v)==='bomb'))throw Error('炸弹请在「玩法规则」开启，不用填写为题目内容。');
+   if(id==='mole'&&n===0)throw Error('请至少填写 1 个题目对象。');
+   if((id!=='mole'&&n<2)||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
    if(!answer.length||answer.some(i=>!Number.isInteger(i)||i<1||i>n)||(singleAnswer.has(id)&&answer.length!==1))throw Error('配置未应用：正确项请填 1～'+n+' 之间的'+(singleAnswer.has(id)?'一个序号。':'序号，例如 1 或 1、2。'));
    const resolved={items,answer:answer.map(i=>i-1)};
    if(id==='mole'){
-    if(moleKey(items[answer[0]-1])==='bomb')throw Error('炸弹只能作为干扰项，请选择其他正确项。');
     resolved.distractors=moleDistractors(items,answer[0]-1);
+    if(c.moleBomb)resolved.distractors.push(MOLE_BOMB);
     if(!resolved.distractors.length)throw Error('至少添加 1 个与正确项不同的干扰项。');
    }
    if(id==='bubble'){
@@ -102,7 +114,7 @@ function showEditor(){
  }
  const sel=(k,label,list)=>field(k,label,'select',list);
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])),field('prompt','题干','text'));
- const spec={bubble:['泡泡内容','每行一项，例如 小狗、小猫、小兔（各占一行）。中文直接显示；填 🐶、🐱、🐰 使用原画。'],mole:['出现对象','每行一个对象，正确项和干扰项会穿插、逐只出现。填 💣 或「炸弹」显示炸弹干扰项。'],repeat:['点击对象 / 奖励','第一行为点击对象，第二行为奖励。'],drag:['物品与接收对象','每行一个；最后一行为接收对象。'],flip:['卡片配对','每行「图片或词=对应词」，共 2～5 对。'],find:['场景物品','每行一个；最多 12 个分布在场景里。'],bridge:['场景选项','每行一个选项。每答对一次铺一块石头，铺满三块后过河。'],spell:['字母顺序','每行一个，以正确顺序填写。'],order:['卡片顺序','每行一张，以正确顺序填写。'],group:['物品与类别','每行「类别=物品1,物品2」。'],voice:['画面提示 / 可接受答案','首行展示提示，其余每行一个可接受答案。'],link:['连线对应项','每行「左项=右项」，共 2～6 对。'],single:['场景选项','每行一个选项，点选后立刻判定。']}[d.id];
+ const spec={bubble:['泡泡内容','每行一项，例如 小狗、小猫、小兔（各占一行）。中文直接显示；填 🐶、🐱、🐰 使用原画。'],mole:['出现对象','每行填写一个题目对象，例如 apple、banana。'],repeat:['点击对象 / 奖励','第一行为点击对象，第二行为奖励。'],drag:['物品与接收对象','每行一个；最后一行为接收对象。'],flip:['卡片配对','每行「图片或词=对应词」，共 2～5 对。'],find:['场景物品','每行一个；最多 12 个分布在场景里。'],bridge:['场景选项','每行一个选项。每答对一次铺一块石头，铺满三块后过河。'],spell:['字母顺序','每行一个，以正确顺序填写。'],order:['卡片顺序','每行一张，以正确顺序填写。'],group:['物品与类别','每行「类别=物品1,物品2」。'],voice:['画面提示 / 可接受答案','首行展示提示，其余每行一个可接受答案。'],link:['连线对应项','每行「左项=右项」，共 2～6 对。'],single:['场景选项','每行一个选项，点选后立刻判定。']}[d.id];
  if(spec)form.append(field('items',spec[0],'textarea',null,spec[1]));
  if(LIST.has(d.id))form.append(field('answers','正确项序号','text',null,['bubble','find'].includes(d.id)?'从 1 开始。多个序号可用逗号或顿号分隔，例如 1、2。':'从 1 开始，只填一个序号。'));
  if(d.id==='bubble'){
@@ -130,7 +142,12 @@ function showEditor(){
   syncTargets();
  }
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
- if(d.id==='mole'){const row=el('div','row');row.append(field('count','命中目标次数','number',[1,20]),field('speed','每只停留时长（毫秒）','number',[650,4000]));form.append(row);}
+ if(d.id==='mole'){
+  const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
+  const title=el('strong','field','玩法规则');title.id='mole-rules-title';
+  const row=el('div','row');row.append(field('count','命中目标次数','number',[1,20]),field('speed','每只停留时长（毫秒）','number',[650,4000]));
+  rules.append(title,sel('moleBomb','炸弹干扰',[['true','开启'],['false','关闭']]),row);form.append(rules);
+ }
  if(d.id==='voice')form.append(sel('language','听题 / 识别语言',[['en-US','英语'],['zh-CN','普通话']]));
  if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
  if(d.id==='puzzle')form.append(sel('puzzleSize','拼图规格',[[2,'2 × 2'],[3,'3 × 3']]));
@@ -140,7 +157,7 @@ function showEditor(){
  setNotice('配置仅保存在本浏览器。');
 }
 function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
-$('editor').onsubmit=e=>{e.preventDefault();const raw=Object.fromEntries(new FormData(e.currentTarget));for(const k of ['retry','shuffle'])if(k in raw)raw[k]=raw[k]==='true';if(d.id==='bubble'){raw.bubbleTargets=Object.fromEntries([...e.currentTarget.querySelectorAll('[data-target]')].map(input=>[input.dataset.target,input.value]));}try{apply({...c,...raw},'配置已应用。')}catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}};
+$('editor').onsubmit=e=>{e.preventDefault();const raw=Object.fromEntries(new FormData(e.currentTarget));for(const k of ['retry','shuffle','moleBomb'])if(k in raw)raw[k]=raw[k]==='true';if(d.id==='bubble'){raw.bubbleTargets=Object.fromEntries([...e.currentTarget.querySelectorAll('[data-target]')].map(input=>[input.dataset.target,input.value]));}try{apply({...c,...raw},'配置已应用。')}catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}};
 $('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>32000)throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
@@ -359,7 +376,7 @@ function retreatMole(){
 }
 function tapMole(entry,control){
  if(s.ended||!s.running||entry.status||!s.moleSlots.includes(entry))return;
- const right=entry.item===m.answer[0],target=m.items[m.answer[0]],label=m.items[entry.item],bomb=moleKey(label)==='bomb';
+ const bomb=entry.item===MOLE_BOMB,right=entry.item===m.answer[0],target=m.items[m.answer[0]],label=bomb?'炸弹':m.items[entry.item];
  entry.status=right?'hit':'miss';
  control.disabled=true;
  control.classList.add('mole-'+entry.status);
