@@ -1,10 +1,10 @@
 'use strict';
 // The visual editor writes the same saved format as before; old JSON stays portable.
-function teacherEditor(game, config, form) {
+function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  const id=game.id, rows=lines(config.items), picks=new Set(answerNumbers(config.answers)), flagGroup='teacher-correct';
  const blocks={
   bubble:['泡泡选项','填写文字或图标，可勾选多个正确选项。🐶、🐱、🐰 显示原画。','泡泡内容',2,BUBBLE_MAX],
-  mole:['出现对象','选一个正确对象，其余是干扰项。炸弹在「玩法规则」设置。','对象内容',1,8],
+  mole:['出现对象','可勾选一个或多个正确对象，至少留一个不同内容不勾选作干扰项。炸弹不算在内。','对象内容',2,8],
   find:['场景物品','勾选需要找出的物品，可以多选。','物品内容',2,12],
   bridge:['铺路选项','选一个正确选项；孩子每答对一次铺一块石头。','选项内容',2,8],
   single:['选项','选一个正确选项。','选项内容',2,8],
@@ -145,7 +145,7 @@ function teacherEditor(game, config, form) {
    const count=input('需点中次数',config.bubbleTargets?.[i+1]??1,'number');count.field.min=1;count.field.max=20;count.field.step=1;
    count.labelEl.classList.add('teacher-quota');card.append(count.labelEl);state.count=count.field;state.countLabel=count.labelEl;
   }
-  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();});
+  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();if(id==='mole')notifyMole();});
   state.update=update;update();return state;
  }});
  function syncBubbleCount(){
@@ -161,7 +161,9 @@ function teacherEditor(game, config, form) {
   bubbleInfo.textContent=max===0?'先添加并填写泡泡选项。':
    max===BUBBLE_MAX?'已填满 '+max+' 个选项，可设为同时出现 '+max+' 个。':'已填写 '+max+' 个选项，最多同时出现 '+max+' 个。想显示更多，请先添加并填写选项。';
  }
+ function notifyMole(){onMoleSelection(options.objects.filter(r=>r.correct?.checked).length);}
  if(id==='bubble'){options.onChange(syncBubbleCount);syncBubbleCount();}
+ if(id==='mole')options.onChange(notifyMole);
  if(id==='drag')start('放到哪里','单独填写接收物品的对象，例如河马。').append(fixed.labelEl);
  return ()=>{
   const entries=options.objects.map(r=>get(r.first,label)), next={items:entries.join('\n')};

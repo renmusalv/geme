@@ -43,14 +43,14 @@ function migrateMole(d,raw){
  const old=lines(raw.items),keep=old.map(v=>moleKey(v)!=='bomb');
  if(keep.every(Boolean))return raw;
  const selected=answerNumbers(raw.answers);
- const answer=selected.length===1&&keep[selected[0]-1]?String(keep.slice(0,selected[0]).filter(Boolean).length):'';
+ const answer=selected.length&&selected.every(i=>keep[i-1])?selected.map(i=>keep.slice(0,i).filter(Boolean).length).join(','):'';
  return {...raw,moleBomb:true,items:old.filter((_,i)=>keep[i]).join('\n'),answers:answer};
 }
 function moleDistractors(items,answer){
- const seen=new Set([moleKey(items[answer])]);
+ const seen=new Set((Array.isArray(answer)?answer:[answer]).map(i=>moleKey(items[i])));
  return items.flatMap((label,i)=>{const key=moleKey(label);if(seen.has(key))return [];seen.add(key);return [i];});
 }
-const singleAnswer=new Set(['single','mole','drag','bridge']);
+const singleAnswer=new Set(['single','drag','bridge']);
 function resolve(d,c){
  const raw=lines(c.items), id=d.id;
  if(!c.prompt.trim())throw Error('请填写题干。');
@@ -58,14 +58,16 @@ function resolve(d,c){
  if(LIST.has(id)){
    const items=raw.slice(0,id==='bubble'?BUBBLE_MAX:id==='find'?12:8), n=items.length-(id==='drag'?1:0), answer=answerNumbers(c.answers);
    if(id==='mole'&&raw.some(v=>moleKey(v)==='bomb'))throw Error('炸弹请在「玩法规则」开启，不用填写为题目内容。');
-   if(id==='mole'&&n===0)throw Error('请至少填写 1 个题目对象。');
+   if(id==='mole'&&n<2)throw Error('至少填写一个正确对象和一个普通干扰项，炸弹不算。');
    if((id!=='mole'&&n<2)||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
    if(!answer.length||answer.some(i=>!Number.isInteger(i)||i<1||i>n)||(singleAnswer.has(id)&&answer.length!==1))throw Error('配置未应用：正确项请填 1～'+n+' 之间的'+(singleAnswer.has(id)?'一个序号。':'序号，例如 1 或 1、2。'));
    const resolved={items,answer:answer.map(i=>i-1)};
    if(id==='mole'){
-    resolved.distractors=moleDistractors(items,answer[0]-1);
+    const targets=new Set(resolved.answer.map(i=>moleKey(items[i])));
+    if(targets.size!==resolved.answer.length)throw Error('正确选项里有重复对象，请只保留一个。');
+    resolved.distractors=moleDistractors(items,resolved.answer);
+    if(!resolved.distractors.length)throw Error('至少留一个未勾选、且内容与正确选项不同的普通干扰项。炸弹不算。');
     if(c.moleBomb)resolved.distractors.push(MOLE_BOMB);
-    if(!resolved.distractors.length)throw Error('至少添加 1 个与正确项不同的干扰项。');
    }
    if(id==='bubble'){
     const quotas=bubbleQuotas(d,c,c.bubbleTargets);
@@ -115,14 +117,20 @@ function showEditor(){
   input.value=String(c[k]);w.append(title,input);if(help)w.append(el('small','',help));return w;
  }
  const sel=(k,label,list)=>field(k,label,'select',list);
+ let syncMoleCount=()=>{};
+
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])),field('prompt','题干','text'));
- readTeacherContent=teacherEditor(d,c,form);
+ readTeacherContent=teacherEditor(d,c,form,n=>syncMoleCount(n));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
   const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
   const title=el('strong','field','玩法规则');title.id='mole-rules-title';
-  const row=el('div','row');row.append(field('count','命中目标次数','number',[1,20]),field('speed','每只停留时长（毫秒）','number',[650,4000]));
-  rules.append(title,field('moleBomb','炸弹干扰','select',[['true','开启'],['false','关闭']],'关掉炸弹后，题目仍需有一个普通干扰项。'),row);form.append(rules);
+  const count=field('count','需敲中次数','number',[1,20],'只有一个正确选项时适用。');
+  const note=el('p','teacher-note','多个正确选项时，每个正确对象各敲中一次。');
+  syncMoleCount=n=>{count.hidden=n!==1;count.querySelector('input').disabled=n!==1;note.hidden=n<=1;};
+  syncMoleCount(answerNumbers(c.answers).length);
+  rules.append(title,field('moleBomb','炸弹干扰','select',[['true','开启'],['false','关闭']],'独立玩法干扰，不计为题目选项。'),field('speed','每只停留时长（毫秒）','number',[650,4000]),count,note);
+  form.append(rules);
  }
  if(d.id==='voice')form.append(sel('language','听题 / 识别语言',[['en-US','英语'],['zh-CN','普通话']]));
  if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
@@ -151,8 +159,8 @@ function paintFeedback(hint){
  const show=answerTypes.has(s.hintType)&&s.hintUntil>performance.now();
  hint.textContent=s.hint;hint.dataset.type=s.hintType;hint.dataset.active=String(show);
 }
-function say(text,type=''){
- if(type==='bad'&&!s.ended)s.hadMistake=true;
+function say(text,type='',knowledgeError=true){
+ if(type==='bad'&&knowledgeError&&!s.ended)s.hadMistake=true;
  s.hint=text;s.hintType=type;s.hintUntil=answerTypes.has(type)?performance.now()+1850:0;
  const status=$('feedback');status.textContent=text;status.dataset.type=type;
  const hint=$('stage').querySelector('.in-game-hint');if(hint)paintFeedback(hint);
@@ -384,10 +392,11 @@ PLAY.repeat=()=>{const x=mat(s.ended?'奖励解锁！':'点一点，解锁奖励
 function nextMoleEntry(answer,distractors,previous,random=Math.random){
  const holes=indices(6).filter(x=>x!==previous?.hole);
  const kind=previous?.run>=2?(previous.kind==='target'?'distractor':'target'):(random()<.58?'target':'distractor');
+ const targets=Array.isArray(answer)?answer:[answer],lastTarget=previous?.lastTarget;
+ const fresh=targets.filter(x=>x!==lastTarget),targetPool=fresh.length?fresh:targets;
  const unused=distractors.filter(x=>x!==previous?.item),pool=unused.length?unused:distractors;
- return {hole:holes[Math.floor(random()*holes.length)],
-  item:kind==='target'?answer:pool[Math.floor(random()*pool.length)],
-  kind,run:previous?.kind===kind?previous.run+1:1,status:''};
+ const hole=holes[Math.floor(random()*holes.length)], item=kind==='target'?targetPool[Math.floor(random()*targetPool.length)]:pool[Math.floor(random()*pool.length)];
+ return {hole,item,lastTarget:kind==='target'?item:lastTarget,kind,run:previous?.kind===kind?previous.run+1:1,status:''};
 }
 function cancelMole(){
  clearTimeout(moleAction);timers.delete(moleAction);moleAction=null;
@@ -397,7 +406,9 @@ function scheduleMole(delay,fn=popMole){
 }
 function popMole(){
  if(!s.running||s.ended)return;
- const entry=nextMoleEntry(m.answer[0],m.distractors,s.lastMole);
+ const targets=m.answer.length===1?m.answer:m.answer.filter(i=>!s.matched.has(i));
+ if(!targets.length)return;
+ const entry=nextMoleEntry(targets,m.distractors,s.lastMole);
  s.lastMole=entry;s.moleSlots=[entry];render();
  const duration=Math.round(c.speed*(.9+Math.random()*.2));
  scheduleMole(duration,retreatMole);
@@ -412,7 +423,8 @@ function retreatMole(){
 }
 function tapMole(entry,control){
  if(s.ended||!s.running||entry.status||!s.moleSlots.includes(entry))return;
- const bomb=entry.item===MOLE_BOMB,right=entry.item===m.answer[0],target=m.items[m.answer[0]],label=bomb?'炸弹':m.items[entry.item];
+ const bomb=entry.item===MOLE_BOMB,right=m.answer.includes(entry.item),multi=m.answer.length>1,label=bomb?'炸弹':m.items[entry.item];
+ if(right&&multi&&s.matched.has(entry.item))return;
  entry.status=right?'hit':'miss';
  control.disabled=true;
  control.classList.add('mole-'+entry.status);
@@ -420,15 +432,16 @@ function tapMole(entry,control){
  control.setAttribute('aria-label','出现 '+(bomb?'炸弹':label)+'，'+(right?'点对了':'不是目标'));
  if(right){
   s.hits++;
+  if(multi)s.matched.add(entry.item);
   const stage=$('stage');updateProgress(stage.querySelector('.progress'));
-  if(s.hits>=c.count){
+  if(multi?s.matched.size===m.answer.length:s.hits>=c.count){
    s.running=false;cancelMole();finish(true,'点对了！目标都找齐啦。');
    stage.querySelectorAll('.mole-person').forEach(b=>b.disabled=true);showStageResult(stage);
   }else{
-   say('点对了！继续找。','good');scheduleMole(360,retreatMole);
+   say(multi?'点对了！继续找还没敲到的目标。':'点对了！继续找。','good');scheduleMole(360,retreatMole);
   }
  }else{
-  say(bomb?'点到炸弹了！继续找目标。':'点错了，这不是 '+target+'。再找找！','bad');
+  say(bomb?'点到炸弹了！继续找目标。':'点错了，这不是目标。再找找！','bad',!bomb);
   scheduleMole(430,retreatMole);
  }
 }
