@@ -6,7 +6,6 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
   bubble:['泡泡选项','填写文字或图标，可勾选多个正确选项。🐶、🐱、🐰 显示原画。','泡泡内容',2,BUBBLE_MAX],
   mole:['出现对象','可勾选一个或多个正确对象，至少留一个不同内容不勾选作干扰项。炸弹不算在内。','对象内容',2,8],
   find:['场景物品','勾选需要找出的物品，可以多选。','物品内容',2,12],
-  bridge:['铺路选项','勾选正确选项。每答对一次铺一块石头，角色走一步。','选项内容',2,8],
   single:['选项','选一个正确选项。','选项内容',2,8],
   drag:['可拖动物品','选一个正确物品，下方单独填写它要拖到哪里。','物品内容',2,7],
   spell:['字母','按正确拼写顺序填写，可用上下按钮调整。','字母',2,8],
@@ -123,7 +122,7 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  const graded=LIST.has(id), multi=graded&&!singleAnswer.has(id),ranked=id==='spell'||id==='order';
  const fixed=id==='voice'?input('画面提示',rows[0]):id==='drag'?input('接收对象',rows.at(-1)):null;
  if(id==='voice'){const hint=start('画面提示');hint.append(fixed.labelEl);box.before(hint);}
- let bubbleCount,bubbleInfo,syncBridge=()=>{};
+ let bubbleCount,bubbleInfo;
  if(id==='bubble'){
   bubbleCount=el('select');bubbleCount.name='bubbleCount';
   bubbleInfo=el('p','teacher-note');bubbleInfo.id='bubble-count-info';bubbleInfo.setAttribute('aria-live','polite');
@@ -135,10 +134,9 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  const options=list(box,{initial:candidates,min,max,addLabel:id==='voice'?'添加可接受答案':ranked?'添加'+label:id==='drag'||id==='find'?'添加物品':'添加选项',ranked,entry(card,value,i){
   const item=input(label,value);card.append(item.labelEl);
   if(id==='bubble')item.field.addEventListener('input',()=>syncBubbleCount());
-  if(id==='bridge')item.field.addEventListener('input',()=>syncBridge());
   const state={heading:ranked?(id==='spell'?'字母':'卡片'):id==='voice'?'答案':'选项',first:item.field};
   if(!graded)return state;
-  const toggle=el('input');toggle.type=multi?'checkbox':'radio';toggle.name=flagGroup;toggle.checked=(id!=='bridge'||value!==undefined)&&picks.has(i+1);
+  const toggle=el('input');toggle.type=multi?'checkbox':'radio';toggle.name=flagGroup;toggle.checked=picks.has(i+1);
   const choice=el('label','teacher-answer');choice.append(toggle,el('span','','正确答案'));
   card.append(choice);state.correct=toggle;
   const update=()=>{card.classList.toggle('teacher-selected',toggle.checked);if(state.countLabel){state.countLabel.hidden=!toggle.checked;state.count.disabled=!toggle.checked;}};
@@ -146,7 +144,7 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
    const count=input('需点中次数',config.bubbleTargets?.[i+1]??1,'number');count.field.min=1;count.field.max=20;count.field.step=1;
    count.labelEl.classList.add('teacher-quota');card.append(count.labelEl);state.count=count.field;state.countLabel=count.labelEl;
   }
-  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();if(id==='mole')notifyMole();if(id==='bridge')syncBridge();});
+  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();if(id==='mole')notifyMole();});
   state.update=update;update();return state;
  }});
  function syncBubbleCount(){
@@ -165,20 +163,6 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  function notifyMole(){onMoleSelection(options.objects.filter(r=>r.correct?.checked).length);}
  if(id==='bubble'){options.onChange(syncBubbleCount);syncBubbleCount();}
  if(id==='mole')options.onChange(notifyMole);
- if(id==='bridge'){
-  const count=el('select');count.name='bridgeCount';
-  for(let i=1;i<=8;i++){const opt=el('option','',i+' 次');opt.value=String(i);count.append(opt);}
-  count.value=String(config.bridgeCount??1);
-  const countLabel=el('label','field');countLabel.append(el('span','','需答对几次'),count);
-  const summary=el('p','teacher-note');summary.setAttribute('aria-live','polite');
-  box.append(countLabel,summary);
-  syncBridge=()=>{
-   const n=options.objects.filter(r=>r.correct.checked&&trimValue(r.first)).length;
-   countLabel.hidden=n!==1;count.disabled=n!==1;
-   summary.textContent=n===0?'请至少勾选一个已填内容的正确选项。':n===1?'答对 '+count.value+' 次，铺 '+count.value+' 块石头。':'每个正确选项答对一次，共铺 '+n+' 块石头。';
-  };
-  options.onChange(syncBridge);count.addEventListener('change',syncBridge);syncBridge();
- }
  if(id==='drag')start('放到哪里','单独填写接收物品的对象，例如河马。').append(fixed.labelEl);
  return ()=>{
   const entries=options.objects.map(r=>get(r.first,label)), next={items:entries.join('\n')};
@@ -191,5 +175,84 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
    if(id==='bubble')next.bubbleTargets=Object.fromEntries(keys.map(k=>[k,Number(options.objects[k-1].count.value)]));
   }
   return next;
+ };
+}
+
+
+// The stone count follows the number of active steps; a single-step prompt may repeat.
+function bridgeTeacherEditor(game,config,form){
+ const box=el('fieldset','teacher-section bridge-editor'), stack=el('div','bridge-edit-stack');
+ const summary=el('p','teacher-note bridge-edit-summary');summary.setAttribute('aria-live','polite');
+ const add=button('teacher-add','＋ 添加一步',()=>{const card=insert();card.prompt.focus();});
+ const count=el('select');count.name='bridgeCount';
+ for(let i=1;i<=8;i++){const o=el('option','',i+' 次');o.value=String(i);count.append(o);}
+ count.value=String(config.bridgeCount??1);
+ const countLabel=el('label','field');countLabel.append(el('span','','需答对几次'),count);
+ count.addEventListener('change',sync);
+ box.append(el('legend','','铺路配置'),el('p','teacher-note','每步只选一个正确答案。答对一步，铺一块石头。'),stack,add,countLabel,summary);
+ const cards=[];let serial=0;
+ function sync(){
+  const n=cards.length;
+  add.disabled=n>=8;countLabel.hidden=n!==1;count.disabled=n!==1;
+  summary.textContent=n===1?'同一提示答对 '+count.value+' 次，共铺 '+count.value+' 块石头。':'按顺序完成 '+n+' 步，共铺 '+n+' 块石头。';
+  cards.forEach((card,i)=>{
+   const title=n===1?'作答内容':'第 '+(i+1)+' 步';
+   card.title.textContent=title;card.fieldset.setAttribute('aria-label',title);
+   card.remove.hidden=n<=1;
+   card.remove.setAttribute('aria-label','移除第 '+(i+1)+' 步');
+   card.rows.forEach((r,j)=>{
+    r.label.textContent='选项 '+(j+1);
+    r.radio.setAttribute('aria-label',title+'选项 '+(j+1)+'设为正确答案');
+    r.remove.setAttribute('aria-label',title+'移除选项 '+(j+1));
+    r.remove.disabled=card.rows.length<=2;
+   });
+   card.add.disabled=card.rows.length>=8;
+  });
+ }
+ function insert(step={}){
+  const idx=++serial, fieldset=el('fieldset','bridge-edit-step'), rows=[], rowStack=el('div','bridge-option-stack'),head=el('div','teacher-card-top'),title=el('strong');
+  const prompt=el('input');prompt.value=step.prompt??'';prompt.maxLength=280;prompt.placeholder='例如：听一听，找到 apple。';prompt.required=true;
+  const label=el('label','teacher-field');label.append(el('span','','这一步的提示'),prompt);
+  const remove=button('teacher-small','移除这一步',()=>{
+   const i=cards.indexOf(card);if(i<0||cards.length<=1)return;
+   cards.splice(i,1);fieldset.remove();sync();cards[Math.min(i,cards.length-1)].prompt.focus();
+  });
+  const add=button('teacher-add','＋ 添加选项',()=>{row('',false).input.focus();sync();});
+  const card={fieldset,title,prompt,rows,remove,add};
+  function row(value='',correct=false){
+   const line=el('div','bridge-edit-option'),input=el('input');input.value=value;input.required=true;input.maxLength=140;
+   const text=el('label','teacher-field'),label=el('span');text.append(label,input);
+   const radio=el('input');radio.type='radio';radio.name='bridge-correct-'+idx;radio.checked=correct;
+   const answer=el('label','teacher-answer');answer.append(radio,el('span','','正确'));
+   const remove=button('teacher-small','移除',()=>{
+    if(rows.length<=2)return;
+    const i=rows.indexOf(r);rows.splice(i,1);line.remove();sync();rows[Math.min(i,rows.length-1)].input.focus();
+   });
+   const r={label,input,radio,remove};
+   line.append(text,answer,remove);rows.push(r);rowStack.append(line);return r;
+  }
+  const items=lines(step.items),[correct]=answerNumbers(step.answers);
+  for(let i=0;i<Math.max(2,items.length);i++)row(items[i],correct===i+1);
+  head.append(title,remove);fieldset.append(head,label,rowStack,add);cards.push(card);stack.append(fieldset);sync();return card;
+ }
+ const old=answerNumbers(config.answers);
+ if(config.bridgeSteps?.length)config.bridgeSteps.forEach(step=>insert(step));
+ else if(old.length>1){
+  const items=lines(config.items);
+  const tip=el('p','teacher-note bridge-edit-legacy','旧版多选试玩仍保留。下方已按旧答案拆好步骤，请核对每步提示，再应用新版。');
+  box.insertBefore(tip,stack);
+  old.forEach(i=>insert({prompt:'找一找，点选「'+items[i-1]+'」。',items:config.items,answers:String(i)}));
+ }else insert({prompt:config.prompt,items:config.items,answers:config.answers});
+ form.append(box);
+ return ()=>{
+  const steps=cards.map(card=>({
+   prompt:card.prompt.value.trim(),items:card.rows.map(row=>row.input.value.trim()).join('\n'),
+   answers:String(card.rows.findIndex(row=>row.radio.checked)+1)
+  }));
+  steps.forEach((step,i)=>{
+   if(cards[i].rows.some(row=>!row.input.value.trim()))throw Error('第 '+(i+1)+' 步：请填完所有选项。');
+   bridgeStepModel(step,i);
+  });
+  return {...steps[0],bridgeSteps:steps.length>1?steps:[],bridgeCount:Number(count.value)};
  };
 }

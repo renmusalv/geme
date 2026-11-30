@@ -293,18 +293,18 @@ PLAY.bridge=()=>{
  if(s.bridgeWalkFrom!=null){walker.classList.add('crossing');walker.style.setProperty('--bridge-from',(pos(s.bridgeWalkFrom)-pos(s.bridgeStep))/4+'cqw');if(s.bridgeVia!=null){walker.classList.add('last-crossing');walker.style.setProperty('--bridge-via',(pos(s.bridgeVia)-pos(s.bridgeStep))/4+'cqw');}}
  x.append(walker);
  if(s.win||s.bridgeStep===segments+1)return x;
- const choices=s.order;
+ const choices=s.order,question=bridgeQuestion(),at=s.bridgeAt??0;
  choices.forEach((i,position)=>{
-  const v=m.items[i],matched=s.matched.has(i),dense=choices.length>4;
+  const v=question.items[i],matched=s.matched.has(i)||i===s.bridgeSuccess,dense=choices.length>4;
   const row=dense?Math.floor(position/4):0,col=dense?position%4:position,n=dense?Math.min(4,choices.length-row*4):choices.length;
   const rect=centered(n,col,198,Math.min(104,318/n),Math.min(69,285/n),dense?34+row*42:isHot?48:37,dense?39:isHot?59:64);
-  const b=rectButton(x,v,()=>tapBridge(i),rect,'bridge-answer '+(matched?'good ':s.glow===i?'bad ':'')+(dense?'bridge-dense ':'')+(bridgeIcons[v]?'bridge-icon':''));
+  const b=rectButton(x,v,()=>tapBridge(i,at),rect,'bridge-answer '+(matched?'good ':s.glow===i?'bad ':'')+(dense?'bridge-dense ':'')+(bridgeIcons[v]?'bridge-icon':''));
   b.disabled||=Boolean(s.bridgeLocked)||matched;
   b.replaceChildren();if(bridgeIcons[v]&&!dense)b.append(el('i','',bridgeIcons[v]));
   b.append(el('span','bridge-label',v));b.title=v;b.setAttribute('aria-label',matched?v+'，已选对':v);
   if(!dense&&(v==='mouth'||v==='eye')&&s.glow!==i){const ref=v==='mouth'?(isHot?[113,48,74,62]:[112,35,76,65]):(isHot?[215,48,77,62]:[215,35,76,65]);sprite(b,ref,'inset(2% round 13%)');}
   if(matched){const tick=el('b','bridge-check','✓');tick.setAttribute('aria-hidden','true');b.append(tick);}
-  b.dataset.focus='bridge-'+i;
+  b.dataset.focus='bridge-'+at+'-'+i;
  });
  return x;
 };
