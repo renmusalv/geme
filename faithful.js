@@ -283,23 +283,27 @@ PLAY.bridge=()=>{
  // Preserve the actual illustrated cliffs; animate the route and character separately.
  const r0=isHot?[179,123,45,49]:[180,120,45,53];
  patch(x,r0,isHot?[221,125,44,50]:[226,121,42,52],'ellipse(49% 47% at 50% 48%)');
- const segments=BRIDGE_STONES,built=s.hits;
+ const segments=m.needed,built=s.hits,pos=step=>bridgePosition(step,segments);
  const path=framed(el('div','bridge-route'),77,169,228,33);path.setAttribute('aria-label','过河路径');
  for(let i=0;i<segments;i++){
   const stone=el('i',i<built?'built':'unbuilt');if(i===s.bridgeJustLaid)stone.classList.add('just-laid');path.append(stone);
  }
  x.append(path);
- const walker=framed(el('span','bridge-walker'),BRIDGE_POS[s.bridgeStep??0],122,43,52);tex(walker,r0);walker.style.clipPath='polygon(41% 1%,61% 0,75% 10%,86% 30%,85% 62%,73% 80%,63% 99%,52% 98%,50% 79%,40% 79%,39% 100%,25% 99%,18% 79%,12% 65%,11% 34%,20% 17%)';
- if(s.bridgeWalkFrom!=null){walker.classList.add('crossing');walker.style.setProperty('--bridge-from',(BRIDGE_POS[s.bridgeWalkFrom]-BRIDGE_POS[s.bridgeStep])/4+'cqw');if(s.bridgeVia!=null){walker.classList.add('last-crossing');walker.style.setProperty('--bridge-via',(BRIDGE_POS[s.bridgeVia]-BRIDGE_POS[s.bridgeStep])/4+'cqw');}}
+ const walker=framed(el('span','bridge-walker'),pos(s.bridgeStep??0),122,43,52);tex(walker,r0);walker.style.clipPath='polygon(41% 1%,61% 0,75% 10%,86% 30%,85% 62%,73% 80%,63% 99%,52% 98%,50% 79%,40% 79%,39% 100%,25% 99%,18% 79%,12% 65%,11% 34%,20% 17%)';
+ if(s.bridgeWalkFrom!=null){walker.classList.add('crossing');walker.style.setProperty('--bridge-from',(pos(s.bridgeWalkFrom)-pos(s.bridgeStep))/4+'cqw');if(s.bridgeVia!=null){walker.classList.add('last-crossing');walker.style.setProperty('--bridge-via',(pos(s.bridgeVia)-pos(s.bridgeStep))/4+'cqw');}}
  x.append(walker);
- if(s.win||s.bridgeStep===BRIDGE_STONES+1)return x;
+ if(s.win||s.bridgeStep===segments+1)return x;
  const choices=s.order;
  choices.forEach((i,position)=>{
-  const v=m.items[i],w=Math.min(69,285/choices.length),b=rectButton(x,v,()=>tapBridge(i),
-   centered(choices.length,position,198,Math.min(104,302/choices.length),w,isHot?48:37,isHot?59:64),'bridge-answer '+(s.glow===i?'bad':''));
-  b.disabled||=Boolean(s.bridgeLocked);
-  b.replaceChildren();if(bridgeIcons[v])b.append(el('i','',bridgeIcons[v]));b.append(el('span','',v));b.setAttribute('aria-label',v);
-  if(v==='mouth'||v==='eye'){const ref=v==='mouth'?(isHot?[113,48,74,62]:[112,35,76,65]):(isHot?[215,48,77,62]:[215,35,76,65]); if(s.glow!==i)sprite(b,ref,'inset(2% round 13%)');}
+  const v=m.items[i],matched=s.matched.has(i),dense=choices.length>4;
+  const row=dense?Math.floor(position/4):0,col=dense?position%4:position,n=dense?Math.min(4,choices.length-row*4):choices.length;
+  const rect=centered(n,col,198,Math.min(104,318/n),Math.min(69,285/n),dense?34+row*42:isHot?48:37,dense?39:isHot?59:64);
+  const b=rectButton(x,v,()=>tapBridge(i),rect,'bridge-answer '+(matched?'good ':s.glow===i?'bad ':'')+(dense?'bridge-dense ':'')+(bridgeIcons[v]?'bridge-icon':''));
+  b.disabled||=Boolean(s.bridgeLocked)||matched;
+  b.replaceChildren();if(bridgeIcons[v]&&!dense)b.append(el('i','',bridgeIcons[v]));
+  b.append(el('span','bridge-label',v));b.title=v;b.setAttribute('aria-label',matched?v+'，已选对':v);
+  if(!dense&&(v==='mouth'||v==='eye')&&s.glow!==i){const ref=v==='mouth'?(isHot?[113,48,74,62]:[112,35,76,65]):(isHot?[215,48,77,62]:[215,35,76,65]);sprite(b,ref,'inset(2% round 13%)');}
+  if(matched){const tick=el('b','bridge-check','✓');tick.setAttribute('aria-hidden','true');b.append(tick);}
   b.dataset.focus='bridge-'+i;
  });
  return x;

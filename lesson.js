@@ -81,13 +81,13 @@
   overlay.append(bar);stage.append(overlay);action.focus({preventScroll:true});
  }
  function addStageSkip(){
-  if(!run||run.switching||s.ended)return;
+  if(!run||run.switching||s.ended||s.bridgeSettling)return;
   const control=button('lesson-skip lesson-skip-stage','跳过本题',skipQuestion);
   control.dataset.focus='lesson-stage-skip';stage.append(control);
  }
  function skipQuestion(){
   const lesson=run;
-  if(!lesson||lesson.switching||lesson.exiting||s.ended||lesson.resultIndex===lesson.index)return;
+  if(!lesson||lesson.switching||lesson.exiting||s.ended||s.bridgeSettling||lesson.resultIndex===lesson.index)return;
   lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;
   s.ended=true;stopQuestion();
   try{window.speechSynthesis?.cancel();}catch{}

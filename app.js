@@ -1,10 +1,10 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
-const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，铺满三块就能过河。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
+const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
@@ -32,7 +32,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='bridge')o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -50,7 +50,7 @@ function moleDistractors(items,answer){
  const seen=new Set((Array.isArray(answer)?answer:[answer]).map(i=>moleKey(items[i])));
  return items.flatMap((label,i)=>{const key=moleKey(label);if(seen.has(key))return [];seen.add(key);return [i];});
 }
-const singleAnswer=new Set(['single','drag','bridge']);
+const singleAnswer=new Set(['single','drag']);
 function resolve(d,c){
  const raw=lines(c.items), id=d.id;
  if(!c.prompt.trim())throw Error('请填写题干。');
@@ -62,6 +62,11 @@ function resolve(d,c){
    if((id!=='mole'&&n<2)||raw.length!==items.length)throw Error(id==='drag'?'请填 2～7 个可拖物品，最后一行为接收对象。':'请填写 2～'+(id==='find'?12:8)+' 个选项。');
    if(!answer.length||answer.some(i=>!Number.isInteger(i)||i<1||i>n)||(singleAnswer.has(id)&&answer.length!==1))throw Error('配置未应用：正确项请填 1～'+n+' 之间的'+(singleAnswer.has(id)?'一个序号。':'序号，例如 1 或 1、2。'));
    const resolved={items,answer:answer.map(i=>i-1)};
+   if(id==='bridge'){
+    const labels=items.map(v=>v.normalize('NFKC').replace(/\uFE0F/g,'').toLowerCase().replace(/\s+/g,' ').trim());
+    if(new Set(labels).size!==labels.length)throw Error('铺路选项有重复内容，请让每个选项都能区分。');
+    resolved.needed=answer.length===1?between(c.bridgeCount,1,8,1):answer.length;
+   }
    if(id==='mole'){
     const targets=new Set(resolved.answer.map(i=>moleKey(items[i])));
     if(targets.size!==resolved.answer.length)throw Error('正确选项里有重复对象，请只保留一个。');
@@ -217,32 +222,50 @@ function render(){
  if(d.id==='link'&&!stage.classList.contains('faithful'))drawLinks();
 }
 const PLAY={};
-const BRIDGE_STONES=3,BRIDGE_POS=[44,94,170,246,312];
+// Align the character's feet with the center of each dynamic stone.
+function bridgePosition(step,n){
+ if(step===0)return 44;
+ if(step>n)return 312;
+ return 77+(step-.5)*(228/n)-21.5;
+}
 function bridgeWalk(step,via){
  s.bridgeWalkFrom=s.bridgeStep??0;s.bridgeStep=step;s.bridgeVia=via;render();
 }
 function tapBridge(i){
- if(s.ended||s.bridgeLocked)return;
- if(i!==m.answer[0]){
-  s.glow=i;mistake('这不是要找的选项，再试试。');render();
+ if(s.ended||s.bridgeLocked||s.matched.has(i)||!m.items[i])return;
+ if(!m.answer.includes(i)){
+  s.glow=i;mistake(c.retry?'这不是要找的选项，再试试。':'这不是要找的选项。');render();
   if(!s.ended)after(()=>{if(!s.bridgeLocked&&s.glow===i){s.glow=null;render();}},380);
   return;
  }
+ if(m.answer.length>1)s.matched.add(i);
  s.glow=null;s.hits++;s.bridgeLocked=true;s.bridgeJustLaid=s.hits-1;
- const hit=s.hits,left=BRIDGE_STONES-hit;
+ const hit=s.hits,left=m.needed-hit;
+ s.bridgeSettling=!left;
  say(left?'答对了！继续铺路。':'答对了！最后一块铺好了。','good');
+ if(!left){
+  const skip=$('skip-lesson');if(skip)skip.hidden=true;
+ }
+ const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  render();
  after(()=>{
   s.bridgeJustLaid=null;
   if(left){
    bridgeWalk(hit);
-   after(()=>{s.bridgeWalkFrom=null;s.order=mix(s.order);s.bridgeLocked=false;render();},395);
+   after(()=>{
+    s.bridgeWalkFrom=null;
+    if(m.answer.length===1&&s.order.length>1){
+     const previous=s.order.indexOf(i),next=mix(s.order);
+     if(next.indexOf(i)===previous)next.push(next.shift());
+     s.order=next;
+    }
+    s.bridgeLocked=false;render();
+   },reduced?0:395);
   }else{
-   // One uninterrupted last move: touch the new stone, then step off onto the shore.
-   bridgeWalk(BRIDGE_STONES+1,BRIDGE_STONES);
-   after(()=>{s.bridgeWalkFrom=null;finish(true,'路铺好了，顺利过河！');render();},670);
+   bridgeWalk(m.needed+1,m.needed);
+   after(()=>{s.bridgeWalkFrom=null;finish(true,'路铺好了，顺利过河！');render();},reduced?0:670);
   }
- },220);
+ },reduced?0:220);
 }
 // Use separate timings for each slot. Rotate the ordering on the next
 // spawn so an answer is not consistently faster or slower than distractors.

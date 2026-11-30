@@ -6,7 +6,7 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
   bubble:['泡泡选项','填写文字或图标，可勾选多个正确选项。🐶、🐱、🐰 显示原画。','泡泡内容',2,BUBBLE_MAX],
   mole:['出现对象','可勾选一个或多个正确对象，至少留一个不同内容不勾选作干扰项。炸弹不算在内。','对象内容',2,8],
   find:['场景物品','勾选需要找出的物品，可以多选。','物品内容',2,12],
-  bridge:['铺路选项','选一个正确选项；孩子每答对一次铺一块石头。','选项内容',2,8],
+  bridge:['铺路选项','勾选正确选项。每答对一次铺一块石头，角色走一步。','选项内容',2,8],
   single:['选项','选一个正确选项。','选项内容',2,8],
   drag:['可拖动物品','选一个正确物品，下方单独填写它要拖到哪里。','物品内容',2,7],
   spell:['字母','按正确拼写顺序填写，可用上下按钮调整。','字母',2,8],
@@ -123,7 +123,7 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  const graded=LIST.has(id), multi=graded&&!singleAnswer.has(id),ranked=id==='spell'||id==='order';
  const fixed=id==='voice'?input('画面提示',rows[0]):id==='drag'?input('接收对象',rows.at(-1)):null;
  if(id==='voice'){const hint=start('画面提示');hint.append(fixed.labelEl);box.before(hint);}
- let bubbleCount,bubbleInfo;
+ let bubbleCount,bubbleInfo,syncBridge=()=>{};
  if(id==='bubble'){
   bubbleCount=el('select');bubbleCount.name='bubbleCount';
   bubbleInfo=el('p','teacher-note');bubbleInfo.id='bubble-count-info';bubbleInfo.setAttribute('aria-live','polite');
@@ -135,9 +135,10 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  const options=list(box,{initial:candidates,min,max,addLabel:id==='voice'?'添加可接受答案':ranked?'添加'+label:id==='drag'||id==='find'?'添加物品':'添加选项',ranked,entry(card,value,i){
   const item=input(label,value);card.append(item.labelEl);
   if(id==='bubble')item.field.addEventListener('input',()=>syncBubbleCount());
+  if(id==='bridge')item.field.addEventListener('input',()=>syncBridge());
   const state={heading:ranked?(id==='spell'?'字母':'卡片'):id==='voice'?'答案':'选项',first:item.field};
   if(!graded)return state;
-  const toggle=el('input');toggle.type=multi?'checkbox':'radio';toggle.name=flagGroup;toggle.checked=picks.has(i+1);
+  const toggle=el('input');toggle.type=multi?'checkbox':'radio';toggle.name=flagGroup;toggle.checked=(id!=='bridge'||value!==undefined)&&picks.has(i+1);
   const choice=el('label','teacher-answer');choice.append(toggle,el('span','','正确答案'));
   card.append(choice);state.correct=toggle;
   const update=()=>{card.classList.toggle('teacher-selected',toggle.checked);if(state.countLabel){state.countLabel.hidden=!toggle.checked;state.count.disabled=!toggle.checked;}};
@@ -145,7 +146,7 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
    const count=input('需点中次数',config.bubbleTargets?.[i+1]??1,'number');count.field.min=1;count.field.max=20;count.field.step=1;
    count.labelEl.classList.add('teacher-quota');card.append(count.labelEl);state.count=count.field;state.countLabel=count.labelEl;
   }
-  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();if(id==='mole')notifyMole();});
+  toggle.addEventListener('change',()=>{if(!multi)options.objects.forEach(r=>r.update());else update();if(id==='mole')notifyMole();if(id==='bridge')syncBridge();});
   state.update=update;update();return state;
  }});
  function syncBubbleCount(){
@@ -164,6 +165,20 @@ function teacherEditor(game, config, form, onMoleSelection=()=>{}) {
  function notifyMole(){onMoleSelection(options.objects.filter(r=>r.correct?.checked).length);}
  if(id==='bubble'){options.onChange(syncBubbleCount);syncBubbleCount();}
  if(id==='mole')options.onChange(notifyMole);
+ if(id==='bridge'){
+  const count=el('select');count.name='bridgeCount';
+  for(let i=1;i<=8;i++){const opt=el('option','',i+' 次');opt.value=String(i);count.append(opt);}
+  count.value=String(config.bridgeCount??1);
+  const countLabel=el('label','field');countLabel.append(el('span','','需答对几次'),count);
+  const summary=el('p','teacher-note');summary.setAttribute('aria-live','polite');
+  box.append(countLabel,summary);
+  syncBridge=()=>{
+   const n=options.objects.filter(r=>r.correct.checked&&trimValue(r.first)).length;
+   countLabel.hidden=n!==1;count.disabled=n!==1;
+   summary.textContent=n===0?'请至少勾选一个已填内容的正确选项。':n===1?'答对 '+count.value+' 次，铺 '+count.value+' 块石头。':'每个正确选项答对一次，共铺 '+n+' 块石头。';
+  };
+  options.onChange(syncBridge);count.addEventListener('change',syncBridge);syncBridge();
+ }
  if(id==='drag')start('放到哪里','单独填写接收物品的对象，例如河马。').append(fixed.labelEl);
  return ()=>{
   const entries=options.objects.map(r=>get(r.first,label)), next={items:entries.join('\n')};
