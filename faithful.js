@@ -146,46 +146,27 @@ PLAY.flip=()=>{
   b.disabled||=match;b.dataset.focus='flip-'+lane;b.setAttribute('aria-label',seen||match?(itemNames[label]||label):'翻开卡片 '+(lane+1));
  });return x;
 };
+// Reuse the original cat and a genuinely blank shell/sign. The screenshot's
+// printed example letters are never included in an interactive card.
+const SPELL_CARD_ART=[
+ {crop:[177,122,45,45],mask:'polygon(49% 0,62% 0,71% 7%,80% 9%,92% 22%,99% 37%,100% 51%,93% 64%,83% 72%,95% 77%,94% 85%,83% 96%,64% 100%,34% 100%,15% 95%,6% 84%,6% 77%,17% 71%,7% 61%,0 50%,0 38%,6% 24%,15% 13%,27% 8%,37% 4%)'},
+ {crop:[173,121,54,40],mask:'polygon(4% 26%,6% 15%,12% 7%,23% 4%,48% 2%,76% 4%,90% 8%,97% 17%,100% 28%,100% 89%,95% 97%,6% 97%,1% 88%,1% 30%)'}
+];
+function spellTile(text,classes){
+ const b=tile('',null,'spell-themed-tile '+classes),art=el('span','spell-tile-art'),label=el('span','spell-tile-label',text);
+ const {crop,mask}=SPELL_CARD_ART[c.skin];tex(art,crop);art.style.clipPath=mask;art.setAttribute('aria-hidden','true');
+ b.append(art,label);return b;
+}
 PLAY.spell=()=>{
- const x=scene('spell-shot'),used=new Set(Object.values(s.placed)),wide=m.stock&&m.items.length>4;
+ const x=scene('spell-shot spell-themed'),used=new Set(Object.values(s.placed)),picture=el('div','spell-picture');
+ picture.setAttribute('aria-hidden','true');
+ const rows=el('div','spell-themed-rows'),sentence=el('div','spell-sentence'),bank=el('div','spell-bank');
  const move=(i,j)=>{
   if(s.ended||s.placed[j]!==undefined||used.has(i)||!m.items[i]||m.target[j]===undefined)return;
   if(!spellMatches(m,i,j)){wrongGlow(i,c.retry?'这个位置不对，再试一次。':'这个位置不对。');return;}
   s.placed[j]=i;s.selected=null;s.glow=null;
   if(Object.keys(s.placed).length===m.target.length)finish();else say('放对了！','good');render();
  };
- const wireSource=(b,v,i)=>{b.setAttribute('aria-label',v);b.setAttribute('aria-pressed',String(s.selected===i));withDrag(b,i,move);};
- const wireSlot=(b,j)=>{
-  const k=s.placed[j];b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);b.disabled||=k!==undefined;drop(b,j,move);
- };
- if(m.stock){
-  const picture=wide?el('div','spell-stock-picture'):x;
-  if(wide){x.classList.add('spell-wide');x.append(picture);}
-  const patchRect=wide?[115,118,185,48]:[128,118,156,47];
-  if(wide){patchRect[1]*=225/166;patchRect[3]*=225/166;}
-  cleanBand(picture,patchRect,{background:c.skin?'#edf5ff':'#ffe7a6',borderRadius:wide?'7%':'18%'});
-  const bank=wide?el('div','spell-stock-bank'):x;
-  if(wide){bank.setAttribute('aria-label','可放入的卡片');x.append(bank);}
-  else cleanBand(x,[86,166,228,59],{background:c.skin?'linear-gradient(100deg,#f0f7ff,#edf4fd 60%,#e6effa)':'linear-gradient(165deg,#ffe6a1,#ffe9ad)',borderRadius:'18%'});
-  for(const [lane,i] of s.order.entries()){
-   if(used.has(i)&&!wide)continue;
-   const r=centered(s.order.length,lane,197,51,44,172,44);
-   const v=m.items[i],b=wide?tile(v,null,'letter spell-live-chip '+stateFor(i)):rectButton(x,v,null,r,'letter '+stateFor(i));
-   if(wide){
-    bank.append(b);
-    if(used.has(i)){b.classList.add('spell-used');b.disabled=true;}
-   }else setFont(b,26);
-   wireSource(b,v,i);
-  }
-  m.target.forEach((_,j)=>{
-   const k=s.placed[j],r=centered(m.target.length,j,200,45,43,119,42);
-   if(wide){r[1]*=225/166;r[3]*=225/166;}
-   const b=rectButton(picture,k===undefined?'':m.items[k],null,r,'letter word-slot '+(k!==undefined?'filled':''));
-   if(k!==undefined)setFont(b,26);wireSlot(b,j);
-  });
-  return x;
- }
- const board=el('div','spell-live-board'),sentence=el('div','spell-sentence'),bank=el('div','spell-bank');
  if(m.spelling.mode==='word'&&m.sections.every(part=>part.slot!==undefined)){
   sentence.classList.add('spell-letter-grid');
   sentence.style.setProperty('--slots',m.target.length);
@@ -195,15 +176,19 @@ PLAY.spell=()=>{
  for(const part of m.sections){
   if(part.text!==undefined){for(const text of part.text.split(/(\s+)/u).filter(Boolean))sentence.append(el('span','spell-fixed',text));continue;}
   const j=part.slot,k=s.placed[j],v=k===undefined?'':m.items[k];
-  const b=tile(v,null,'letter spell-live-slot '+(k!==undefined?'filled':''));
-  b.dataset.size=String(Math.min(9,spellGraphemes(m.target[j]).length));sentence.append(b);wireSlot(b,j);
+  const b=spellTile(v,'spell-live-slot '+(k===undefined?'spell-blank':'filled'));
+  b.style.setProperty('--spell-label-size',Math.min(9,spellGraphemes(m.target[j]).length));
+  b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+v);
+  b.disabled||=k!==undefined;sentence.append(b);drop(b,j,move);
  }
  for(const i of s.order){
-  const v=m.items[i],b=tile(v,null,'letter spell-live-chip '+stateFor(i));bank.append(b);
+  const v=m.items[i],b=spellTile(v,'spell-live-chip '+stateFor(i));bank.append(b);
+  b.style.setProperty('--spell-label-size',Math.min(9,spellGraphemes(v).length));
+  b.setAttribute('aria-label',v);b.setAttribute('aria-pressed',String(s.selected===i));
   if(used.has(i)){b.classList.add('spell-used');b.disabled=true;b.setAttribute('aria-hidden','true');}
-  wireSource(b,v,i);
+  withDrag(b,i,move);
  }
- board.append(sentence,bank);x.append(board);return x;
+ rows.append(sentence,bank);x.append(picture,rows);return x;
 };
 // Original scene coordinates, in the same 400 × 225 space as the illustration.
 // The framed art stays painted once; only the plant moves into each slot.

@@ -465,60 +465,36 @@ body.game-expanded{overflow:hidden}
 .spell-token[aria-pressed="true"],.spell-chosen{background:#dff1ff;color:#17485f;border-color:#79afc5}
 .spell-extra-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
 .spell-extra-row .teacher-small{min-height:34px}
-.stage.faithful[data-spell-layout="custom"]{aspect-ratio:auto;min-height:clamp(295px,52vw,535px);display:flex;flex-direction:column;background-image:none!important;background-color:#e5f4fa}
-.stage.faithful[data-spell-layout="custom"] .game-top{position:relative;inset:auto;flex:none;height:clamp(56px,10vw,72px)}
-.stage.faithful[data-spell-layout="custom"] .game-body{position:relative;inset:auto;flex:1;display:flex;aspect-ratio:auto;background:var(--stage-art) center/cover no-repeat}
-.stage.faithful[data-spell-layout="custom"] .spell-shot{position:relative;inset:auto;display:grid;align-items:center;flex:1;padding:14px 7% 49px}
-.spell-live-board{min-width:0;position:relative;display:grid;align-content:center;gap:clamp(9px,2.8cqw,22px);padding:clamp(9px,2.5cqw,21px);border-radius:clamp(12px,3cqw,25px);border:2px solid #ffedba;background:#fff0c3;box-shadow:0 4px 12px #82330b33}
-.stage[data-skin="1"] .spell-live-board{background:#edf6ff;border-color:#fff}
-.spell-sentence,.spell-bank{min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
-.spell-sentence{display:block;text-align:center;line-height:1.6;white-space:pre-wrap;font-size:clamp(18px,4.1cqw,29px);font-weight:760;color:#244a63}
-.spell-fixed{max-width:100%;overflow-wrap:anywhere}
-.spell-bank{gap:6px;min-height:44px}
-.spell-live-board .tile{width:auto;min-width:44px;min-height:44px;padding:4px .45em;font-size:clamp(17px,3.7cqw,25px);font-weight:850;border-radius:12px;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.13}
-.spell-live-board .spell-live-slot{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-block:3px;min-width:max(44px,calc((var(--gap-size,1) + 1) * .58em));background:#fffaf2;border-style:dashed;margin-inline:1px}
-.spell-live-slot[data-size="2"],.spell-live-slot[data-size="3"]{--gap-size:2}
-.spell-live-slot[data-size="4"],.spell-live-slot[data-size="5"],.spell-live-slot[data-size="6"],.spell-live-slot[data-size="7"],.spell-live-slot[data-size="8"],.spell-live-slot[data-size="9"]{--gap-size:4}
-.spell-live-slot:empty::after{content:'·';font-size:.9em;opacity:.35}
-.spell-live-board .spell-live-slot.filled{background:#d9f6de;border-color:#5eab77;border-style:solid}
-.spell-live-board .spell-live-chip{touch-action:none}
-@media (max-width:760px){.stage.faithful[data-spell-layout="custom"] .game-top{height:auto;min-height:56px}}
 
-.spell-live-board .spell-live-chip.sel{outline:3px solid #2e79cc;outline-offset:-2px}.spell-live-board .spell-live-chip.bad{background:#ffe1da;border-color:#d9614d}
-
-
-/* Keep the picture clue when the original word has more than four choices. */
-.stage.faithful[data-spell-layout="wide"]{aspect-ratio:auto;display:flex;flex-direction:column;background:#e5f4fa!important}
-.stage.faithful[data-spell-layout="wide"] .game-top{position:relative;inset:auto;flex:none;height:clamp(56px,10vw,72px)}
-.stage.faithful[data-spell-layout="wide"] .game-body{position:relative;inset:auto;aspect-ratio:auto;display:block;background:none}
-.stage.faithful[data-spell-layout="wide"] .spell-wide{position:relative;inset:auto}
-.spell-stock-picture{position:relative;aspect-ratio:400/166;background:var(--stage-art) left top/100% auto no-repeat}
-.spell-stock-bank{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;min-height:58px;padding:7px 9px 13px;background:#ffeab0}
-.stage[data-skin="1"] .spell-stock-bank{background:#edf4fd}
-.spell-stock-bank .tile{min-width:44px;min-height:44px;flex:none;font-size:clamp(18px,4.4cqw,32px);font-weight:850;border-radius:12px;touch-action:none}
-.spell-stock-bank .spell-used{visibility:hidden;pointer-events:none}
-.spell-stock-bank .tile.sel{outline:3px solid #2e79cc;outline-offset:-2px}
-.spell-stock-bank .tile.bad{background:#ffe1da;border-color:#d9614d}
-@media(max-width:760px){.stage.faithful[data-spell-layout="wide"] .game-top{height:auto;min-height:56px}.spell-stock-bank{padding-bottom:22px}}
-
-
-/* Custom content never uses sample cat/card art in the playable area.
-   The side scenery fades into a clean central area, below real controls. */
-.stage.faithful[data-spell-layout="custom"] .game-body{
- isolation:isolate;
- background:linear-gradient(180deg,#b5eafb 0 40%,#79d7e8 40% 54%,#ffefbe 54% 60%,#fbe1a5 60% 100%);
+/* One stable background for the demo; the playable pieces sit below the original cat. */
+.stage.faithful[data-spell-layout="themed"]{aspect-ratio:auto;display:block;background:#e5f4fa!important;--spell-tile-w:clamp(44px,11cqw,90px);--spell-tile-h:clamp(44px,10cqw,82px)}
+.stage.faithful[data-spell-layout="themed"] .game-top{height:clamp(52px,12cqw,76px)}
+.stage.faithful[data-spell-layout="themed"] .game-body{position:relative;inset:auto;display:block;aspect-ratio:auto;background:none}
+.stage.faithful[data-spell-layout="themed"] .spell-themed{position:relative;inset:auto}
+.spell-picture{aspect-ratio:400/121;background:var(--stage-art) left top/100% auto no-repeat}
+.spell-themed-rows{position:relative;display:grid;gap:clamp(8px,2cqw,17px);padding:2px 7px max(32px,3cqw);isolation:isolate;background:linear-gradient(#ffe6ac,#ffdfa0)}
+.stage[data-skin="1"] .spell-themed-rows{background:linear-gradient(#e3edfc,#eaf3ff)}
+.spell-themed-rows::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--stage-art) left calc(-30.25cqw)/100% auto no-repeat;mask-image:linear-gradient(90deg,#000 0 18%,transparent 22% 78%,#000 82% 100%)}
+.spell-sentence{text-align:center;line-height:1.55;white-space:pre-wrap;font-size:clamp(17px,4cqw,28px);font-weight:760;color:#244a63;min-width:0}
+.spell-fixed{overflow-wrap:anywhere}
+.spell-bank{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:clamp(4px,1cqw,8px);min-height:44px;min-width:0}
+.spell-themed .spell-themed-tile{
+ position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+ width:auto;min-width:max(var(--spell-tile-w),calc(var(--spell-label-size,1) * .58em + 1.1em));min-height:var(--spell-tile-h);
+ max-width:100%;padding:5px 10px 11%;box-shadow:none;border:0;border-radius:17px;background:none;
+ font-size:clamp(18px,4.4cqw,34px);color:#173364;font-weight:850;line-height:1.05;white-space:normal;overflow-wrap:anywhere;
 }
-.stage.faithful[data-spell-layout="custom"][data-skin="1"] .game-body{
- background:linear-gradient(180deg,#b1e3fa 0 42%,#dce9fb 65%,#e8f3ff 100%);
-}
-.stage.faithful[data-spell-layout="custom"] .game-body::before{
- content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--stage-art) center/100% 100% no-repeat;
- mask-image:linear-gradient(to right,#000 0 15%,transparent 23% 77%,#000 85% 100%);
-}
-.stage.faithful[data-spell-layout="custom"] .spell-shot{padding-inline:4%}
-.spell-live-board .spell-letter-grid{
- display:grid;grid-template-columns:repeat(var(--slots),minmax(44px,56px));justify-content:center;gap:6px;
-}
-.spell-live-board .spell-letter-grid .spell-live-slot{width:100%;margin:0}
-.spell-live-board .spell-used{visibility:hidden;pointer-events:none}
-@container (max-width:460px){.spell-live-board .spell-letter-grid{grid-template-columns:repeat(var(--slots-compact),minmax(44px,56px))}}
+.spell-themed .spell-themed-tile{padding-bottom:clamp(8px,1.85cqw,16px)}
+.spell-themed .spell-tile-art{position:absolute;inset:0;z-index:-1;pointer-events:none;background-repeat:no-repeat}
+.spell-themed .spell-tile-label{display:block;max-width:100%;filter:drop-shadow(0 1px 0 #fff7)}
+.spell-themed .spell-blank .spell-tile-art{opacity:.63}
+.spell-themed .spell-blank .spell-tile-label::after{content:'·';opacity:.35}
+.spell-themed .spell-themed-tile.filled{color:#176748}
+.spell-themed .spell-themed-tile.sel,.spell-themed .spell-themed-tile.hot{outline:3px solid #3888d9;outline-offset:-1px}
+.spell-themed .spell-themed-tile.bad{outline:3px solid #d9614d;outline-offset:-1px;color:#a43932}
+.spell-themed .spell-used{visibility:hidden;pointer-events:none}
+.spell-themed .spell-live-chip{touch-action:none}
+.spell-themed .spell-letter-grid{display:grid;grid-template-columns:repeat(var(--slots),minmax(44px,var(--spell-tile-w)));justify-content:center;gap:clamp(4px,1cqw,8px)}
+.spell-themed .spell-letter-grid .spell-live-slot{width:100%;min-width:44px}
+@container (max-width:460px){.spell-themed .spell-letter-grid{grid-template-columns:repeat(var(--slots-compact),minmax(44px,var(--spell-tile-w)))}}
+@media(max-width:760px){.stage.faithful[data-spell-layout="themed"] .game-top{height:auto;min-height:56px}.stage.faithful[data-spell-layout="themed"] .game-body{flex:none}.spell-themed-rows{padding-bottom:30px}}

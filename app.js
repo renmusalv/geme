@@ -232,7 +232,7 @@ function showStageResult(stage){
 }
 function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
- stage.dataset.game=d.id;stage.dataset.spellLayout=d.id!=='spell'?'':!m.stock?'custom':m.items.length>4?'wide':'';stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  const bg=SKINS[d.id][c.skin],art='url("'+siteAsset('assets/'+bg+'.webp')+'")';stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
  const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
  const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
