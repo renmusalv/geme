@@ -456,3 +456,32 @@ body.game-expanded{overflow:hidden}
 .bridge-edit-option .teacher-answer{min-height:33px;padding-inline:4px}
 .bridge-edit-option .teacher-small{min-height:33px}
 .bridge-edit-legacy{padding:7px 9px;background:#fff3d8;color:#704806;border-radius:6px}
+
+/* Authoring and live cards for full-word spelling and sentence completion. */
+.spell-editor .field textarea{resize:vertical;min-height:56px}
+.spell-blank-panel,.spell-extras{display:grid;gap:7px}
+.spell-blank-panel[hidden]{display:none}
+.spell-teacher-tokens{display:flex;flex-wrap:wrap;gap:5px}
+.spell-token[aria-pressed="true"],.spell-chosen{background:#dff1ff;color:#17485f;border-color:#79afc5}
+.spell-extra-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:end}
+.spell-extra-row .teacher-small{min-height:34px}
+.stage.faithful[data-spell-layout="custom"]{aspect-ratio:auto;min-height:clamp(295px,52vw,535px);display:flex;flex-direction:column;background-image:none!important;background-color:#e5f4fa}
+.stage.faithful[data-spell-layout="custom"] .game-top{position:relative;inset:auto;flex:none;height:clamp(56px,10vw,72px)}
+.stage.faithful[data-spell-layout="custom"] .game-body{position:relative;inset:auto;flex:1;display:flex;aspect-ratio:auto;background:var(--stage-art) center/cover no-repeat}
+.stage.faithful[data-spell-layout="custom"] .spell-shot{position:relative;inset:auto;display:grid;align-items:center;flex:1;padding:14px 7% 49px}
+.spell-live-board{min-width:0;position:relative;display:grid;align-content:center;gap:clamp(9px,2.8cqw,22px);padding:clamp(9px,2.5cqw,21px);border-radius:clamp(12px,3cqw,25px);border:2px solid #ffedba;background:#fff0c3;box-shadow:0 4px 12px #82330b33}
+.stage[data-skin="1"] .spell-live-board{background:#edf6ff;border-color:#fff}
+.spell-sentence,.spell-bank{min-width:0;display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.spell-sentence{display:block;text-align:center;line-height:1.6;white-space:pre-wrap;font-size:clamp(18px,4.1cqw,29px);font-weight:760;color:#244a63}
+.spell-fixed{max-width:100%;overflow-wrap:anywhere}
+.spell-bank{gap:6px;min-height:44px}
+.spell-live-board .tile{width:auto;min-width:44px;min-height:44px;padding:4px .45em;font-size:clamp(17px,3.7cqw,25px);font-weight:850;border-radius:12px;max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.13}
+.spell-live-board .spell-live-slot{display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin-block:3px;min-width:max(44px,calc((var(--gap-size,1) + 1) * .58em));background:#fffaf2;border-style:dashed;margin-inline:1px}
+.spell-live-slot[data-size="2"],.spell-live-slot[data-size="3"]{--gap-size:2}
+.spell-live-slot[data-size="4"],.spell-live-slot[data-size="5"],.spell-live-slot[data-size="6"],.spell-live-slot[data-size="7"],.spell-live-slot[data-size="8"],.spell-live-slot[data-size="9"]{--gap-size:4}
+.spell-live-slot:empty::after{content:'·';font-size:.9em;opacity:.35}
+.spell-live-board .spell-live-slot.filled{background:#d9f6de;border-color:#5eab77;border-style:solid}
+.spell-live-board .spell-live-chip{touch-action:none}
+@media (max-width:760px){.stage.faithful[data-spell-layout="custom"] .game-top{height:auto;min-height:56px}}
+
+.spell-live-board .spell-live-chip.sel{outline:3px solid #2e79cc;outline-offset:-2px}.spell-live-board .spell-live-chip.bad{background:#ffe1da;border-color:#d9614d}

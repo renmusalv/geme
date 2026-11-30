@@ -147,29 +147,44 @@ PLAY.flip=()=>{
  });return x;
 };
 PLAY.spell=()=>{
- const x=scene('spell-shot'),n=m.items.length,used=new Set(Object.values(s.placed)),standard=n===3;
+ const x=scene('spell-shot'),used=new Set(Object.values(s.placed)),standard=m.stock&&c.prompt===d.prompt&&m.items.length<=4;
  const move=(i,j)=>{
-  if(s.placed[j]!==undefined||used.has(i))return;
-  if(i>=n||(i!==j&&m.items[i]!==m.items[j])){wrongGlow(i,'这个位置不对，再试一次。');return;}
+  if(s.ended||s.placed[j]!==undefined||used.has(i)||!m.items[i]||m.target[j]===undefined)return;
+  if(!spellMatches(m,i,j)){wrongGlow(i,c.retry?'这个位置不对，再试一次。':'这个位置不对。');return;}
   s.placed[j]=i;s.selected=null;s.glow=null;
-  if(Object.keys(s.placed).length===n)finish();else say('放对了！','good');render();
+  if(Object.keys(s.placed).length===m.target.length)finish();else say('放对了！','good');render();
  };
- const orderFor=standard&&isDefaultItems()?[...s.order,3]:s.order;
- patch(x,[133,119,149,43],[133,119,149,43]);
- cleanBand(x,[86,166,228,59],{background:c.skin?'linear-gradient(100deg,#f0f7ff,#edf4fd 60%,#e6effa)':'linear-gradient(165deg,#ffe6a1,#ffe9ad)',borderRadius:'18%'});
- if(!standard)cleanBand(x,[128,118,156,47],{background:c.skin?'#edf5ff':'#ffe7a6',borderRadius:'18%'});
- for(const [lane,i] of orderFor.entries()){
+ const wireSource=(b,v,i)=>{b.setAttribute('aria-label',v);b.setAttribute('aria-pressed',String(s.selected===i));withDrag(b,i,move);};
+ const wireSlot=(b,j)=>{
+  const k=s.placed[j];b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);b.disabled||=k!==undefined;drop(b,j,move);
+ };
+ if(standard){
+  cleanBand(x,[128,118,156,47],{background:c.skin?'#edf5ff':'#ffe7a6',borderRadius:'18%'});
+  cleanBand(x,[86,166,228,59],{background:c.skin?'linear-gradient(100deg,#f0f7ff,#edf4fd 60%,#e6effa)':'linear-gradient(165deg,#ffe6a1,#ffe9ad)',borderRadius:'18%'});
+  for(const [lane,i] of s.order.entries()){
+   if(used.has(i))continue;
+   const r=centered(s.order.length,lane,197,51,44,172,44);
+   const b=rectButton(x,m.items[i],null,r,'letter '+stateFor(i));setFont(b,26);wireSource(b,m.items[i],i);
+  }
+  m.target.forEach((_,j)=>{
+   const k=s.placed[j],b=rectButton(x,k===undefined?'':m.items[k],null,centered(m.target.length,j,200,45,43,119,42),'letter word-slot '+(k!==undefined?'filled':''));
+   if(k!==undefined)setFont(b,26);wireSlot(b,j);
+  });
+  return x;
+ }
+ const board=el('div','spell-live-board'),sentence=el('div','spell-sentence'),bank=el('div','spell-bank');
+ sentence.setAttribute('aria-label','待补全内容');bank.setAttribute('aria-label','可放入的卡片');
+ for(const part of m.sections){
+  if(part.text!==undefined){for(const text of part.text.split(/(\s+)/u).filter(Boolean))sentence.append(el('span','spell-fixed',text));continue;}
+  const j=part.slot,k=s.placed[j],v=k===undefined?'':m.items[k];
+  const b=tile(v,null,'letter spell-live-slot '+(k!==undefined?'filled':''));
+  b.dataset.size=String(Math.min(9,spellGraphemes(m.target[j]).length));sentence.append(b);wireSlot(b,j);
+ }
+ for(const i of s.order){
   if(used.has(i))continue;
-  const r=centered(orderFor.length,lane,197,Math.min(51,310/orderFor.length),Math.min(44,295/orderFor.length),172,44);
-  const b=rectButton(x,i<n?m.items[i]:'b',null,r,'letter '+stateFor(i));setFont(b,m.items[i]?.length>3?13:26);withDrag(b,i,move);
+  const v=m.items[i],b=tile(v,null,'letter spell-live-chip '+stateFor(i));bank.append(b);wireSource(b,v,i);
  }
- for(let j=0;j<n;j++){
-  const k=s.placed[j],r=centered(n,j,200,Math.min(45,320/n),Math.min(43,300/n),119,42);
-  const b=rectButton(x,k===undefined?'':m.items[k],null,r,'letter word-slot '+(k!==undefined?'filled':''));
-  if(k!==undefined)setFont(b,m.items[k]?.length>3?13:26);
-  b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);b.disabled||=k!==undefined;drop(b,j,move);
- }
- return x;
+ board.append(sentence,bank);x.append(board);return x;
 };
 // Original scene coordinates, in the same 400 × 225 space as the illustration.
 // The framed art stays painted once; only the plant moves into each slot.

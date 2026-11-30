@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
-const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖字母入格，也可以先点字母再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
+const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
 const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
@@ -32,7 +32,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -66,6 +66,7 @@ function bridgeStepModel(step,index){
 }
 function resolve(d,c){
  const raw=lines(c.items), id=d.id;
+ if(id==='spell'){if(!c.prompt.trim())throw Error('请填写题干。');return spellModel(c);}
  if(id==='bridge'){
   const draft=c.bridgeSteps??[];
   if(!Array.isArray(draft)||draft.length===1||draft.length>8)throw Error('请配置 2～8 个铺路步骤，或使用一套选项重复练习。');
@@ -107,7 +108,7 @@ function resolve(d,c){
    if(id==='group'&&(pairs.some(p=>!fields(p[1]).length)||pairs.flatMap(p=>fields(p[1])).length>12))throw Error('每个分类至少放 1 项，全部物品不超过 12 个。');
    return {pairs};
  }
- if(['spell','order'].includes(id)&&(raw.length<2||raw.length>8))throw Error('依照正确顺序填 2～8 行。');
+ if(id==='order'&&(raw.length<2||raw.length>8))throw Error('依照正确顺序填 2～8 行。');
  if(['voice','repeat'].includes(id)&&(raw.length<2||raw.length>(id==='voice'?7:2)))throw Error(id==='voice'?'第 1 行是提示物，其余 1～6 行为可接受答案。':'请分别填写点击对象与奖励，共 2 行。');
  return {items:raw};
 }
@@ -146,7 +147,7 @@ function showEditor(){
 
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
  if(d.id!=='bridge')form.append(field('prompt','题干','text'));
- readTeacherContent=d.id==='bridge'?bridgeTeacherEditor(d,c,form):teacherEditor(d,c,form,n=>syncMoleCount(n));
+ readTeacherContent=d.id==='bridge'?bridgeTeacherEditor(d,c,form):d.id==='spell'?spellTeacherEditor(d,c,form):teacherEditor(d,c,form,n=>syncMoleCount(n));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
   const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
@@ -166,7 +167,7 @@ function showEditor(){
  adv.append(field('explanation','解析文案','textarea'));form.append(adv);
  setNotice('配置仅保存在本浏览器。');
 }
-function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
 $('editor').onsubmit=e=>{
  e.preventDefault();
  const raw=Object.fromEntries(new FormData(e.currentTarget));
@@ -222,9 +223,9 @@ function showStageResult(stage){
 }
 function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
- stage.dataset.game=d.id;stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&(!m.stock||c.prompt!==d.prompt||m.items.length>4)?'custom':'';stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  const bg=SKINS[d.id][c.skin],art='url("'+siteAsset('assets/'+bg+'.webp')+'")';stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
- const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:c.prompt;
+ const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&stage.dataset.spellLayout==='custom'&&c.prompt===d.prompt?(m.spelling.mode==='word'?'把字母拼成正确的单词。':'把合适的卡片放进空格。'):c.prompt;
  const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
  if([...text].length>24)copy.tabIndex=0;
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');
@@ -574,12 +575,12 @@ PLAY.drag=()=>{const x=mat('把对的物品送过去'),row=el('div','tokens');co
  const dest=drop(tile(m.items.at(-1),null,'big slot '+(s.win?'good':'')),0,move);dest.style.justifySelf='center';dest.setAttribute('aria-label','接收对象 '+m.items.at(-1));x.append(dest);
  m.items.slice(0,-1).forEach((v,i)=>row.append(withDrag(tile(v,null,s.selected===i?'sel':s.matched.has(i)?'good':s.glow===i?'bad':''),i,move)));x.append(row);return x;};
 function sortPlay(){
- const x=mat(d.id==='spell'?'把字母放入下面的空格。':'按事情发生的顺序放入编号格。'), row=el('div','tokens'),slots=el('div','slots');
- const move=(i,j)=>{if(s.placed[j]!==undefined||Object.values(s.placed).includes(i))return;if(i!==j&&!(d.id==='spell'&&m.items[i]===m.items[j])){wrongGlow(i,'这个位置不对，再试一次。');return;}s.placed[j]=i;s.selected=null;s.glow=null;if(Object.keys(s.placed).length===m.items.length)finish();else say('放对了！','good');render();};
+ const x=mat('按事情发生的顺序放入编号格。'), row=el('div','tokens'),slots=el('div','slots');
+ const move=(i,j)=>{if(s.placed[j]!==undefined||Object.values(s.placed).includes(i))return;if(i!==j){wrongGlow(i,'这个位置不对，再试一次。');return;}s.placed[j]=i;s.selected=null;s.glow=null;if(Object.keys(s.placed).length===m.items.length)finish();else say('放对了！','good');render();};
  for(const i of s.order){const put=Object.values(s.placed).includes(i),b=tile(m.items[i],null,put?'good':s.selected===i?'sel':s.glow===i?'bad':'');b.disabled||=put;row.append(withDrag(b,i,move));}
  m.items.forEach((_,j)=>{const k=s.placed[j],b=drop(tile(k===undefined?String(j+1):m.items[k],null,'slot '+(k!==undefined?'good':'')),j,move);b.disabled||=k!==undefined;b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);slots.append(b);});x.append(row,slots);return x;
 }
-PLAY.spell=PLAY.order=sortPlay;
+PLAY.order=sortPlay;
 PLAY.group=()=>{const x=mat('每个类别可放多个物品'), row=el('div','tokens'),dest=el('div','slots'),items=m.pairs.flatMap(([_,str],j)=>fields(str).map(v=>({v,j})));
  const move=(i,j)=>{if(s.matched.has(i))return;if(items[i].j!==j){wrongGlow(i,'这个物品不属于这一类。');return;}s.matched.add(i);s.selected=null;s.glow=null;if(s.matched.size===items.length)finish();else say('归类正确！','good');render();};
  for(const i of s.order.length?s.order:(s.groupOrder??=ordered(items.length))){const v=items[i].v,b=tile(v,null,s.matched.has(i)?'good':s.selected===i?'sel':s.glow===i?'bad':'');b.disabled||=s.matched.has(i);row.append(withDrag(b,i,move));}
