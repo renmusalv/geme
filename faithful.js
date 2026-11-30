@@ -186,6 +186,11 @@ PLAY.spell=()=>{
   return x;
  }
  const board=el('div','spell-live-board'),sentence=el('div','spell-sentence'),bank=el('div','spell-bank');
+ if(m.spelling.mode==='word'&&m.sections.every(part=>part.slot!==undefined)){
+  sentence.classList.add('spell-letter-grid');
+  sentence.style.setProperty('--slots',m.target.length);
+  sentence.style.setProperty('--slots-compact',m.target.length>5?Math.ceil(m.target.length/2):m.target.length);
+ }
  sentence.setAttribute('aria-label','待补全内容');bank.setAttribute('aria-label','可放入的卡片');
  for(const part of m.sections){
   if(part.text!==undefined){for(const text of part.text.split(/(\s+)/u).filter(Boolean))sentence.append(el('span','spell-fixed',text));continue;}
@@ -194,8 +199,9 @@ PLAY.spell=()=>{
   b.dataset.size=String(Math.min(9,spellGraphemes(m.target[j]).length));sentence.append(b);wireSlot(b,j);
  }
  for(const i of s.order){
-  if(used.has(i))continue;
-  const v=m.items[i],b=tile(v,null,'letter spell-live-chip '+stateFor(i));bank.append(b);wireSource(b,v,i);
+  const v=m.items[i],b=tile(v,null,'letter spell-live-chip '+stateFor(i));bank.append(b);
+  if(used.has(i)){b.classList.add('spell-used');b.disabled=true;b.setAttribute('aria-hidden','true');}
+  wireSource(b,v,i);
  }
  board.append(sentence,bank);x.append(board);return x;
 };

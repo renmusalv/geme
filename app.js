@@ -146,7 +146,15 @@ function showEditor(){
  let syncMoleCount=()=>{};
 
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
- if(d.id!=='bridge')form.append(field('prompt','题干','text'));
+ if(d.id!=='bridge'){
+  const promptField=field('prompt','题干','text',null,d.id==='spell'?'留空使用自动题干，也可以自行填写。':'');
+  if(d.id==='spell'){
+   const input=promptField.querySelector('input');
+   if(c.prompt===d.prompt)input.value='';
+   input.placeholder=spellDefaultPrompt(d,spellModel(c));
+  }
+  form.append(promptField);
+ }
  readTeacherContent=d.id==='bridge'?bridgeTeacherEditor(d,c,form):d.id==='spell'?spellTeacherEditor(d,c,form):teacherEditor(d,c,form,n=>syncMoleCount(n));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
@@ -172,6 +180,7 @@ $('editor').onsubmit=e=>{
  e.preventDefault();
  const raw=Object.fromEntries(new FormData(e.currentTarget));
  delete raw['teacher-correct'];
+ if(d.id==='spell'&&!raw.prompt?.trim())raw.prompt=d.prompt;
  for(const k of ['retry','shuffle','moleBomb'])if(k in raw)raw[k]=raw[k]==='true';
  try{apply({...c,...raw,...readTeacherContent?.()},'配置已应用。')}
  catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}
@@ -225,7 +234,7 @@ function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
  stage.dataset.game=d.id;stage.dataset.spellLayout=d.id!=='spell'?'':!m.stock?'custom':m.items.length>4?'wide':'';stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  const bg=SKINS[d.id][c.skin],art='url("'+siteAsset('assets/'+bg+'.webp')+'")';stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
- const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&stage.dataset.spellLayout==='custom'&&c.prompt===d.prompt?(m.spelling.mode==='word'?'把字母拼成正确的单词。':'把合适的卡片放进空格。'):c.prompt;
+ const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
  const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
  if([...text].length>24)copy.tabIndex=0;
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');

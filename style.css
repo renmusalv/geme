@@ -500,3 +500,25 @@ body.game-expanded{overflow:hidden}
 .spell-stock-bank .tile.sel{outline:3px solid #2e79cc;outline-offset:-2px}
 .spell-stock-bank .tile.bad{background:#ffe1da;border-color:#d9614d}
 @media(max-width:760px){.stage.faithful[data-spell-layout="wide"] .game-top{height:auto;min-height:56px}.spell-stock-bank{padding-bottom:22px}}
+
+
+/* Custom content never uses sample cat/card art in the playable area.
+   The side scenery fades into a clean central area, below real controls. */
+.stage.faithful[data-spell-layout="custom"] .game-body{
+ isolation:isolate;
+ background:linear-gradient(180deg,#b5eafb 0 40%,#79d7e8 40% 54%,#ffefbe 54% 60%,#fbe1a5 60% 100%);
+}
+.stage.faithful[data-spell-layout="custom"][data-skin="1"] .game-body{
+ background:linear-gradient(180deg,#b1e3fa 0 42%,#dce9fb 65%,#e8f3ff 100%);
+}
+.stage.faithful[data-spell-layout="custom"] .game-body::before{
+ content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:var(--stage-art) center/100% 100% no-repeat;
+ mask-image:linear-gradient(to right,#000 0 15%,transparent 23% 77%,#000 85% 100%);
+}
+.stage.faithful[data-spell-layout="custom"] .spell-shot{padding-inline:4%}
+.spell-live-board .spell-letter-grid{
+ display:grid;grid-template-columns:repeat(var(--slots),minmax(44px,56px));justify-content:center;gap:6px;
+}
+.spell-live-board .spell-letter-grid .spell-live-slot{width:100%;margin:0}
+.spell-live-board .spell-used{visibility:hidden;pointer-events:none}
+@container (max-width:460px){.spell-live-board .spell-letter-grid{grid-template-columns:repeat(var(--slots-compact),minmax(44px,56px))}}

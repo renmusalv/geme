@@ -60,6 +60,9 @@ function spellModel(c){
  if(cursor<text.length)sections.push({text:text.slice(cursor)});
  return {items:target.concat(extra),target,sections,spelling:{mode:author.mode,text,gaps:author.mode==='gaps'?valid:[],extra:[...extra]},stock:author.mode==='word'&&text==='cat'};
 }
+function spellDefaultPrompt(game,model){
+ return model.stock?game.prompt:model.spelling.mode==='word'?'把字母拼成正确的单词。':'把合适的卡片放进空格。';
+}
 function spellMatches(model,index,slot){
  return typeof model.items[index]==='string'&&typeof model.target[slot]==='string'&&spellComparable(model.items[index])===spellComparable(model.target[slot]);
 }
