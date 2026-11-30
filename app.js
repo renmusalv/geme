@@ -4,7 +4,10 @@ const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173'
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',tolerance:24,puzzleSize:2});
+const TRACE_SHAPES=[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线'],['triangle','三角形'],['quadrilateral','四边形']];
+const TRACE_TOLERANCE=24;
+const tracePrompt=(d,shape)=>({wave:'沿虚线描画波浪。',zig:'沿虚线描画折线。',triangle:'从绿点出发，沿虚线描出三角形。',quadrilateral:'从绿点出发，沿虚线描出四边形。'})[shape]??d.prompt;
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
@@ -32,7 +35,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['tolerance',12,55],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',['a','wave','zig']]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -147,11 +150,15 @@ function showEditor(){
 
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
  if(d.id!=='bridge'){
-  const promptField=field('prompt','题干','text',null,d.id==='spell'?'留空使用自动题干，也可以自行填写。':'');
+  const promptField=field('prompt','题干','text',null,['spell','trace'].includes(d.id)?'留空使用自动题干，也可以自行填写。':'');
   if(d.id==='spell'){
    const input=promptField.querySelector('input');
    if(c.prompt===d.prompt)input.value='';
    input.placeholder=spellDefaultPrompt(d,spellModel(c));
+  }else if(d.id==='trace'){
+   const input=promptField.querySelector('input');
+   if(c.prompt===d.prompt)input.value='';
+   input.placeholder=tracePrompt(d,c.shape);
   }
   form.append(promptField);
  }
@@ -168,7 +175,11 @@ function showEditor(){
   form.append(rules);
  }
  if(d.id==='voice')form.append(sel('language','听题 / 识别语言',[['en-US','英语'],['zh-CN','普通话']]));
- if(d.id==='trace'){const row=el('div','row');row.append(sel('shape','轨迹形状',[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线']]),field('tolerance','容差（像素）','number',[12,55]));form.append(row);}
+ if(d.id==='trace'){
+  const field=sel('shape','轨迹形状',TRACE_SHAPES),picker=field.querySelector('select');
+  picker.addEventListener('change',()=>{form.elements.prompt.placeholder=tracePrompt(d,picker.value);});
+  form.append(field);
+ }
  if(d.id==='puzzle')form.append(sel('puzzleSize','拼图规格',[[2,'2 × 2'],[3,'3 × 3']]));
  const adv=el('details','fieldset');adv.append(el('summary','','反馈与进阶'));const retry=new Set(['bubble','drag','find','bridge','spell','order','group','trace','puzzle','voice','link','single']);if(retry.has(d.id))adv.append(sel('retry','答错后',['true','false'].map((x,i)=>[x,i?'结束作答':'允许再试'])));
  if(['spell','order','flip','group','puzzle','link','single'].includes(d.id))adv.append(sel('shuffle','打乱对象顺序',[['false','不打乱'],['true','每次重玩打乱']]));
@@ -180,7 +191,7 @@ $('editor').onsubmit=e=>{
  e.preventDefault();
  const raw=Object.fromEntries(new FormData(e.currentTarget));
  delete raw['teacher-correct'];
- if(d.id==='spell'&&!raw.prompt?.trim())raw.prompt=d.prompt;
+ if(['spell','trace'].includes(d.id)&&!raw.prompt?.trim())raw.prompt=d.prompt;
  for(const k of ['retry','shuffle','moleBomb'])if(k in raw)raw[k]=raw[k]==='true';
  try{apply({...c,...raw,...readTeacherContent?.()},'配置已应用。')}
  catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}
@@ -618,7 +629,7 @@ function drawLinks(){if($('stage').classList.contains('faithful'))return;const w
  line.setAttribute('d','M '+x1+' '+y1+' C '+(x1+25)+' '+y1+', '+(x2-25)+' '+y2+', '+x2+' '+y2);line.setAttribute('fill','none');line.setAttribute('stroke','#28a36d');line.setAttribute('stroke-width','4');svg.append(line);}
 }
 window.addEventListener('resize',drawLinks);
-const PATHS={a:[[[100,207],[220,29]],[[220,29],[340,207]],[[152,134],[287,134]]],wave:[[[38,140],[91,82],[147,61],[203,100],[258,154],[317,176],[379,118]]],zig:[[[38,170],[110,64],[176,151],[245,45],[311,141],[379,59]]]};
+const PATHS={a:[[[100,207],[220,29]],[[220,29],[340,207]],[[152,134],[287,134]]],wave:[[[38,140],[91,82],[147,61],[203,100],[258,154],[317,176],[379,118]]],zig:[[[38,170],[110,64],[176,151],[245,45],[311,141],[379,59]]],triangle:[[[210,38],[100,191],[320,191],[210,38]]],quadrilateral:[[[143,54],[281,54],[326,184],[94,184],[143,54]]]};
 function sample(vertices){const out=[vertices[0]];for(let i=1;i<vertices.length;i++){const a=vertices[i-1],b=vertices[i],steps=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/9);for(let j=1;j<=steps;j++)out.push([a[0]+(b[0]-a[0])*j/steps,a[1]+(b[1]-a[1])*j/steps]);}return out;}
 function ns(tag,props){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);return n;}
 const pointstr=pts=>pts.map(p=>p.join(',')).join(' ');
@@ -627,15 +638,17 @@ PLAY.trace=()=>{
  const svg=ns('svg',{viewBox:'0 0 420 235','aria-label':'描画练习面板'});x.append(svg);
  paths.forEach((line,i)=>svg.append(ns('polyline',{points:pointstr(line),stroke:i<s.traceAt?'#68f0a8':'#a7c8ff','stroke-width':i<s.traceAt?'8':'6','stroke-dasharray':i<s.traceAt?'none':'9 9'})));
  if(!current||s.ended)return x;
- const start=current[0],last=current.at(-1);svg.append(ns('circle',{cx:start[0],cy:start[1],r:10,fill:'#6af9ad'}),ns('circle',{cx:last[0],cy:last[1],r:9,fill:'#ffe091'}));
+ const start=current[0],last=current.at(-1),closed=start[0]===last[0]&&start[1]===last[1];
+ svg.append(ns('circle',{cx:start[0],cy:start[1],r:10,fill:'#6af9ad'}));
+ if(!closed)svg.append(ns('circle',{cx:last[0],cy:last[1],r:9,fill:'#ffe091'}));
  const ink=ns('polyline',{points:'',stroke:'#4ef2fc','stroke-width':'7'});svg.append(ink);
  const checkpoints=sample(current);let at=0,holding=null,inkPts=[],prior=null;
  const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const z=p.matrixTransform(svg.getScreenCTM().inverse());return [z.x,z.y];};
  const near=(a,b,r)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=r;
- const accept=p=>{while(at<checkpoints.length&&near(p,checkpoints[at],Math.max(8,c.tolerance*.64)))at++;};
- svg.onpointerdown=e=>{if(holding!==null||e.button!==0)return;const p=pos(e);if(!near(p,start,c.tolerance)){say('从亮绿起点开始描画。','bad');return;}e.preventDefault();svg.setPointerCapture(e.pointerId);holding=e.pointerId;inkPts=[p];prior=p;at=0;accept(p);ink.setAttribute('points',pointstr(inkPts));};
+ const accept=p=>{while(at<checkpoints.length&&near(p,checkpoints[at],Math.max(8,TRACE_TOLERANCE*.64)))at++;};
+ svg.onpointerdown=e=>{if(holding!==null||e.button!==0)return;const p=pos(e);if(!near(p,start,TRACE_TOLERANCE)){say('从亮绿起点开始描画。','bad');return;}e.preventDefault();svg.setPointerCapture(e.pointerId);holding=e.pointerId;inkPts=[p];prior=p;at=0;accept(p);ink.setAttribute('points',pointstr(inkPts));};
  svg.onpointermove=e=>{if(holding!==e.pointerId)return;const p=pos(e);for(const item of sample([prior,p]))accept(item);prior=p;inkPts.push(p);if(inkPts.length>1400)inkPts=inkPts.filter((_,i)=>i%2===0);ink.setAttribute('points',pointstr(inkPts));};
- svg.onpointerup=e=>{if(holding!==e.pointerId)return;holding=null;const p=pos(e);for(const item of sample([prior,p]))accept(item);if(at===checkpoints.length&&near(p,last,c.tolerance)){s.traceAt++;if(s.traceAt===paths.length)finish();else say('这一笔完成，请描下一笔。','good');}else mistake('沿着虚线，走到黄色终点。');render();};
+ svg.onpointerup=e=>{if(holding!==e.pointerId)return;holding=null;const p=pos(e);for(const item of sample([prior,p]))accept(item);if(at===checkpoints.length&&near(p,last,TRACE_TOLERANCE)){s.traceAt++;if(s.traceAt===paths.length)finish();else say('这一笔完成，请描下一笔。','good');}else mistake(closed?'沿着虚线描完一圈，回到绿色起点。':'沿着虚线，走到黄色终点。');render();};
  svg.onpointercancel=()=>{if(holding===null)return;holding=null;ink.setAttribute('points','');say('描画已中断，请从起点重试。','notice');};return x;
 };
 const puzzleArt=['puzzle-map.svg','puzzle-orbit.svg'];

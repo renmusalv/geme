@@ -41,7 +41,7 @@ render=function(){
  if(d.id==='voice'&&isDefaultItems()&&c.prompt===d.prompt)st.dataset.spoken=d.prompt;
  if(d.id==='repeat'&&c.skin===1&&c.prompt===d.prompt)st.querySelector('.prompt-copy').textContent='点一点，打开惊喜礼盒。';
  if(d.id==='link'&&c.skin===1&&c.prompt===d.prompt){st.querySelector('.prompt-copy').textContent='找一找，给物品配上英文单词。';st.dataset.spoken='找一找，给物品配上英文单词。';}
- if(d.id==='trace'&&c.shape!=='a'&&c.prompt===d.prompt){const message=c.shape==='wave'?'沿虚线描画波浪。':'沿虚线描画折线。';st.querySelector('.prompt-copy').textContent=message;st.dataset.spoken=message;}
+ if(d.id==='trace'&&c.shape!=='a'&&c.prompt===d.prompt){const message=tracePrompt(d,c.shape);st.querySelector('.prompt-copy').textContent=message;st.dataset.spoken=message;}
 };
 $('fullscreen').onclick=async()=>{const st=$('stage');if(document.fullscreenElement){await document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}try{if(st.requestFullscreen){await st.requestFullscreen();return}}catch{}document.body.classList.add('game-expanded');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('game-expanded')});
