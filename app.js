@@ -132,7 +132,10 @@ function mix(items){const list=items.slice();for(let i=list.length-1;i>0;i--){co
 const indices=n=>Array.from({length:n},(_,i)=>i);
 const ordered=n=>c.shuffle?mix(indices(n)):indices(n);
 function pickGame(id){if(d?.id!==id)location.hash=id;else reset();}
-function openGame(){const id=decodeURIComponentSafe(location.hash.slice(1));if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
+function openGame(){const id=decodeURIComponentSafe(location.hash.slice(1));
+ if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
+ globalThis.gameDataBoard?.route(false,id||'bubble');
+ if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
  showEditor();reset();
 }

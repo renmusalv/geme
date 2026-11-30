@@ -88,7 +88,7 @@
  function skipQuestion(){
   const lesson=run;
   if(!lesson||lesson.switching||lesson.exiting||s.ended||s.bridgeSettling||lesson.resultIndex===lesson.index)return;
-  lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;
+  lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;globalThis.gameDataBoard?.close('skipped');
   s.ended=true;stopQuestion();
   try{window.speechSynthesis?.cancel();}catch{}
   continueLesson();
@@ -98,6 +98,7 @@
   if(lesson&&!lesson.switching&&lesson.resultIndex!==lesson.index){
    skipButton.hidden=true;stage.querySelector('.lesson-skip-stage')?.remove();
    const outcome=lessonOutcome(lesson.streak,won,wasMistake,graded);
+   globalThis.gameDataBoard?.finish(d.id,won,wasMistake);
    lesson.streak=outcome.streak;lesson.results.push(outcome.tone);lesson.resultIndex=lesson.index;
    after(()=>showVerdict(outcome),motion.matches?0:520);
   }else if(!lesson)after(()=>showVerdict(lessonOutcome(0,won,wasMistake,graded)),motion.matches?0:470);
@@ -114,6 +115,7 @@
   d=game;c=config;
   $('title').textContent=d.name;$('summary').textContent='';
   skipButton.hidden=false;skipButton.disabled=false;reset();
+  globalThis.gameDataBoard?.start(game.id);
   const next=run.deck[run.index+1];if(next)prep('assets/'+SKINS[next.game.id][next.config.skin]+'.webp');
  }
  function continueLesson(){
@@ -151,12 +153,14 @@
  }
  function leave(){
   if(!run)return;
+  globalThis.gameDataBoard?.close('exited');
   run=null;sceneToken++;stage.inert=false;skipButton.hidden=true;clear();stage.classList.remove('lesson-transition');document.body.classList.remove('learning');
   $('lesson-navigation').hidden=true;$('restart').hidden=false;
   requestAnimationFrame(()=>{
    if(!run){const small=$('start-lesson-mobile');(small.offsetParent?small:$('start-lesson')).focus({preventScroll:true});}
   });
  }
+ window.addEventListener('pageshow',e=>{if(e.persisted&&run&&!run.switching&&!run.exiting&&!s.ended)globalThis.gameDataBoard?.start(d.id);});
  function questionProgress(){return run?(run.index+1)+'/'+run.deck.length:null;}
  $('title').tabIndex=-1;
  $('start-lesson').onclick=$('start-lesson-mobile').onclick=()=>{

@@ -1,0 +1,25 @@
+.data-entry{margin-left:auto;flex:none;padding:7px 12px;border:1px solid #ccdafa;border-radius:9px;color:#2148a3;background:#f2f6ff;font-size:14px;font-weight:780;text-decoration:none;white-space:nowrap}
+.data-entry:hover,.data-entry[aria-current]{background:#244cc9;color:#fff;border-color:#244cc9}
+.data-entry+.fig{margin-left:0}
+body.show-data>.shell{display:none}
+.db-shell{max-width:1152px;margin:auto;padding:30px 24px 45px;color:#122950}
+.db-hero{display:flex;align-items:end;justify-content:space-between;gap:20px;background:linear-gradient(105deg,#eef3ff,#f8fbff 75%);border:1px solid #dce5fa;border-radius:20px;padding:24px 28px 25px}
+.db-back,.db-empty a{font-size:14px;color:#244cc9;font-weight:760;text-underline-offset:4px}.db-kicker{font-size:12px;letter-spacing:.10em;color:#3657a1;font-weight:850;margin:16px 0 2px}
+.db-hero h1{font-size:clamp(28px,4.1vw,47px);line-height:1.1;letter-spacing:-.035em}.db-lead{color:#52657e;margin-top:8px}
+.db-source-panel{text-align:right;min-width:max-content}#db-source{font-size:12px;font-weight:800;color:#4d6388;margin-bottom:7px}#db-source[data-sample=true]{color:#8e4706}
+.db-toggle{display:inline-flex;padding:3px;background:#e8eefc;border-radius:10px;gap:2px}.db-toggle button{padding:7px 12px;min-height:40px;border:0;border-radius:8px;background:none;color:#415576;font-size:14px;font-weight:750}.db-toggle button[aria-pressed=true]{background:#fff;color:#244cc9;box-shadow:0 1px 4px #43578e38}
+.db-privacy{color:#52657e;margin:12px 0 15px;font-size:13px}
+.db-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:15px}.db-kpi,.db-empty,.db-table-card,.db-rules{background:#fff;border:1px solid #dce5f1;border-radius:14px}
+.db-kpi{padding:14px 16px;display:grid;gap:3px}.db-kpi span{font-size:14px;font-weight:780;color:#395577}.db-kpi strong{font-size:clamp(24px,3.5vw,36px);line-height:1.25;font-variant-numeric:tabular-nums}.db-kpi small,.db-table-card header p{font-size:13px;color:#52657e}
+.db-correct strong,.db-correct b{color:#127452}.db-corrected strong,.db-corrected b{color:#8b520e}.db-exited strong,.db-exited b{color:#a13b45}
+.db-empty{padding:16px 18px;margin-bottom:15px;background:#f8fbff}.db-empty p{margin:4px 0;color:#52657e;font-size:14px}
+.db-table-card header{display:flex;justify-content:space-between;align-items:center;padding:16px;gap:10px}.db-table-card header h2{font-size:21px}.db-table-card header label{font-size:13px;font-weight:740;white-space:nowrap}.db-table-card select{border:1px solid #cad8ed;padding:5px 8px;border-radius:8px;min-height:40px;background:#f8faff;color:#24436c}
+.db-table{width:100%;border-collapse:collapse;text-align:left;font-size:14px;font-variant-numeric:tabular-nums;table-layout:fixed}
+.db-table thead{background:#f0f5fd;color:#405879}.db-table td,.db-table th{padding:10px 12px;border-top:1px solid #e7edf5}.db-table thead th:first-child{width:23%}.db-table thead th:nth-child(2){width:17%}.db-table tbody tr:hover{background:#f9fbff}.db-game-icon{width:24px;display:inline-grid;place-items:center;margin-right:6px}.db-stat{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}.db-stat small,.db-volume{font-size:12px;color:#586c85}.db-mobile-label{display:none}
+.db-rules{margin-top:15px;padding:14px 16px;font-size:14px}.db-rules summary{font-weight:790;cursor:pointer}.db-rules dl{display:grid;grid-template-columns:max-content 1fr;gap:7px 12px}.db-rules dt{font-weight:760}.db-rules dd{margin:0;color:#52657e}.db-rules p{font-size:12px;color:#52657e}
+@media(max-width:760px){
+ .data-entry{font-size:12px;padding:6px 9px}.data-entry+.fig{font-size:12px}
+ .db-shell{padding:10px 9px 24px}.db-hero{display:grid;gap:14px;padding:16px}.db-source-panel{text-align:left}.db-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.db-kpi{padding:11px}.db-table-card header{align-items:start;flex-wrap:wrap}
+ .db-table,.db-table tbody{display:block}.db-table thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}.db-table tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px 12px;border-top:1px solid #e5edf7}.db-table td,.db-table th{border:0;padding:5px}.db-table tbody th{grid-column:1/-1}.db-mobile-label{display:block;font-size:12px;color:#52657e}.db-stat{gap:4px}
+}
+@media(max-width:380px){.bar>.fig{display:none}}

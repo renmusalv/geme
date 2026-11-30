@@ -1,7 +1,7 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f2f5f9"><meta name="description" content="低段玩法的互动 H5 试玩与配置工作台"><title>低段玩法实验室</title><link rel="stylesheet" href="style.css?v=36"><script defer src="site-assets.js"></script><script defer src="catalog.js?v=29"></script><script defer src="teacher.js?v=33"></script><script defer src="spell.js?v=3"></script><script defer src="app.js?v=39"></script><script defer src="faithful.js?v=34"></script><link rel="stylesheet" href="lesson.css?v=31"><script defer src="lesson-data.js?v=25"></script><script defer src="lesson.js?v=29"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f2f5f9"><meta name="description" content="低段玩法的互动 H5 试玩与配置工作台"><title>低段玩法实验室</title><link rel="stylesheet" href="style.css?v=36"><script defer src="site-assets.js"></script><script defer src="catalog.js?v=29"></script><script defer src="teacher.js?v=33"></script><script defer src="spell.js?v=3"></script><script defer src="app.js?v=40"></script><script defer src="faithful.js?v=34"></script><link rel="stylesheet" href="lesson.css?v=31"><script defer src="lesson-data.js?v=25"></script><script defer src="lesson.js?v=30"></script><link rel="stylesheet" href="dashboard.css?v=1"><script defer src="dashboard.js?v=1"></script></head>
 <body>
-<header class="bar"><a class="brand" href="#bubble"><span class="mark">✦</span><span>低段玩法实验室<small>PLAYGROUND LAB</small></span></a><span class="pill"><span class="status-dot"></span>公开试玩</span><a class="fig" href="https://www.figma.com/design/wlU4jjUcWFVOQWIhudWcnr?node-id=100-2022" target="_blank" rel="noopener">Figma 原稿</a></header>
+<header class="bar"><a class="brand" href="#bubble"><span class="mark">✦</span><span>低段玩法实验室<small>PLAYGROUND LAB</small></span></a><span class="pill"><span class="status-dot"></span>公开试玩</span><a id="open-data" class="data-entry" href="#data">数据看板</a><a class="fig" href="https://www.figma.com/design/wlU4jjUcWFVOQWIhudWcnr?node-id=100-2022" target="_blank" rel="noopener">Figma 原稿</a></header>
 <main class="shell">
 <section class="intro"><div><div class="kicker">互动原型 / 游戏工作台</div><h1>让玩法跑起来<span>.</span></h1><p>选一个玩法，直接试玩。换皮肤、改题目和规则，看看孩子会怎样操作。</p></div><div class="intro-cta"><button type="button" class="primary" id="start-lesson">开始学习</button><div class="metric"><strong id="total"></strong><span>可试玩玩法</span></div></div></section>
 <button type="button" class="primary" id="start-lesson-mobile">开始学习</button><label class="mobile-game-picker"><span>切换玩法</span><select id="mobile-games"></select></label><nav class="games" id="games" aria-label="切换玩法"></nav>
@@ -10,4 +10,26 @@
 <div id="stage" class="stage" tabindex="-1"></div><div class="below"><p id="feedback" role="status" aria-live="polite"></p><button id="explain" class="minor" hidden>看解析</button></div><div id="explanation" class="explanation" hidden></div>
 </section>
 <aside id="settings" class="settings" aria-label="玩法配置" data-mobile-open="false"><header class="panelHead"><div><span class="eyebrow">CONFIGURATION</span><h2>玩法配置</h2></div><div class="settings-actions"><button type="button" id="mobile-settings" class="minor" aria-controls="editor" aria-expanded="false">展开配置</button><button id="defaults" class="minor">恢复默认</button></div></header><form id="editor"></form><footer class="settingFoot"><button class="primary" type="submit" form="editor">应用并重玩</button><button class="minor" id="download">导出 JSON</button><label class="import minor">导入<input id="upload" type="file" accept=".json,application/json"></label><p id="notice" role="status"></p></footer></aside>
-</div><footer class="foot"><span>低段玩法实验室 · 策划与教研试玩</span><span>配置保存在当前浏览器 · 不改动 Figma 原稿</span></footer></main></body></html>
+</div><footer class="foot"><span>低段玩法实验室 · 策划与教研试玩</span><span>配置保存在当前浏览器 · 不改动 Figma 原稿</span></footer></main><main id="data-board" class="db-shell" aria-labelledby="db-title" hidden>
+ <section class="db-hero">
+  <div><a id="db-back" class="db-back" href="#bubble">← 返回玩法</a><p class="db-kicker">学习试玩 · 玩法数据</p><h1 id="db-title" tabindex="-1">数据看板</h1>
+  <p class="db-lead">看孩子在哪些玩法答得顺，在哪些地方需要订正或提前离开。</p></div>
+  <div class="db-source-panel"><div id="db-source"></div><div class="db-toggle" role="group" aria-label="数据来源"><button type="button" id="db-local" aria-pressed="true">本机记录</button><button type="button" id="db-sample" aria-pressed="false">看示例</button></div></div>
+ </section>
+ <p class="db-privacy">只统计「开始学习」中的整题记录。数据不上传、不跨设备同步，单玩法调试不计入。</p>
+ <p id="db-storage" class="db-privacy" hidden>浏览器未允许保存新记录，新增数据只在当前页面有效。</p>
+ <div id="db-kpis" class="db-kpis" aria-label="学习概览"></div>
+ <aside id="db-empty" class="db-empty"><strong>还没有本机学习记录</strong><p>从「开始学习」做一道题，再回来就能看到变化。也可以先切到「看示例」。</p><a href="#learn">开始学习 →</a></aside>
+ <section class="db-table-card" aria-labelledby="db-table-title">
+  <header><div><h2 id="db-table-title">各玩法表现</h2><p>每个百分比下方都标出实际次数；「—」表示还没有数据可算。</p></div>
+  <label>排序 <select id="db-sort"><option value="catalog">默认顺序</option><option value="entered">进入次数最高</option><option value="correct">正确率最高</option><option value="exit">跳出率最高</option></select></label></header>
+  <table class="db-table" role="table" aria-label="各玩法统计"><thead role="rowgroup"><tr role="row"><th scope="col">玩法</th><th scope="col">进入 / 有结果</th><th scope="col">正确率</th><th scope="col">订正率</th><th scope="col">跳出率</th><th scope="col">跳过率</th></tr></thead><tbody id="db-rows" role="rowgroup"></tbody></table>
+ </section>
+ <details class="db-rules"><summary>统计口径</summary>
+  <dl><dt>正确率</dt><dd>直接答对或任务达标 ÷ 有结果次数。连续点击、描摹、翻翻卡达到任务要求就算达标；标准答案题全程未答错才记直接答对。</dd>
+  <dt>订正率</dt><dd>答错后改对 ÷ 有结果次数。直接答对、订正答对和答错即结束，都是「有结果」。</dd>
+  <dt>跳出率</dt><dd>未得出结果就返回、切页或离开 ÷ 进入次数。作答已有结果后离开，不算跳出。</dd>
+  <dt>跳过率</dt><dd>点击「跳过本题」 ÷ 进入次数。主动跳过与中途离开分别计数；两者都不纳入正确率分母。</dd></dl>
+  <p>按整题的尝试次数统计，不是人数。最近最多保留 3,000 条本机结果。</p>
+ </details>
+</main></body></html>
