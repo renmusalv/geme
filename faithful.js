@@ -147,7 +147,7 @@ PLAY.flip=()=>{
  });return x;
 };
 PLAY.spell=()=>{
- const x=scene('spell-shot'),used=new Set(Object.values(s.placed)),standard=m.stock&&c.prompt===d.prompt&&m.items.length<=4;
+ const x=scene('spell-shot'),used=new Set(Object.values(s.placed)),wide=m.stock&&m.items.length>4;
  const move=(i,j)=>{
   if(s.ended||s.placed[j]!==undefined||used.has(i)||!m.items[i]||m.target[j]===undefined)return;
   if(!spellMatches(m,i,j)){wrongGlow(i,c.retry?'这个位置不对，再试一次。':'这个位置不对。');return;}
@@ -158,16 +158,29 @@ PLAY.spell=()=>{
  const wireSlot=(b,j)=>{
   const k=s.placed[j];b.setAttribute('aria-label',k===undefined?'空格 '+(j+1):'已放入 '+m.items[k]);b.disabled||=k!==undefined;drop(b,j,move);
  };
- if(standard){
-  cleanBand(x,[128,118,156,47],{background:c.skin?'#edf5ff':'#ffe7a6',borderRadius:'18%'});
-  cleanBand(x,[86,166,228,59],{background:c.skin?'linear-gradient(100deg,#f0f7ff,#edf4fd 60%,#e6effa)':'linear-gradient(165deg,#ffe6a1,#ffe9ad)',borderRadius:'18%'});
+ if(m.stock){
+  const picture=wide?el('div','spell-stock-picture'):x;
+  if(wide){x.classList.add('spell-wide');x.append(picture);}
+  const patchRect=wide?[115,118,185,48]:[128,118,156,47];
+  if(wide){patchRect[1]*=225/166;patchRect[3]*=225/166;}
+  cleanBand(picture,patchRect,{background:c.skin?'#edf5ff':'#ffe7a6',borderRadius:wide?'7%':'18%'});
+  const bank=wide?el('div','spell-stock-bank'):x;
+  if(wide){bank.setAttribute('aria-label','可放入的卡片');x.append(bank);}
+  else cleanBand(x,[86,166,228,59],{background:c.skin?'linear-gradient(100deg,#f0f7ff,#edf4fd 60%,#e6effa)':'linear-gradient(165deg,#ffe6a1,#ffe9ad)',borderRadius:'18%'});
   for(const [lane,i] of s.order.entries()){
-   if(used.has(i))continue;
+   if(used.has(i)&&!wide)continue;
    const r=centered(s.order.length,lane,197,51,44,172,44);
-   const b=rectButton(x,m.items[i],null,r,'letter '+stateFor(i));setFont(b,26);wireSource(b,m.items[i],i);
+   const v=m.items[i],b=wide?tile(v,null,'letter spell-live-chip '+stateFor(i)):rectButton(x,v,null,r,'letter '+stateFor(i));
+   if(wide){
+    bank.append(b);
+    if(used.has(i)){b.classList.add('spell-used');b.disabled=true;}
+   }else setFont(b,26);
+   wireSource(b,v,i);
   }
   m.target.forEach((_,j)=>{
-   const k=s.placed[j],b=rectButton(x,k===undefined?'':m.items[k],null,centered(m.target.length,j,200,45,43,119,42),'letter word-slot '+(k!==undefined?'filled':''));
+   const k=s.placed[j],r=centered(m.target.length,j,200,45,43,119,42);
+   if(wide){r[1]*=225/166;r[3]*=225/166;}
+   const b=rectButton(picture,k===undefined?'':m.items[k],null,r,'letter word-slot '+(k!==undefined?'filled':''));
    if(k!==undefined)setFont(b,26);wireSlot(b,j);
   });
   return x;

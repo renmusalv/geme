@@ -485,3 +485,18 @@ body.game-expanded{overflow:hidden}
 @media (max-width:760px){.stage.faithful[data-spell-layout="custom"] .game-top{height:auto;min-height:56px}}
 
 .spell-live-board .spell-live-chip.sel{outline:3px solid #2e79cc;outline-offset:-2px}.spell-live-board .spell-live-chip.bad{background:#ffe1da;border-color:#d9614d}
+
+
+/* Keep the picture clue when the original word has more than four choices. */
+.stage.faithful[data-spell-layout="wide"]{aspect-ratio:auto;display:flex;flex-direction:column;background:#e5f4fa!important}
+.stage.faithful[data-spell-layout="wide"] .game-top{position:relative;inset:auto;flex:none;height:clamp(56px,10vw,72px)}
+.stage.faithful[data-spell-layout="wide"] .game-body{position:relative;inset:auto;aspect-ratio:auto;display:block;background:none}
+.stage.faithful[data-spell-layout="wide"] .spell-wide{position:relative;inset:auto}
+.spell-stock-picture{position:relative;aspect-ratio:400/166;background:var(--stage-art) left top/100% auto no-repeat}
+.spell-stock-bank{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px;min-height:58px;padding:7px 9px 13px;background:#ffeab0}
+.stage[data-skin="1"] .spell-stock-bank{background:#edf4fd}
+.spell-stock-bank .tile{min-width:44px;min-height:44px;flex:none;font-size:clamp(18px,4.4cqw,32px);font-weight:850;border-radius:12px;touch-action:none}
+.spell-stock-bank .spell-used{visibility:hidden;pointer-events:none}
+.spell-stock-bank .tile.sel{outline:3px solid #2e79cc;outline-offset:-2px}
+.spell-stock-bank .tile.bad{background:#ffe1da;border-color:#d9614d}
+@media(max-width:760px){.stage.faithful[data-spell-layout="wide"] .game-top{height:auto;min-height:56px}.spell-stock-bank{padding-bottom:22px}}
