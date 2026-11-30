@@ -41,11 +41,12 @@
 .verdict-flair.combo b,.verdict-flair.combo strong{font-weight:950;paint-order:stroke fill;-webkit-text-stroke:.54cqw #fff;filter:drop-shadow(0 .2cqw .22cqw #48304a43);transform:rotate(-2deg);font-size:4.25cqw;white-space:nowrap}
 .verdict-flair.combo strong{font-size:5.25cqw}
 .combo-cross{width:2.35cqw;height:2.35cqw;object-fit:contain}
-.verdict-review{position:absolute;z-index:4;inset:auto 11.3% 14cqw 10.55%;max-height:calc(100% - 17cqw);overflow:auto;pointer-events:auto;border-radius:1.4cqw;border:2px solid #a0d98d;background:#f8fff3;box-shadow:0 .4cqw 2cqw #203e3440;color:#2b4531;padding:1.5cqw}
+/* Center the review vertically; reserve the left side for the character. */
+.verdict-review{position:absolute;z-index:4;top:50%;left:40%;right:7%;transform:translateY(-50%);max-height:62%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;pointer-events:auto;border-radius:clamp(9px,1.4cqw,18px);border:2px solid #a0d98d;background:#f8fff3;box-shadow:0 .4cqw 2cqw #203e3440;color:#2b4531;padding:clamp(9px,1.5cqw,20px)}
 .review-title{display:flex;align-items:center;gap:8px;color:#4a922f;font-size:clamp(14px,2cqw,26px)}
 .review-title img{width:1.3em;padding:.12em;background:#5dc43b;border-radius:5px}
 .review-close{margin-left:auto;background:none;border:0;color:#355530;font:inherit;font-size:max(12px,.7em);cursor:pointer;padding:6px}
-.verdict-review p{font-size:clamp(13px,1.95cqw,24px);margin:.5em 0 0;line-height:1.5}
+.verdict-review p{font-size:clamp(13px,1.95cqw,24px);margin:.5em 0 0;line-height:1.5;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
 .lesson-summary{margin:auto;min-height:280px;display:grid;justify-items:center;align-content:center;gap:13px;color:#43360d;text-align:center;background:radial-gradient(ellipse at 50% 0,#fffceb,#fff2ba);width:100%;padding:22px}
 .lesson-summary h3,.lesson-summary p{margin:0}
 .lesson-summary .lesson-sun{color:#da8e26;font-size:44px;line-height:1}
@@ -61,7 +62,7 @@
  .verdict-ip{width:24%;left:0}
  .verdict-flair.speech{bottom:7.8cqw;left:17%}
  .verdict-flair.combo{bottom:10.2cqw;left:17%}
- .verdict-review{inset:auto 3% 55px 3%;max-height:calc(100% - 65px);padding:9px}
+ .verdict-review{left:36%;right:4%;max-height:52%;padding:8px 9px}.review-title{gap:5px}.review-close{padding:6px 0 6px 3px}
 }
 @media(prefers-reduced-motion:reduce){.learning .stage{transition:none}.verdict-inner,.verdict-ip,.verdict-flair{animation:none}}
 
