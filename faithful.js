@@ -231,7 +231,7 @@ PLAY.order=()=>{
  const used=new Set(Object.values(s.placed));
  const move=(i,j)=>{
   if(s.placed[j]!==undefined||used.has(i))return;
-  if(i!==j){wrongGlow(i,'这个位置不对，再试一次。');return;}
+  if(m.items[i].normalize('NFC')!==m.items[j].normalize('NFC')){wrongGlow(i,c.retry?'这个位置不对，再试一次。':'这个位置不对。');return;}
   s.placed[j]=i;s.selected=null;s.glow=null;
   if(Object.keys(s.placed).length===n)finish();else say('放对了！','good');render();
  };

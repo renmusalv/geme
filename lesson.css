@@ -42,7 +42,7 @@
 .verdict-flair.combo strong{font-size:5.25cqw}
 .combo-cross{width:2.35cqw;height:2.35cqw;object-fit:contain}
 /* Center the review vertically; reserve the left side for the character. */
-.verdict-review{position:absolute;z-index:4;top:50%;left:40%;right:7%;transform:translateY(-50%);max-height:62%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;pointer-events:auto;border-radius:clamp(9px,1.4cqw,18px);border:2px solid #a0d98d;background:#f8fff3;box-shadow:0 .4cqw 2cqw #203e3440;color:#2b4531;padding:clamp(9px,1.5cqw,20px)}
+.verdict-review{position:absolute;z-index:4;top:50%;left:50%;width:36%;transform:translate(-50%,-50%);max-height:55%;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden;pointer-events:auto;border-radius:clamp(9px,1.4cqw,18px);border:2px solid #a0d98d;background:#f8fff3;box-shadow:0 .4cqw 2cqw #203e3440;color:#2b4531;padding:clamp(9px,1.5cqw,20px)}
 .review-title{display:flex;align-items:center;gap:8px;color:#4a922f;font-size:clamp(14px,2cqw,26px)}
 .review-title img{width:1.3em;padding:.12em;background:#5dc43b;border-radius:5px}
 .review-close{margin-left:auto;background:none;border:0;color:#355530;font:inherit;font-size:max(12px,.7em);cursor:pointer;padding:6px}
@@ -62,7 +62,7 @@
  .verdict-ip{width:24%;left:0}
  .verdict-flair.speech{bottom:7.8cqw;left:17%}
  .verdict-flair.combo{bottom:10.2cqw;left:17%}
- .verdict-review{left:36%;right:4%;max-height:52%;padding:8px 9px}.review-title{gap:5px}.review-close{padding:6px 0 6px 3px}
+ .verdict-review{width:46%;max-height:49%;padding:8px 9px}.review-title{gap:5px}.review-close{padding:6px 0 6px 3px}
 }
 @media(prefers-reduced-motion:reduce){.learning .stage{transition:none}.verdict-inner,.verdict-ip,.verdict-flair{animation:none}}
 

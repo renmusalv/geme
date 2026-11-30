@@ -556,8 +556,15 @@ function dragPosition(z,x,y,origin){
  return {left:x-z.grabX-origin.left,top:y-z.grabY-origin.top};
 }
 function dropAt(z,x,y){
- const target=document.elementFromPoint(x,y)?.closest('[data-drop]');
- return target&&target!==z.b&&!target.disabled&&z.stage?.contains(target)?target:null;
+ const at=(px,py)=>document.elementFromPoint(px,py)?.closest('[data-drop]');
+ const valid=node=>node&&node!==z.b&&!node.disabled&&z.stage?.contains(node);
+ const direct=at(x,y);
+ if(direct)return valid(direct)?direct:null;
+ // In ordering, placing the visible card over an empty frame also works when
+ // a corner was grabbed. Other games retain their original pointer rule.
+ if(z.stage?.dataset.game!=='order')return null;
+ const center=at(x-z.grabX+z.width/2,y-z.grabY+z.height/2);
+ return valid(center)&&center.classList.contains('order-slot')?center:null;
 }
 document.addEventListener('pointermove',e=>{
  const z=dragger;if(!z||z.pid!==e.pointerId)return;
@@ -570,11 +577,12 @@ document.addEventListener('pointermove',e=>{
 });
 document.addEventListener('pointerup',e=>{
  const z=dragger;if(!z||z.pid!==e.pointerId)return;
- const target=z.ghost?dropAt(z,e.clientX,e.clientY):null;
- endDrag(Boolean(z.ghost));
+ const moved=Boolean(z.ghost)||(z.stage?.dataset.game==='order'&&Math.hypot(e.clientX-z.x,e.clientY-z.y)>6);
+ const target=moved?dropAt(z,e.clientX,e.clientY):null;
+ endDrag(moved);
  if(s.ended)return;
  if(target)z.move(z.i,Number(target.dataset.drop));
- else if(z.ghost)say(d.id==='link'?'没有连到卡片，拖到另一张卡片上。':'没有放进目标位置，可以再拖一次。','notice');
+ else if(moved)say(d.id==='link'?'没有连到卡片，拖到另一张卡片上。':'没有放进目标位置，可以再拖一次。','notice');
 });
 document.addEventListener('pointercancel',e=>{if(dragger?.pid===e.pointerId)endDrag(false);});
 document.addEventListener('fullscreenchange',()=>endDrag(true));

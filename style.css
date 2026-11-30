@@ -498,3 +498,10 @@ body.game-expanded{overflow:hidden}
 .spell-themed .spell-letter-grid .spell-live-slot{width:100%;min-width:44px}
 @container (max-width:460px){.spell-themed .spell-letter-grid{grid-template-columns:repeat(var(--slots-compact),minmax(44px,var(--spell-tile-w)))}}
 @media(max-width:760px){.stage.faithful[data-spell-layout="themed"] .game-top{height:auto;min-height:56px}.stage.faithful[data-spell-layout="themed"] .game-body{flex:none}.spell-themed-rows{padding-bottom:30px}}
+
+
+/* In the two original order skins the painted number/badges are part of the
+   frame, not dead zones. The overlay only extends each native slot's hit test. */
+.order-shot .order-slot.authored-frame{overflow:visible}
+.order-shot .order-slot.authored-frame::after{content:"";position:absolute;inset:-1.35cqw -.50cqw -4.25cqw}
+.order-shot .order-slot.hot{outline:3px solid #4a7ae6;outline-offset:0}
