@@ -66,7 +66,7 @@
  function showVerdict(outcome){
   if(!s.ended||overlay)return;
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';
-  const title={correct:'回答正确！',wrong:'再想一想！',corrected:'订正完成！',done:'任务完成！'}[outcome.tone];
+  const title={correct:'回答正确！',wrong:'再想一想！',corrected:'订正答对！',done:'任务完成！'}[outcome.tone];
   overlay=el('section','whole-verdict');overlay.dataset.tone=outcome.tone;overlay.setAttribute('aria-label','整题反馈');stage.classList.add('has-verdict');
   const bar=el('div','verdict-inner'),panel=el('div','verdict-panel');
   const message=el('strong','verdict-title',title);message.setAttribute('role','status');panel.append(message);
