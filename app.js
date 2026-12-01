@@ -149,6 +149,70 @@ function openGame(){
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
 function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
+// Project priorities are homepage markers, not lesson or question settings.
+const priorityProjects=[['reading','阅读项目'],['english','英语项目']];
+const gamePriorityLevels=[['','未设置'],['high','高优先级'],['medium','中优先级'],['low','低优先级']];
+const selectedProjectKey='gameplay-lab-priority-project-v1';
+const gamePriorityKey=(project,id)=>'gameplay-lab-priority-v1:'+project+':'+id;
+const unsavedPriorities=new Map(), priorityMarkers=new Map();
+let activePriorityProject='reading';
+if(!bubbleVoiceTrial)try{
+ const stored=localStorage.getItem(selectedProjectKey);
+ if(priorityProjects.some(([key])=>key===stored))activePriorityProject=stored;
+}catch{}
+function getGamePriority(project,id){
+ const storageKey=gamePriorityKey(project,id);
+ if(unsavedPriorities.has(storageKey))return unsavedPriorities.get(storageKey);
+ let level='';try{level=localStorage.getItem(storageKey)||'';}catch{}
+ return gamePriorityLevels.some(([key])=>key===level)?level:'';
+}
+function showGamePriority(game, badge, option){
+ const level=getGamePriority(activePriorityProject,game.id);
+ const label=gamePriorityLevels.find(([key])=>key===level)[1];
+ badge.hidden=!level;
+ badge.dataset.priority=level;
+ badge.textContent=level?label:'';
+ option.textContent=level?game.name+' · '+label:game.name;
+}
+function selectPriorityProject(project,remember=true){
+ activePriorityProject=project;
+ if(remember)try{localStorage.setItem(selectedProjectKey,project);}catch{}
+ for(const btn of $('priority-projects').querySelectorAll('button[data-project]'))
+  btn.setAttribute('aria-pressed',String(btn.dataset.project===project));
+ for(const game of CATALOG){
+  const {badge,option}=priorityMarkers.get(game.id);
+  showGamePriority(game,badge,option);
+ }
+}
+function priorityField(game){
+ const wrap=el('fieldset','game-priority-setting');
+ const help=el('p','game-priority-help','两个项目分别设置。选择后立即保存，并切到首页对应项目。');
+ const status=el('small','game-priority-help');
+ status.id='game-priority-status';status.setAttribute('role','status');
+ help.id='game-priority-help';
+ wrap.append(el('legend','','优先级'),help);
+ for(const [project,projectName] of priorityProjects){
+  const label=el('label','field'), select=el('select');
+  select.setAttribute('aria-describedby',help.id);
+  for(const [level,text] of gamePriorityLevels){const option=el('option','',text);option.value=level;select.append(option);}
+  select.value=getGamePriority(project,game.id);
+  select.onchange=()=>{
+   const level=select.value, key=gamePriorityKey(project,game.id);
+   try{
+    if(level)localStorage.setItem(key,level);else localStorage.removeItem(key);
+    unsavedPriorities.delete(key);
+    status.textContent=projectName+(level?'的优先级已保存到本浏览器。':'的优先级标记已清除。');
+   }catch{
+    unsavedPriorities.set(key,level);
+    status.textContent='首页标记已更新，浏览器未允许保存，刷新后会恢复。';
+   }
+   selectPriorityProject(project);
+  };
+  label.append(el('span','',projectName+'优先级'),select);wrap.append(label);
+ }
+ wrap.append(status);return wrap;
+}
+
 let readTeacherContent=null;
 function showEditor(){
  const form=$('editor');form.replaceChildren();
@@ -159,6 +223,7 @@ function showEditor(){
  const sel=(k,label,list)=>field(k,label,'select',list);
  let syncMoleCount=()=>{};
 
+ form.append(priorityField(d));
  form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
  if(d.id!=='bridge'){
   const promptField=field('prompt','题干','text',null,['spell','trace'].includes(d.id)?'留空使用自动题干，也可以自行填写。':'');
@@ -742,11 +807,20 @@ PLAY.voice=()=>{const x=mat('听题，然后说出你的答案'),obj=el('div','t
  x.append(el('p','help',sr?'语音识别可能使用浏览器的在线服务；本地录音仅回放。':'当前浏览器未提供语音识别。可本地录音回放，或输入文字测试匹配。'));return x;};
 if(!bubbleVoiceTrial){
 $('total').textContent=CATALOG.length;
-for(const game of CATALOG){const b=button('game-tab','',()=>pickGame(game.id));b.dataset.game=game.id;const icon=el('i','',game.icon);icon.setAttribute('aria-hidden','true');b.append(icon,el('span','',game.name));$('games').append(b);}
-window.addEventListener('hashchange',openGame);
-
 const mobileGames=$('mobile-games');
-for(const entry of CATALOG){const option=el('option','',entry.name);option.value=entry.id;mobileGames.append(option);}
+for(const game of CATALOG){
+ const b=button('game-tab','',()=>pickGame(game.id)), icon=el('i','',game.icon);
+ const badge=el('span','game-priority-badge'), option=el('option');
+ b.dataset.game=game.id;icon.setAttribute('aria-hidden','true');option.value=game.id;
+ showGamePriority(game,badge,option);
+ b.append(icon,el('span','',game.name),badge);$('games').append(b);mobileGames.append(option);
+ priorityMarkers.set(game.id,{badge,option});
+}
+$('priority-projects').querySelectorAll('button[data-project]').forEach(btn=>{
+ btn.onclick=()=>selectPriorityProject(btn.dataset.project);
+});
+selectPriorityProject(activePriorityProject,false);
+window.addEventListener('hashchange',openGame);
 mobileGames.onchange=()=>pickGame(mobileGames.value);
 $('mobile-settings').onclick=()=>{
  const settings=$('settings'),button=$('mobile-settings'),expanded=settings.dataset.mobileOpen!=='true';
