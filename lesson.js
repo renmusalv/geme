@@ -116,7 +116,7 @@
   $('title').textContent=d.name;$('summary').textContent='';
   skipButton.hidden=false;skipButton.disabled=false;reset();
   globalThis.gameDataBoard?.start(game.id);
-  const next=run.deck[run.index+1];if(next)prep('assets/'+SKINS[next.game.id][next.config.skin]+'.webp');
+  const next=run.deck[run.index+1],nextArt=next&&SKINS[next.game.id]?.[next.config.skin];if(nextArt)prep('assets/'+nextArt+'.webp');
  }
  function continueLesson(){
   if(!run||run.switching||run.exiting)return;
@@ -124,7 +124,8 @@
   const step=++sceneToken,lesson=run,target=run.deck[run.index+1];
   stage.classList.add('lesson-transition');
   const wait=new Promise(r=>setTimeout(r,motion.matches?0:165));
-  const scene=target?Promise.race([prep('assets/'+SKINS[target.game.id][target.config.skin]+'.webp'),new Promise(r=>setTimeout(r,320))]):Promise.resolve();
+  const art=target&&SKINS[target.game.id]?.[target.config.skin];
+  const scene=art?Promise.race([prep('assets/'+art+'.webp'),new Promise(r=>setTimeout(r,320))]):Promise.resolve();
   Promise.all([wait,scene]).then(()=>{
    if(run!==lesson||sceneToken!==step||lesson.exiting)return;
    stage.inert=false;
