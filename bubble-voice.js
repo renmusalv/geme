@@ -54,7 +54,7 @@ for(const key of Object.keys(lines)){
  document.querySelector('[data-clear="'+key+'"]').onclick=()=>{stopAudio();clearRecording(key);$('audioStatus').textContent=audioNote};
 }
 function restore(){for(const [k,text] of Object.entries(lines))$(k).value=text}
-for(const btn of document.querySelectorAll('.preview'))btn.onclick=()=>playHint(reminder(btn.dataset.key));
+for(const btn of document.querySelectorAll('.trial-settings button.preview[data-key]'))btn.onclick=()=>playHint(reminder(btn.dataset.key));
 $('restore').onclick=()=>{stopAudio();for(const key of Object.keys(lines))clearRecording(key);restore();$('audioStatus').textContent='已恢复示例台词。'};
 let lastHint=null;
 function stop(){
