@@ -514,3 +514,17 @@ body.game-expanded{overflow:hidden}
 .stage[data-game="puzzle"][data-skin="1"] .puzzle-reference{background:#f4f2ff;border-color:#b6b5ef;color:#41387a;box-shadow:0 .55cqw 0 #55468540}
 .puzzle-shot .car-slot.filled{border-radius:0}
 .puzzle-shot .car-piece .car-fragment{inset:.45cqw;border-radius:1.2cqw}
+
+/* A movement-only cue: never covers or intercepts the dragged food or the drop target. */
+.feed-guide{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 1px 1px #5e143955)}
+.feed-guide path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.feed-guide-shadow{stroke:#fff9e8;stroke-width:7}
+.feed-guide-line{stroke:#b51837;stroke-width:4}
+.feed-guide-flow{stroke:#ffce66;stroke-width:2.4;stroke-dasharray:11 13;animation:feed-guide-travel .75s linear infinite}
+.feed-guide-tip{stroke:#b51837;stroke-width:4.5;filter:drop-shadow(0 0 1px #fff)}
+@keyframes feed-guide-travel{to{stroke-dashoffset:-24}}
+@media(prefers-reduced-motion:reduce){.feed-guide-flow{animation:none;display:none}}
+.trial-entry-row{display:flex;justify-content:flex-end;margin:0 0 10px}
+.trial-entry{display:inline-flex;align-items:center;min-height:40px;text-decoration:none;color:#214598}
+body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
+@media(max-width:760px){.trial-entry-row{margin-top:8px;justify-content:flex-start}.trial-entry{min-height:44px}}

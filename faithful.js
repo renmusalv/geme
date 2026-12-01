@@ -96,6 +96,8 @@ PLAY.drag=()=>{
  const move=(i,j)=>{if(j!==0)return;if(i===m.answer[0]){s.matched.add(i);finish(true,'河马吃到正确的食物啦！');render();}else wrongGlow(i,'河马想吃的是另一件食物。');};
  const dest=rectButton(x,m.items.at(-1),null,c.skin?[178,52,122,107]:[179,54,116,106],'hippo');
  dest.setAttribute('aria-label','接收对象 '+(m.items.at(-1)==='🦛'?'河马':m.items.at(-1)));if(m.items.at(-1)==='🦛')hideLabel(dest);
+ // Anchor the cue at the open mouth, not the center of the larger drop control.
+ dest.dataset.guideX=c.skin ? .31 : .32;dest.dataset.guideY=c.skin ? .48 : .51;
  drop(dest,0,move);if(s.win){const heart=framed(el('span','feed-heart','♥'),257,58,35,33);x.append(heart);}
  m.items.slice(0,-1).forEach((v,i)=>{
    if(s.matched.has(i))return;

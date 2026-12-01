@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="点错不同泡泡，听到对应的提醒。"><title>搓泡泡 · 错误语音试玩</title><link rel="stylesheet" href="bubble-voice.css?v=1"></head>
+<body><main>
+<header><a class="back-link" href="./#bubble">返回玩法实验室</a><p class="tag">低段玩法实验室 · 独立试玩</p><h1>搓泡泡<span> / 错误语音</span></h1><p>先点小猫，再点小兔，听听猪小弟怎么提醒你。</p></header>
+<div class="work">
+<section class="game" aria-label="搓泡泡游戏">
+<div class="question"><h2>找到小狗，点两次。</h2><button id="questionAudio" aria-label="朗读题目" title="朗读题目">🔊</button></div>
+<div class="scene"><div id="field" class="field"></div></div>
+<div class="response" id="response" data-tone="idle"><strong id="title">点一个泡泡试试看</strong><p id="feedback" role="status">泡泡会飘走再回来，点错也可以继续找。</p><div id="resultActions"><button id="replay" class="sub" hidden>重听提醒</button><button id="restart" class="sub">重新玩</button></div></div>
+</section>
+<aside aria-label="提醒设置"><h2>错选提醒</h2><p class="lead">每个错误选项可以有自己的提醒。点开试听，或改完直接去试玩。</p>
+<div class="option"><label for="cat">🐱 小猫</label><button class="sub preview" data-key="cat" aria-label="试听小猫提醒">试听</button><textarea id="cat" rows="2" maxlength="90"></textarea><details class="record"><summary>使用自己的录音（可选）</summary><label for="catFile">选择小猫录音</label><input id="catFile" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.webm,audio/*"><button type="button" class="sub clear" data-clear="cat" hidden>移除录音</button></details></div>
+<div class="option"><label for="rabbit">🐰 小兔</label><button class="sub preview" data-key="rabbit" aria-label="试听小兔提醒">试听</button><textarea id="rabbit" rows="2" maxlength="90"></textarea><details class="record"><summary>使用自己的录音（可选）</summary><label for="rabbitFile">选择小兔录音</label><input id="rabbitFile" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.webm,audio/*"><button type="button" class="sub clear" data-clear="rabbit" hidden>移除录音</button></details></div>
+<div class="option backup"><label for="fallback">通用提醒</label><button class="sub preview" data-key="fallback" aria-label="试听通用提醒">试听</button><textarea id="fallback" rows="2" maxlength="90"></textarea><details class="record"><summary>使用自己的录音（可选）</summary><label for="fallbackFile">选择通用录音</label><input id="fallbackFile" type="file" accept=".mp3,.m4a,.aac,.wav,.ogg,.webm,audio/*"><button type="button" class="sub clear" data-clear="fallback" hidden>移除录音</button></details><p>选项没填台词也没配录音时，用这条提醒。</p></div>
+<button class="sub" id="restore">恢复示例台词</button><p id="audioStatus" role="status">朗读使用当前设备的语音。仅在本次试玩生效，不保存到原项目。</p></aside>
+</div></main><script src="site-assets.js"></script><script src="bubble-voice.js?v=1"></script></body></html>

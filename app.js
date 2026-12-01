@@ -566,6 +566,38 @@ function startDrag(z){
  z.ghost=ghost;z.b.classList.add('drag-in-flight');
  try{z.b.setPointerCapture(z.pid);}catch{}
 }
+function feedGuide(z,pos){
+ if(z.stage?.dataset.game!=='drag')return;
+ const target=z.stage.querySelector('[data-guide-x][data-drop]:not(:disabled)');
+ if(!target)return;
+ if(!z.guide){
+  z.guide=ns('svg',{class:'feed-guide','aria-hidden':'true',focusable:'false'});
+  for(const cls of ['feed-guide-shadow','feed-guide-line','feed-guide-flow','feed-guide-tip']){
+   z.guide.append(ns('path',{class:cls,pathLength:100}));
+  }
+  z.layer.prepend(z.guide);
+ }
+ const origin=z.layer.getBoundingClientRect(), box=target.getBoundingClientRect();
+ const x=box.left-origin.left+box.width*Number(target.dataset.guideX);
+ const y=box.top-origin.top+box.height*Number(target.dataset.guideY);
+ const ox=pos.left+z.width/2, oy=pos.top+z.height/2;
+ const dx=x-ox,dy=y-oy, distance=Math.hypot(dx,dy);
+ // Keep the cue outside the dragged artwork. Hide it once the ghost is close.
+ const gap=Math.max(16,Math.min(z.width,z.height)*.47);
+ const hide=distance<gap+19||!z.stage.isConnected;
+ z.guide.style.display=hide?'none':'';
+ if(hide)return;
+ const ux=dx/distance,uy=dy/distance;
+ const sx=ox+ux*gap,sy=oy+uy*gap;
+ const bend=Math.min(26,(distance-gap)*.18);
+ const cx=(sx+x)/2+uy*bend,cy=(sy+y)/2-ux*bend;
+ const path='M '+sx+' '+sy+' Q '+cx+' '+cy+' '+x+' '+y;
+ for(let i=0;i<3;i++)z.guide.children[i].setAttribute('d',path);
+ const angle=Math.atan2(y-cy,x-cx),size=12;
+ const left=[x-size*Math.cos(angle-.55),y-size*Math.sin(angle-.55)];
+ const right=[x-size*Math.cos(angle+.55),y-size*Math.sin(angle+.55)];
+ z.guide.children[3].setAttribute('d','M '+left.join(' ')+' L '+x+' '+y+' L '+right.join(' '));
+}
 function dragPosition(z,x,y,origin){
  return {left:x-z.grabX-origin.left,top:y-z.grabY-origin.top};
 }
@@ -586,6 +618,7 @@ document.addEventListener('pointermove',e=>{
  if(!z.ghost)return;
  const pos=dragPosition(z,e.clientX,e.clientY,z.layer.getBoundingClientRect());
  z.ghost.style.left=pos.left+'px';z.ghost.style.top=pos.top+'px';
+ feedGuide(z,pos);
  const target=dropAt(z,e.clientX,e.clientY);
  if(target!==z.target){z.target?.classList.remove('hot');target?.classList.add('hot');z.target=target;}
 });
