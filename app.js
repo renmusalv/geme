@@ -1,5 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
+const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
@@ -120,7 +122,7 @@ function gameConfig(game,stored){
  const cfg=clean(game,stored);
  try{resolve(game,cfg);return cfg;}catch{return defaults(game);}
 }
-let saved={};try{const v=JSON.parse(localStorage.getItem('gameplay-lab-v1')||'{}');if(v&&typeof v==='object')saved=v;}catch{}
+let saved={};if(!bubbleVoiceTrial)try{const v=JSON.parse(localStorage.getItem('gameplay-lab-v1')||'{}');if(v&&typeof v==='object')saved=v;}catch{}
 let d,c,m,s,generation=0;let timers=new Set(), recording=null,recognition=null,stream=null, recordingUrl='',dragger=null,moleAction=null,dragSuppressUntil=0;
 function after(fn,ms){const g=generation,id=setTimeout(()=>{timers.delete(id);if(g===generation)fn()},ms);timers.add(id);return id;}
 function persist(){try{localStorage.setItem('gameplay-lab-v1',JSON.stringify(saved));return true}catch{return false}}
@@ -132,7 +134,13 @@ function mix(items){const list=items.slice();for(let i=list.length-1;i>0;i--){co
 const indices=n=>Array.from({length:n},(_,i)=>i);
 const ordered=n=>c.shuffle?mix(indices(n)):indices(n);
 function pickGame(id){if(d?.id!==id)location.hash=id;else reset();}
-function openGame(){const id=decodeURIComponentSafe(location.hash.slice(1));
+function openGame(){
+ if(bubbleVoiceTrial){
+  d=CATALOG.find(x=>x.id==='bubble');
+  c={...defaults(d),skin:Number($('bubble-trial-skin').value)};
+  $('title').textContent=d.name;reset();return;
+ }
+ const id=decodeURIComponentSafe(location.hash.slice(1));
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
@@ -190,6 +198,7 @@ function showEditor(){
  setNotice('配置仅保存在本浏览器。');
 }
 function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+if(!bubbleVoiceTrial){
 $('editor').onsubmit=e=>{
  e.preventDefault();
  const raw=Object.fromEntries(new FormData(e.currentTarget));
@@ -202,6 +211,7 @@ $('editor').onsubmit=e=>{
 $('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>32000)throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
+}
 $('restart').onclick=()=>reset();
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
 const answerTypes=new Set(['good','bad','progress','notice']);
@@ -222,7 +232,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 function reset(){globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();$('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;say(hints[d.id]);if(d.id==='bubble')nextBubbleWave();else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();}
 function speak(text){if(!('speechSynthesis'in window)){say('此浏览器暂不支持朗读。','notice');return;}try{const u=new SpeechSynthesisUtterance(text);u.lang=d.id==='voice'?c.language:(/[\u3400-\u9fff]/.test(text)?'zh-CN':'en-US');speechSynthesis.cancel();speechSynthesis.speak(u);}catch{say('暂时无法朗读。','notice')}}
 function selected(i){s.selected=s.selected===i?null:i;render();}
@@ -253,8 +263,11 @@ function render(){
  if([...text].length>24)copy.tabIndex=0;
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');
  prompt.append(copy);
- const back=button('figma-nav','',()=>{if(globalThis.lessonUI?.active()){globalThis.lessonUI.exit();return;}if(document.fullscreenElement){document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}const picker=$('mobile-games');if(picker.offsetParent)picker.focus();else $('games').querySelector('.active')?.focus();});
- const listen=button('figma-nav','',()=>speak(stage.dataset.spoken||text));
+ const back=button('figma-nav','',()=>{if(globalThis.lessonUI?.active()){globalThis.lessonUI.exit();return;}if(document.fullscreenElement){document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}if(bubbleVoiceTrial){bubbleVoice()?.stop();location.assign('./#bubble');return;}const picker=$('mobile-games');if(picker.offsetParent)picker.focus();else $('games').querySelector('.active')?.focus();});
+ const listen=button('figma-nav','',()=>{
+  const trial=bubbleVoice();
+  if(trial)trial.readPrompt(stage.dataset.spoken||text);else speak(stage.dataset.spoken||text);
+ });
  for(const [control,asset,label] of [[back,'figma-back.svg','回到玩法列表'],[listen,'figma-audio.svg','播放题干']]){
    const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=48;icon.height=48;
    control.append(icon);control.title=label;control.setAttribute('aria-label',label);
@@ -413,7 +426,7 @@ function scheduleBubbleWave(delay){
 function tapBubble(i,b){
  if(s.ended||b.disabled||s.bubblePopped.has(i)||s.matched.has(i))return;
  if(!m.answer.includes(i)){
-   mistake('这个泡泡不是目标，再看看题干。');
+   mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
    if(s.ended){render();return;}
    b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
  }
@@ -423,6 +436,7 @@ function tapBubble(i,b){
  b.disabled=true;b.parentNode.classList.add('popped');
  const stage=$('stage');updateProgress(stage.querySelector('.progress'));
  if(s.hits>=m.needed){
+  bubbleVoice()?.stop();
   clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
   finish(true,'太棒了，目标泡泡都点够啦！');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
  }else{
@@ -726,10 +740,11 @@ PLAY.voice=()=>{const x=mat('听题，然后说出你的答案'),obj=el('div','t
  if(recordingUrl){const a=el('audio','voice-result');a.controls=true;a.src=recordingUrl;x.append(a);}
  if(s.transcript)x.append(el('p','help','识别 / 模拟文本：'+s.transcript));
  x.append(el('p','help',sr?'语音识别可能使用浏览器的在线服务；本地录音仅回放。':'当前浏览器未提供语音识别。可本地录音回放，或输入文字测试匹配。'));return x;};
+if(!bubbleVoiceTrial){
 $('total').textContent=CATALOG.length;
 for(const game of CATALOG){const b=button('game-tab','',()=>pickGame(game.id));b.dataset.game=game.id;const icon=el('i','',game.icon);icon.setAttribute('aria-hidden','true');b.append(icon,el('span','',game.name));$('games').append(b);}
 window.addEventListener('hashchange',openGame);
-window.addEventListener('pagehide',stopIO);
+
 const mobileGames=$('mobile-games');
 for(const entry of CATALOG){const option=el('option','',entry.name);option.value=entry.id;mobileGames.append(option);}
 mobileGames.onchange=()=>pickGame(mobileGames.value);
@@ -738,4 +753,7 @@ $('mobile-settings').onclick=()=>{
  settings.dataset.mobileOpen=String(expanded);button.setAttribute('aria-expanded',String(expanded));
  button.textContent=expanded?'收起配置':'展开配置';
 };
+}
+else $('bubble-trial-skin').onchange=openGame;
+window.addEventListener('pagehide',stopIO);
 window.addEventListener('DOMContentLoaded',openGame,{once:true});

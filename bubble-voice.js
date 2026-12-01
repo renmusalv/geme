@@ -1,10 +1,8 @@
 'use strict';
+(() => {
 const $=id=>document.getElementById(id);
-document.documentElement.style.setProperty('--trial-scene','url("'+siteAsset('assets/bubble-clean-cloud.webp')+'")');
-document.documentElement.style.setProperty('--trial-animals','url("'+siteAsset('assets/492-1156.webp')+'")');
-const defaults={cat:'这是小猫。听一听，汪汪叫的是谁？',rabbit:'这是小兔，长着长耳朵。再找找小狗吧！',fallback:'这个不是小狗，再找找吧！'};
-const options=[{key:'dog',name:'小狗',pos:32.94},{key:'cat',name:'小猫',pos:61.74},{key:'rabbit',name:'小兔',pos:90.73}];
-const question='找到小狗，点两次。',audioNote='朗读使用当前设备的语音。仅在本次试玩生效，不保存到原项目。';
+const lines={cat:'这是小猫。听一听，汪汪叫的是谁？',rabbit:'这是小兔，长着长耳朵。再找找小狗吧！',fallback:'这个不是小狗，再找找吧！'};
+const audioNote='朗读使用当前设备的语音。仅在本次试玩生效，不保存到原项目。';
 const synth=globalThis.speechSynthesis;let voiceVersion=0,activeSpeech,activePlayer;
 const recorded=new Map();
 function stopAudio(){voiceVersion++;if(synth)synth.cancel();activeSpeech=null;if(activePlayer){activePlayer.pause();activePlayer=null}}
@@ -22,8 +20,8 @@ function speak(text){
 }
 function reminder(key){
  const own=$(key)?.value.trim(),clip=recorded.get(key);
- if(own||clip)return {text:own||(key==='fallback'?defaults.fallback:'听听这条提醒。'),clip};
- return {text:$('fallback').value.trim()||defaults.fallback,clip:recorded.get('fallback')};
+ if(own||clip)return {text:own||(key==='fallback'?lines.fallback:'听听这条提醒。'),clip};
+ return {text:$('fallback').value.trim()||lines.fallback,clip:recorded.get('fallback')};
 }
 function playHint({text,clip}){
  if(!clip){speak(text);return}
@@ -42,7 +40,7 @@ function clearRecording(key){
  recorded.delete(key);$(key+'File').value='';
  document.querySelector('[data-clear="'+key+'"]').hidden=true;
 }
-for(const key of Object.keys(defaults)){
+for(const key of Object.keys(lines)){
  $(key+'File').onchange=()=>{
   const file=$(key+'File').files[0];
   if(!file)return;
@@ -55,41 +53,27 @@ for(const key of Object.keys(defaults)){
  };
  document.querySelector('[data-clear="'+key+'"]').onclick=()=>{stopAudio();clearRecording(key);$('audioStatus').textContent=audioNote};
 }
-function restore(){for(const [k,text] of Object.entries(defaults))$(k).value=text}
+function restore(){for(const [k,text] of Object.entries(lines))$(k).value=text}
 for(const btn of document.querySelectorAll('.preview'))btn.onclick=()=>playHint(reminder(btn.dataset.key));
-$('questionAudio').onclick=()=>speak(question);
-$('restore').onclick=()=>{stopAudio();for(const key of Object.keys(defaults))clearRecording(key);restore();$('audioStatus').textContent='已恢复示例台词。'};
-let hits=0,finished=false,timer,lastHint=null,dogLane=-1,phase=0;
-function feedback(tone,title,text){$('response').dataset.tone=tone;$('title').textContent=title;$('feedback').textContent=text}
-function spawn(){
- if(finished)return;
- clearTimeout(timer);
- const lanes=[0,1,2].filter(i=>i!==dogLane);
- dogLane=lanes[Math.floor(Math.random()*lanes.length)];
- const distractors=Math.random()<.5?options.slice(1):options.slice(1).reverse();
- const wave=Array.from({length:3},(_,i)=>i===dogLane?options[0]:distractors.shift());
- const oldFocus=document.activeElement?.dataset?.key;
- $('field').replaceChildren();
- wave.forEach(({key,name,pos},i)=>{
-  const b=document.createElement('button');b.type='button';b.className='bubble';b.dataset.key=key;b.setAttribute('aria-label',name);
-  b.style.setProperty('--time',[4600,5200,6000][(i+phase)%3]+'ms');
-  b.style.setProperty('--pos',pos+'%');b.append(document.createElement('span'));
-  b.onclick=()=>{
-   if(finished||b.disabled)return;
-   if(key!=='dog'){lastHint=reminder(key);feedback('wrong','点到了'+name,lastHint.text);$('replay').hidden=false;playHint(lastHint);b.classList.add('boop');setTimeout(()=>b.classList.remove('boop'),450);return}
-   hits++;b.classList.add('popped');b.disabled=true;
-   stopAudio();$('audioStatus').textContent=audioNote;
-   if(hits===2){finished=true;clearTimeout(timer);for(const x of $('field').children)x.disabled=true;feedback('done','找到两只小狗啦！','试玩完成。可以改一条提醒，再重新玩。');$('restart').focus({preventScroll:true});}
-   else{feedback('right','找对啦！','再点一次小狗。');$('field').querySelector('button:not(:disabled)')?.focus({preventScroll:true});clearTimeout(timer);timer=setTimeout(spawn,900)}
-  };
-  $('field').append(b);
- });
- if(oldFocus)$('field').querySelector('[data-key="'+oldFocus+'"]')?.focus({preventScroll:true});
- phase++;
- timer=setTimeout(spawn,6000);
+$('restore').onclick=()=>{stopAudio();for(const key of Object.keys(lines))clearRecording(key);restore();$('audioStatus').textContent='已恢复示例台词。'};
+let lastHint=null;
+function stop(){
+ stopAudio();$('audioStatus').textContent=audioNote;
 }
-function restart(){clearTimeout(timer);stopAudio();$('audioStatus').textContent=audioNote;hits=0;finished=false;lastHint=null;$('replay').hidden=true;feedback('idle','点一个泡泡试试看','泡泡会飘走再回来，点错也可以继续找。');spawn()}
-$('restart').onclick=restart;$('replay').onclick=()=>{if(lastHint)playHint(lastHint)};
-addEventListener('pagehide',stopAudio);
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAudio();$('audioStatus').textContent=audioNote}});
-restore();restart();
+function reset(){
+ stop();lastHint=null;$('replay').hidden=true;
+}
+$('replay').onclick=()=>{if(lastHint)playHint(lastHint)};
+document.querySelector('.back-link').addEventListener('click',stop);
+addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+restore();
+globalThis.bubbleVoiceFeedback={
+ reset,stop,readPrompt:speak,
+ wrong(item){
+  const key=item==='🐱'?'cat':item==='🐰'?'rabbit':'fallback';
+  lastHint=reminder(key);$('replay').hidden=false;playHint(lastHint);
+  return lastHint.text;
+ }
+};
+})();
