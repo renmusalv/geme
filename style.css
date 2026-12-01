@@ -505,3 +505,12 @@ body.game-expanded{overflow:hidden}
 .order-shot .order-slot.authored-frame{overflow:visible}
 .order-shot .order-slot.authored-frame::after{content:"";position:absolute;inset:-1.35cqw -.50cqw -4.25cqw}
 .order-shot .order-slot.hot{outline:3px solid #4a7ae6;outline-offset:0}
+
+/* A separate, non-interactive whole-image guide beside the existing puzzle. */
+.puzzle-reference{margin:0;padding:1cqw;display:grid;grid-template-rows:auto 1fr;gap:.75cqw;background:#fff9e9;color:#613d26;border:.55cqw solid #f2ca82;border-radius:2.3cqw;box-shadow:0 .55cqw 0 #71411740;box-sizing:border-box;pointer-events:none;user-select:none}
+.puzzle-reference figcaption{font-size:clamp(10px,3.05cqw,30px);font-weight:850;line-height:1.15;white-space:nowrap;text-align:center}
+.puzzle-reference-art{border-radius:1.28cqw;overflow:hidden;min-height:0;display:grid;place-items:center}
+.puzzle-reference-image{display:block;width:100%;height:100%;object-fit:contain}
+.stage[data-game="puzzle"][data-skin="1"] .puzzle-reference{background:#f4f2ff;border-color:#b6b5ef;color:#41387a;box-shadow:0 .55cqw 0 #55468540}
+.puzzle-shot .car-slot.filled{border-radius:0}
+.puzzle-shot .car-piece .car-fragment{inset:.45cqw;border-radius:1.2cqw}

@@ -338,27 +338,44 @@ PLAY.trace=()=>{
  if(marine){[...svg.children].forEach((e,i)=>{if(e.tagName.toLowerCase()==='polyline')e.setAttribute('stroke',i<(PATHS[c.shape].length)?i<s.traceAt?'#ef784b':'#ef9f83':'#ee632f');});}
  return x;
 };
-const carRects=[
- {board:[115,69,172,111],parts:[[116,70,86,55],[201,70,85,55],[116,124,86,55],[230,144,68,55]]},
- {board:[116,66,171,111],parts:[[116,66,85,55],[201,66,85,55],[116,121,85,55],[232,148,77,54]]}
-];
+// A continuous target image shared by the reference, loose pieces and placed pieces.
+const carImage='data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="360" height="228" viewBox="0 0 360 228">
+<path fill="#000" fill-opacity=".12" d="M19 195c0-8 73-15 161-15s161 7 161 15-73 15-161 15S19 203 19 195Z"/>
+<path d="M24 132q7-31 49-37C91 35 113 8 180 8h26c59 0 87 34 102 88q24 4 30 26l3 41q-1 24-24 24H40q-22-1-22-20Z" fill="#fa4141" stroke="#8c191d" stroke-width="6" stroke-linejoin="round"/>
+<path d="M28 128q7-19 45-25l13-2C105 44 123 18 180 18h24c58 0 77 31 91 82q26 2 34 19" fill="none" stroke="#ff7975" stroke-width="5" stroke-linecap="round"/>
+<path d="M91 98q17-59 47-68 16-5 47-5h16q61 0 80 73Z" fill="#38c1eb" stroke="#901b21" stroke-width="5" stroke-linejoin="round"/>
+<path d="M190 26v73" stroke="#8d1a20" stroke-width="5"/>
+<path d="m115 77 24-27m-9 34 9-10m69-5 20-24m-5 34 10-11" fill="none" stroke="#bdf5ff" stroke-width="7" stroke-linecap="round"/>
+<path d="M19 161q3 7 19 8h282q13-1 21-7v8q-2 18-18 18H41q-20 0-22-18Z" fill="#cad8e8" stroke="#403956" stroke-width="5"/>
+<path d="M28 172q8 10 21 10h270" fill="none" stroke="#eef6ff" stroke-width="4"/>
+<circle cx="50" cy="134" r="17" fill="#ffe83b" stroke="#b45617" stroke-width="4"/><path d="M43 136q-5-8 2-12" fill="none" stroke="#fffab0" stroke-width="4" stroke-linecap="round"/>
+<path d="M331 123v20" stroke="#ffe194" stroke-width="5" stroke-linecap="round"/>
+<g fill="#373849" stroke="#20212e" stroke-width="5"><circle cx="108" cy="179" r="33"/><circle cx="283" cy="179" r="33"/></g>
+<g fill="#b7bad2" stroke="#575971" stroke-width="5"><circle cx="108" cy="179" r="19"/><circle cx="283" cy="179" r="19"/></g>
+<path d="M99 169q5-5 11-4m78-49h19m67 53q5-5 11-4" fill="none" stroke="#fbe4dc" stroke-width="4" stroke-linecap="round"/>
+</svg>`);
+const carBackground=()=>c.skin?'linear-gradient(145deg,#f0eeff,#c9defa)':'linear-gradient(145deg,#ffe7ad,#ffd08c)';
+function puzzleReference(x){
+ const card=framed(el('figure','puzzle-reference'),11,82,94,79);
+ const picture=el('img','puzzle-reference-image');picture.src=carImage;picture.alt='拼好的红色小汽车';picture.draggable=false;
+ const art=el('div','puzzle-reference-art');art.style.background=carBackground();art.append(picture);
+ card.append(el('figcaption','','完整参考图'),art);x.append(card);
+}
 PLAY.puzzle=()=>{
- const x=scene('puzzle-shot'),n=c.puzzleSize,N=n*n,info=carRects[c.skin],init=n===2;
+ const x=scene('puzzle-shot'),n=c.puzzleSize,N=n*n,init=n===2;
  const rect=c.skin?[114,65,180,117]:[115,69,180,114];
- // The original illustration has three fitted corners and one loose corner.
- // With a 3×3 grid it reuses the same red-car artwork, then divides it into nine live regions.
- const tray=framed(el('div','puzzle-painted'),...rect);x.append(tray);
- const loose=c.skin?[230,147,80,60]:[228,140,74,64];
- cleanBand(x,loose,{background:c.skin?'linear-gradient(165deg,#cfcef6,#bebae5)':'linear-gradient(150deg,#db9c55,#d6874b)',borderRadius:'15%'});
+ // Hide the painted sample and its detached piece without covering the frame or scene.
+ cleanBand(x,c.skin?[294,149,16,57]:[294,141,12,61],{background:c.skin?'linear-gradient(#c8c6ec,#c2bcea)':'linear-gradient(#dc9a5c,#d8894e)',borderRadius:'16%'});
+ cleanBand(x,c.skin?[232,182,78,24]:[230,182,73,20],{background:c.skin?'linear-gradient(#c8c6ec,#c2bcea)':'linear-gradient(#dd9959,#d8894e)',borderRadius:'13%'});
+ const tray=framed(el('div','puzzle-painted'),...rect);tray.style.background=carBackground();x.append(tray);
+ puzzleReference(x);
  if(!s.puzzleSet){s.puzzleSet=true;if(init){[0,1,2].forEach(i=>s.matched.add(i));} }
  const setArt=(b,i)=>{
-  if(init)sprite(b,info.parts[i],'inset(1% round 8%)');
-  else {
-   const [bx,by,bw,bh]=info.board,xx=i%n,yy=Math.floor(i/n),pieceX=bx+bw/n*xx,pieceY=by+bh/n*yy;
-   let area=[pieceX,pieceY,bw/n,bh/n];
-   if(xx===2&&yy===2){const last=info.parts[3];area=[last[0]+last[2]*.26,last[1]+last[3]*.27,last[2]*.65,last[3]*.68];}
-   sprite(b,area,'inset(1%)');
-  }
+  const art=el('span','shot-sprite car-fragment');
+  art.style.backgroundImage='url("'+carImage+'"),'+carBackground();
+  art.style.backgroundSize=(n*100)+'% '+(n*100)+'%';
+  art.style.backgroundPosition=((i%n)*100/(n-1))+'% '+(Math.floor(i/n)*100/(n-1))+'%';
+  b.replaceChildren(art);b.classList.add('has-art');
  };
  const move=(i,j)=>{
   if(s.matched.has(i))return;
@@ -371,7 +388,7 @@ PLAY.puzzle=()=>{
  indices(N).forEach(j=>{
   const correct=s.matched.has(j),what='拼图位置 '+(j+1);
   const b=rectButton(x,correct?'':'·',null,[bx+(j%n)*bw/n,by+Math.floor(j/n)*bh/n,bw/n,bh/n],'car-slot '+(correct?'filled':''));
-  if(correct){if(init&&j<3)hideLabel(b);else setArt(b,j);}
+  if(correct)setArt(b,j);
   b.setAttribute('aria-label',what+(correct?' 已拼好':''));drop(b,j,move);
  });
  const order=s.puzzleOrder??=ordered(N);
