@@ -149,68 +149,55 @@ function openGame(){
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
 function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
-// Project priorities are homepage markers, not lesson or question settings.
-const priorityProjects=[['reading','阅读项目'],['english','英语项目']];
+// Priorities are homepage markers, not lesson or question settings.
 const gamePriorityLevels=[['','未设置'],['high','高优先级'],['medium','中优先级'],['low','低优先级']];
-const selectedProjectKey='gameplay-lab-priority-project-v1';
-const gamePriorityKey=(project,id)=>'gameplay-lab-priority-v1:'+project+':'+id;
+const gamePriorityKey=id=>'gameplay-lab-priority-v2:'+id;
 const unsavedPriorities=new Map(), priorityMarkers=new Map();
-let activePriorityProject='reading';
-if(!bubbleVoiceTrial)try{
- const stored=localStorage.getItem(selectedProjectKey);
- if(priorityProjects.some(([key])=>key===stored))activePriorityProject=stored;
-}catch{}
-function getGamePriority(project,id){
- const storageKey=gamePriorityKey(project,id);
- if(unsavedPriorities.has(storageKey))return unsavedPriorities.get(storageKey);
- let level='';try{level=localStorage.getItem(storageKey)||'';}catch{}
- return gamePriorityLevels.some(([key])=>key===level)?level:'';
+function getGamePriority(id){
+ if(unsavedPriorities.has(id))return unsavedPriorities.get(id);
+ const key=gamePriorityKey(id);
+ const valid=level=>gamePriorityLevels.some(([value])=>value===level);
+ try{
+  const savedLevel=localStorage.getItem(key);
+  if(valid(savedLevel))return savedLevel;
+  // Keep a previously marked priority; prefer the last-viewed project for conflicts.
+  const preferred=localStorage.getItem('gameplay-lab-priority-project-v1')==='english'?'english':'reading';
+  const other=preferred==='english'?'reading':'english';
+  const old=[preferred,other].map(project=>localStorage.getItem('gameplay-lab-priority-v1:'+project+':'+id));
+  return old.find(level=>level&&valid(level))||'';
+ }catch{return '';}
 }
 function showGamePriority(game, badge, option){
- const level=getGamePriority(activePriorityProject,game.id);
+ const level=getGamePriority(game.id);
  const label=gamePriorityLevels.find(([key])=>key===level)[1];
  badge.hidden=!level;
  badge.dataset.priority=level;
  badge.textContent=level?label:'';
  option.textContent=level?game.name+' · '+label:game.name;
 }
-function selectPriorityProject(project,remember=true){
- activePriorityProject=project;
- if(remember)try{localStorage.setItem(selectedProjectKey,project);}catch{}
- for(const btn of $('priority-projects').querySelectorAll('button[data-project]'))
-  btn.setAttribute('aria-pressed',String(btn.dataset.project===project));
- for(const game of CATALOG){
+function priorityField(game){
+ const wrap=el('div','game-priority-setting'), label=el('label','field'), select=el('select');
+ const status=el('small','game-priority-help','选择后立即显示在首页。只做标记，不改排序。');
+ status.id='game-priority-help';status.setAttribute('role','status');
+ select.setAttribute('aria-describedby',status.id);
+ for(const [level,text] of gamePriorityLevels){const option=el('option','',text);option.value=level;select.append(option);}
+ select.value=getGamePriority(game.id);
+ select.onchange=()=>{
+  const level=select.value;
+  try{
+   // Store even an empty choice so a legacy marker cannot reappear after clearing.
+   localStorage.setItem(gamePriorityKey(game.id),level);
+   unsavedPriorities.delete(game.id);
+   status.textContent=level?'已保存到本浏览器，并显示在首页。':'已清除首页优先级。';
+  }catch{
+   unsavedPriorities.set(game.id,level);
+   status.textContent='首页标记已更新，浏览器未允许保存，刷新后会恢复。';
+  }
   const {badge,option}=priorityMarkers.get(game.id);
   showGamePriority(game,badge,option);
- }
-}
-function priorityField(game){
- const wrap=el('fieldset','game-priority-setting');
- const help=el('p','game-priority-help','两个项目分别设置。选择后立即保存，并切到首页对应项目。');
- const status=el('small','game-priority-help');
- status.id='game-priority-status';status.setAttribute('role','status');
- help.id='game-priority-help';
- wrap.append(el('legend','','优先级'),help);
- for(const [project,projectName] of priorityProjects){
-  const label=el('label','field'), select=el('select');
-  select.setAttribute('aria-describedby',help.id);
-  for(const [level,text] of gamePriorityLevels){const option=el('option','',text);option.value=level;select.append(option);}
-  select.value=getGamePriority(project,game.id);
-  select.onchange=()=>{
-   const level=select.value, key=gamePriorityKey(project,game.id);
-   try{
-    if(level)localStorage.setItem(key,level);else localStorage.removeItem(key);
-    unsavedPriorities.delete(key);
-    status.textContent=projectName+(level?'的优先级已保存到本浏览器。':'的优先级标记已清除。');
-   }catch{
-    unsavedPriorities.set(key,level);
-    status.textContent='首页标记已更新，浏览器未允许保存，刷新后会恢复。';
-   }
-   selectPriorityProject(project);
-  };
-  label.append(el('span','',projectName+'优先级'),select);wrap.append(label);
- }
- wrap.append(status);return wrap;
+ };
+ label.append(el('span','','优先级'),select);
+ wrap.append(label,status);return wrap;
 }
 
 let readTeacherContent=null;
@@ -816,10 +803,6 @@ for(const game of CATALOG){
  b.append(icon,el('span','',game.name),badge);$('games').append(b);mobileGames.append(option);
  priorityMarkers.set(game.id,{badge,option});
 }
-$('priority-projects').querySelectorAll('button[data-project]').forEach(btn=>{
- btn.onclick=()=>selectPriorityProject(btn.dataset.project);
-});
-selectPriorityProject(activePriorityProject,false);
 window.addEventListener('hashchange',openGame);
 mobileGames.onchange=()=>pickGame(mobileGames.value);
 $('mobile-settings').onclick=()=>{

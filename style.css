@@ -534,15 +534,5 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .game-priority-badge[data-priority="high"]{background:#ffe1d8;color:#932c19}
 .game-priority-badge[data-priority="medium"]{background:#fff0c6;color:#714800}
 .game-priority-badge[data-priority="low"]{background:#e0eafa;color:#2f4d76}
-.game-priority-projects{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin-bottom:9px;color:#38516a;font-size:14px;font-weight:750}
-.game-priority-projects button{min-height:40px;padding:4px 11px;border:1px solid #c6d4e5;border-radius:8px;background:#fff;color:#304d6b;font:inherit}
-.game-priority-projects button:hover{background:#edf2ff}
-.game-priority-projects button[aria-pressed="true"]{background:#e7eeff;border-color:#94abeb;color:#204698}
-.learning .game-priority-projects{display:none}
-.game-priority-setting{margin:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;min-inline-size:0}
-.game-priority-setting legend{padding-inline:4px;font-size:14px;font-weight:750;color:#344f63}
-.game-priority-setting .field+.field{margin-top:7px}
-.game-priority-help{display:block;margin:0 0 6px;color:var(--muted);font-size:13px}
-.game-priority-help[role="status"]{margin:4px 0 0}
-.game-priority-help[role="status"]:empty{margin:0}
-@media(max-width:760px),(max-width:1030px) and (max-height:540px) and (orientation:landscape){.game-priority-projects button{min-height:44px}}
+.game-priority-setting{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.game-priority-help{display:block;margin-top:4px;color:var(--muted);font-size:13px}
