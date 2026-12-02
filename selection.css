@@ -113,3 +113,10 @@
  .selection-board[data-layout="split"] .selection-prompt-panel{width:min(100%,310px);min-height:0}
  .selection-board[data-layout="split"] .selection-picture.prompt img{max-height:180px}
 }
+
+.selection-extra{margin-block:8px 4px;border:1px solid #dce4ea;border-radius:9px;background:#f8fafc}
+.selection-extra>summary{padding:8px 10px;color:#425970;cursor:pointer;font-size:13px;font-weight:650}
+.selection-extra-body{padding:1px 10px 9px}
+.selection-essential[hidden]{display:none!important}
+.selection-field-group+.selection-field-group{border-top:1px solid #e2e9ef;margin-top:8px;padding-top:5px}
+.selection-editor-option .teacher-answer{margin-block:5px}

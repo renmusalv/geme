@@ -171,16 +171,24 @@ function selectionEditor(config,form){
   catch(err){setNotice(err.message,'error');}
  });
  const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项'],['split','左图右选项']],seed.layout||'auto');
- const layoutHint=el('p','teacher-note','左图右选项使用题干图片；没有题干图片时，选项纵排。手机窄屏改为图在上、选项在下。');
- layoutHint.hidden=layout.input.value!=='split';layout.input.addEventListener('change',()=>{layoutHint.hidden=layout.input.value!=='split';});
+ function disclosure(label){
+  const box=el('details','selection-extra'),head=el('summary','',label),body=el('div','selection-extra-body');
+  box.append(head,body);return {box,head,body};
+ }
+ const layoutHint=el('p','teacher-note');
  presets.append(picker.wrap,loadPreset,layout.wrap,layoutHint);
- const prompt=section('题干图片与语音','可选。未单独配置语音时，右上角喇叭朗读题干；上传音频优先于自定义朗读。');
- const promptImage=mediaControls(prompt,'图片',seed.promptImage);
- const promptAlt=field('题干图片说明（供读屏）',seed.promptAlt,140);prompt.append(promptAlt.wrap);
- const promptAudio=mediaControls(prompt,'语音',seed.promptAudio);
- const promptSpeech=field('题干朗读文字（选填）',seed.promptSpeech);prompt.append(promptSpeech.wrap);
- const options=section('作答选项','支持文字、图片或图文。可逐个添加语音；试听不算作答。');
- const stack=el('div','teacher-list');const add=button('teacher-add','＋ 添加选项',()=>{append({});rows.at(-1).card.querySelector('textarea')?.focus();});options.append(stack,add);
+ const prompt=section('题干配图与语音','点右上角喇叭可听题干。未单独配语音时，由设备朗读。');
+ const essentialPrompt=el('div','selection-essential');
+ const promptExtra=disclosure('补充题干图片或语音');
+ const promptImageGroup=el('div','selection-field-group');
+ const promptImage=mediaControls(promptImageGroup,'图片',seed.promptImage);
+ const promptAlt=field('题干图片说明（供读屏）',seed.promptAlt,140);promptImageGroup.append(promptAlt.wrap);
+ const promptAudioGroup=el('div','selection-field-group');
+ const promptAudio=mediaControls(promptAudioGroup,'语音',seed.promptAudio);
+ const promptSpeech=field('题干朗读文字（选填）',seed.promptSpeech);promptAudioGroup.append(promptSpeech.wrap);
+ promptExtra.body.append(promptAudioGroup);prompt.append(essentialPrompt,promptExtra.box);
+ const options=section('作答选项','至少填 2 个选项，并勾选 1 个正确答案。');
+ const stack=el('div','teacher-list');const add=button('teacher-add','＋ 添加选项',()=>{append({});rows.at(-1).primary.querySelector('textarea,input[type=file]')?.focus();});options.append(stack,add);
  const preview=button('teacher-small','试听题干语音',()=>{
   try{
    const sound=selectionMedia(promptAudio.read(),'题干语音',true);
@@ -188,7 +196,7 @@ function selectionEditor(config,form){
    if(!sound&&!text){promptAudio.note.textContent='还没有可试听的题干语音。';return;}
    selectionPlayAudio(sound,text,preview,msg=>{promptAudio.note.textContent=msg;});
   }catch(err){promptAudio.note.textContent=err.message;}
- });prompt.append(preview);
+ });promptAudioGroup.append(preview);
  function sync(){
   rows.forEach((r,i)=>{
    const letter=String.fromCharCode(65+i);r.title.textContent='选项 '+letter;r.remove.disabled=rows.length<=2;
@@ -199,23 +207,42 @@ function selectionEditor(config,form){
   const card=el('div','teacher-item selection-editor-option'),head=el('div','teacher-row-head'),title=el('strong');
   const remove=button('teacher-small','移除',()=>{if(rows.length<=2)return;rows.splice(rows.findIndex(r=>r.card===card),1);card.remove();sync();});
   head.append(title,remove);card.append(head);
-  const content=field('选项文字',entry.text,300,'textarea');card.append(content.wrap);
-  const image=mediaControls(card,'图片',entry.image);
-  const alt=field('图片说明（供读屏）',entry.alt,140);card.append(alt.wrap);
-  const audio=mediaControls(card,'语音',entry.audio);
-  const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='填了才显示试听；也可以上传音频';card.append(speech.wrap);
+  const primary=el('div','selection-essential'),extra=disclosure('补充图片或语音');
+  const content=field('选项文字',entry.text,300,'textarea');
+  const photo=el('div','selection-field-group'),image=mediaControls(photo,'图片',entry.image);
+  const alt=field('图片说明（供读屏）',entry.alt,140);
+  const voice=el('div','selection-field-group'),audio=mediaControls(voice,'语音',entry.audio);
+  const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='填了才显示试听；也可以上传音频';voice.append(speech.wrap);
   const preview=button('teacher-small','试听此选项',()=>{
    try{
     const sound=selectionMedia(audio.read(),'语音',true);const words=speech.input.value.trim();
     if(!sound&&!words){audio.note.textContent='请先添加语音或朗读文字。';return;}
     selectionPlayAudio(sound,words,preview,msg=>{audio.note.textContent=msg;});
    }catch(err){audio.note.textContent=err.message;}
-  });card.append(preview);
+  });voice.append(preview);
   const answer=el('label','teacher-answer'),radio=el('input');radio.type='radio';radio.name='selection-correct';radio.checked=correct;
-  answer.append(radio,el('span','','正确答案'));card.append(answer);stack.append(card);
-  rows.push({card,title,remove,radio,read:()=>({text:content.input.value.trim(),image:image.read(),alt:alt.input.value.trim(),audio:audio.read(),speech:speech.input.value.trim()})});sync();
+  answer.append(radio,el('span','','正确答案'));
+  card.append(primary,answer,extra.box);stack.append(card);
+  rows.push({card,title,remove,radio,primary,extra,content,photo,alt,voice,hadImage:!!entry.image,hadText:!!entry.text,hasExtra:!!(entry.audio||entry.speech||entry.alt),read:()=>({text:content.input.value.trim(),image:image.read(),alt:alt.input.value.trim(),audio:audio.read(),speech:speech.input.value.trim()})});sync();updateLayout();
  }
+ function updateLayout(){
+  const mode=layout.input.value;
+  const imageFirst=mode==='gallery'||(mode==='auto'&&rows.length&&rows.every(r=>r.hadImage&&!r.hadText));
+  const split=mode==='split';
+  layoutHint.textContent=split?'上传题干图片，选项排在右侧。没有图时改为纵排。':imageFirst?'每个选项先配置大图，文字和语音按需补充。':'先填选项和勾选答案，其他内容按需展开。';
+  essentialPrompt.hidden=!split;
+  if(split)essentialPrompt.append(promptImageGroup);else promptExtra.body.insertBefore(promptImageGroup,promptAudioGroup);
+  promptExtra.head.textContent=(split?'题干语音（选填）':'题干图片与语音（选填）')+((!split&&seed.promptImage)||seed.promptAudio||seed.promptSpeech?' · 已配置':'');
+  for(const row of rows){
+   const picture=imageFirst||(row.hadImage&&!row.hadText);
+   row.primary.append(picture?row.photo:row.content.wrap);
+   row.extra.body.append(picture?row.content.wrap:row.photo,row.alt.wrap,row.voice);
+   row.extra.head.textContent=(picture?'补充文字、图片说明或语音':'补充图片或语音')+'（选填）'+(row.hasExtra||(picture?row.hadText:row.hadImage)?' · 已配置':'');
+  }
+ }
+ layout.input.addEventListener('change',updateLayout);
  seed.options.forEach((entry,i)=>append(entry,i===seed.correct));
+ updateLayout();
  return ()=>({selection:{preset:seed.preset,layout:layout.input.value,promptImage:promptImage.read(),promptAlt:promptAlt.input.value.trim(),promptAudio:promptAudio.read(),promptSpeech:promptSpeech.input.value.trim(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)}});
 }
 
