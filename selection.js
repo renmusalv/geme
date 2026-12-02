@@ -57,7 +57,7 @@ function selectionModel(raw){
  });
  if(mediaSize>SELECTION_TOTAL_MAX)throw Error('本题图片和语音合计过大，请减少本地文件或改用 HTTPS 链接。');
  const inferred=items.every(x=>x.image&&!x.text)?'gallery':items.some(x=>x.text.length>16||x.text.includes('\n'))?'list':'compact';
- const layout=['gallery','list','compact'].includes(raw.layout)?raw.layout:inferred;
+ const layout=raw.layout==='split'?(promptImage?'split':'list'):['gallery','list','compact'].includes(raw.layout)?raw.layout:inferred;
  return {items,answer:raw.correct,promptImage,promptAlt,promptAudio,promptSpeech,layout,preset:raw.preset};
 }
 
@@ -139,30 +139,30 @@ function selectionEditor(config,form){
  }
  function mediaControls(parent,kind,seedSource){
   const audio=kind==='语音';
-  const url=field(kind+' HTTPS 链接（选填）',/^https:\/\//i.test(seedSource||'')?seedSource:'',2000);
-  url.input.placeholder='https://…';url.input.inputMode='url';
-  let embedded=url.input.value?'':seedSource||'',pending=false;
+  const url=audio?field('语音 HTTPS 链接（选填）',/^https:\/\//i.test(seedSource||'')?seedSource:'',2000):null;
+  if(url){url.input.placeholder='https://…';url.input.inputMode='url';}
+  let embedded=url?.input.value?'':seedSource||'',pending=false;
   const file=el('input');file.type='file';file.accept=audio?'audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg':'image/png,image/jpeg,image/webp,image/gif,image/avif';
   const upload=el('label','field selection-file');upload.append(el('span','',audio?'上传短音频（最大 160 KB）':'上传图片'),file);
   const note=el('span','teacher-note selection-media-status');note.setAttribute('role','status');
-  const remove=button('teacher-small','移除'+kind,()=>{embedded='';url.input.value='';sync();});
+  const remove=button('teacher-small','移除'+kind,()=>{embedded='';if(url)url.input.value='';sync();});
   const action=el('div','selection-media-actions');
   action.append(remove,note);
   function sync(override){
-   const status=embedded.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?'已选本地'+kind+'。':'';
-   note.textContent=override??status;remove.disabled=pending||!embedded&&!url.input.value.trim();
+   const status=embedded.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?(embedded.startsWith('https://')?'已保留原图片，可上传替换。':'已选本地'+kind+'。'):'';
+   note.textContent=override??status;remove.disabled=pending||!embedded&&!url?.input.value.trim();
   }
-  url.input.addEventListener('input',()=>{embedded='';sync();});
+  url?.input.addEventListener('input',()=>{embedded='';sync();});
   file.addEventListener('change',async()=>{
    const next=file.files[0];file.value='';if(!next)return;
-   pending=true;file.disabled=true;url.input.disabled=true;sync('正在处理'+kind+'…');
+   pending=true;file.disabled=true;if(url)url.input.disabled=true;sync('正在处理'+kind+'…');
    let error;
-   try{embedded=await(audio?selectionUploadAudio(next):readingUpload(next));url.input.value='';}
+   try{embedded=await(audio?selectionUploadAudio(next):readingUpload(next));if(url)url.input.value='';}
    catch(err){error=err.message;}
-   finally{pending=false;file.disabled=false;url.input.disabled=false;sync(error);}
+   finally{pending=false;file.disabled=false;if(url)url.input.disabled=false;sync(error);}
   });
-  parent.append(url.wrap,upload,action);sync();
-  return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return url.input.value.trim()||embedded;},note};
+  if(url)parent.append(url.wrap);parent.append(upload,action);sync();
+  return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return url?.input.value.trim()||embedded;},note};
  }
  const presets=section('示例题与布局','换示例会替换当前题目和场景。示例可以继续编辑，换皮肤本身不会改变题目。');
  const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],['word','sentence','scene'].includes(seed.preset)?seed.preset:'word');
@@ -170,8 +170,10 @@ function selectionEditor(config,form){
   try{const next=selectionPreset(picker.input.value);apply({...config,...next},'示例已载入，可以试玩。');}
   catch(err){setNotice(err.message,'error');}
  });
- const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项']],seed.layout||'auto');
- presets.append(picker.wrap,loadPreset,layout.wrap);
+ const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项'],['split','左图右选项']],seed.layout||'auto');
+ const layoutHint=el('p','teacher-note','左图右选项使用题干图片；没有题干图片时，选项纵排。手机窄屏改为图在上、选项在下。');
+ layoutHint.hidden=layout.input.value!=='split';layout.input.addEventListener('change',()=>{layoutHint.hidden=layout.input.value!=='split';});
+ presets.append(picker.wrap,loadPreset,layout.wrap,layoutHint);
  const prompt=section('题干图片与语音','可选。未单独配置语音时，右上角喇叭朗读题干；上传音频优先于自定义朗读。');
  const promptImage=mediaControls(prompt,'图片',seed.promptImage);
  const promptAlt=field('题干图片说明（供读屏）',seed.promptAlt,140);prompt.append(promptAlt.wrap);

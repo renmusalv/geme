@@ -95,3 +95,21 @@
  .selection-card.selection-mixed .selection-answer.tile{flex-wrap:wrap;align-content:center}
  .selection-card.selection-mixed .selection-label{flex-basis:100%;text-align:left}
 }
+/* Keep prompt art and answers independent; preserve touch targets at every width. */
+.selection-board[data-layout="split"]{
+ width:80%;grid-template-columns:minmax(0, .94fr) minmax(0, 1.06fr);gap:clamp(15px,3cqw,32px);align-items:center;padding-block:clamp(18px,4.1cqw,42px) clamp(28px,5cqw,54px)
+}
+.selection-board[data-layout="split"] .selection-prompt-panel{width:100%;min-width:0;min-height:clamp(120px,29cqw,320px)}
+.selection-board[data-layout="split"] .selection-picture.prompt{max-height:none}
+.selection-board[data-layout="split"] .selection-picture.prompt img{width:100%;height:auto;max-height:clamp(140px,30cqw,315px)}
+.selection-board[data-layout="split"] .selection-demo-snack .selection-picture{width:58%}
+.selection-board[data-layout="split"] .selection-options{grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.35cqw,15px)}
+.selection-board[data-layout="split"] .selection-card{min-height:clamp(52px,8.4cqw,87px)}
+.selection-board[data-layout="split"] .selection-label{font-size:clamp(16px,2.75cqw,29px)}
+.selection-board[data-layout="split"] .selection-image-only .selection-picture{aspect-ratio:2 / 1}
+.selection-board[data-layout="split"] .selection-media-warning{grid-column:1 / -1}
+@container(max-width:540px){
+ .selection-board[data-layout="split"]{width:92%;grid-template-columns:minmax(0,1fr);gap:14px;padding-block:12px 22px}
+ .selection-board[data-layout="split"] .selection-prompt-panel{width:min(100%,310px);min-height:0}
+ .selection-board[data-layout="split"] .selection-picture.prompt img{max-height:180px}
+}
