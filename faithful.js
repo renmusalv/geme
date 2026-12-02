@@ -35,7 +35,7 @@ const itemNames={'🍎':'苹果','🍦':'冰淇淋','🍇':'葡萄','🍌':'香�
 function naming(b,v){if(itemNames[v])b.setAttribute('aria-label',itemNames[v]);return b;}
 const shotBaseRender=render;
 render=function(){
- const st=$('stage');st.classList.toggle('faithful',d.id!=='bubble'&&d.id!=='reading');
+ const st=$('stage');st.classList.toggle('faithful',!['bubble','reading','selection'].includes(d.id));
  if(d.id!=='voice')$('voice-tools')?.replaceChildren();
  shotBaseRender();
  if(d.id==='voice'&&isDefaultItems()&&c.prompt===d.prompt)st.dataset.spoken=d.prompt;
