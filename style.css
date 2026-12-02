@@ -559,3 +559,7 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 @media(max-width:1030px) and (max-height:540px) and (orientation:landscape){
  .work>.settings{max-height:86dvh}
 }
+
+/* Trailing action, with the configuration message on its left. */
+.preview-config-apply>.primary,.mobile-config-apply>.primary{order:1;margin-inline-start:auto}
+.preview-config-apply>.config-notice,.mobile-config-apply>.config-notice{flex-basis:0}
