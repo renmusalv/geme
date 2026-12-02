@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const KEY='gameplay-learning-stats-v1',LIMIT=3000;
- const ids=new Set(CATALOG.map(g=>g.id)), kinds=['correct','corrected','wrong','skipped','exited'];
+ const ids=new Set([...CATALOG.map(g=>g.id),'single']), kinds=['correct','corrected','wrong','skipped','exited'];
  const tasks=new Set(['repeat','flip','trace']);
  const tally=()=>({correct:0,corrected:0,wrong:0,skipped:0,exited:0});
  let active=null, cache=[], localOK=true, source='local', sort='catalog';
@@ -20,7 +20,7 @@
  }
  function aggregate(rows){
   const counts=Object.fromEntries(CATALOG.map(g=>[g.id,tally()]));
-  for(const [id,tone] of rows)counts[id][tone]++;
+  for(const [id,tone] of rows)if(Object.hasOwn(counts,id))counts[id][tone]++;
   return counts;
  }
  const sampled=Object.fromEntries(CATALOG.map(({id},i)=>[id,{

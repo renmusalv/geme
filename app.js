@@ -143,7 +143,8 @@ function openGame(){
   c={...defaults(d),skin:Number($('bubble-trial-skin').value)};
   $('title').textContent=d.name;reset();return;
  }
- const id=decodeURIComponentSafe(location.hash.slice(1));
+ let id=decodeURIComponentSafe(location.hash.slice(1));
+ if(id==='single'){id='selection';history.replaceState(history.state,'','#selection');}
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
