@@ -149,10 +149,10 @@ function openGame(){
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
- showEditor();reset();
+ showEditor();$('editor').scrollTop=0;reset();
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
-function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
+function setNotice(t,type=''){for(const id of ['notice','notice-mobile']){const node=$(id);if(node){node.textContent=t;node.dataset.type=type;}}}
 // Priorities are homepage markers, not lesson or question settings.
 const gamePriorityLevels=[['','未设置'],['high','高优先级'],['medium','中优先级'],['low','低优先级']];
 const gamePriorityKey=id=>'gameplay-lab-priority-v2:'+id;
@@ -253,7 +253,7 @@ function showEditor(){
  adv.append(field('explanation','解析文案','textarea'));form.append(adv);
  setNotice('配置仅保存在本浏览器。');
 }
-function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist();showEditor();setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist(),form=$('editor'),scroll=form.scrollTop;showEditor();form.scrollTop=scroll;setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
 if(!bubbleVoiceTrial){
 $('editor').onsubmit=e=>{
  e.preventDefault();
