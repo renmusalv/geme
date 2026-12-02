@@ -209,11 +209,11 @@ function selectionEditor(config,form){
   const photo=el('div','selection-field-group'),image=mediaControls(photo,'图片',entry.image);
   const alt=field('图片说明（供读屏）',entry.alt,140);
   const voice=el('div','selection-field-group'),audio=mediaControls(voice,'语音',entry.audio);
-  const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='填了才显示试听；也可以上传音频';voice.append(speech.wrap);
+  const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='不填就读选项文字；也可上传录音';voice.append(speech.wrap);
   const preview=button('teacher-small','试听此选项',()=>{
    try{
-    const sound=selectionMedia(audio.read(),'语音',true);const words=speech.input.value.trim();
-    if(!sound&&!words){audio.note.textContent='请先添加语音或朗读文字。';return;}
+    const sound=selectionMedia(audio.read(),'语音',true);const words=speech.input.value.trim()||content.input.value.trim();
+    if(!sound&&!words){audio.note.textContent='请先填写选项文字、朗读文字，或上传录音。';return;}
     selectionPlayAudio(sound,words,preview,msg=>{audio.note.textContent=msg;});
    }catch(err){audio.note.textContent=err.message;}
   });voice.append(preview);
@@ -299,10 +299,11 @@ PLAY.selection=()=>{
   if(item.image)answer.append(figure(item.image,'','option'));
   if(item.text)answer.append(el('span','selection-label',item.text));
   answers.push(answer);card.append(answer);
-  if(item.audio||item.speech){
+  const spoken=item.speech||item.text;
+  if(item.audio||spoken){
    const listen=button('selection-listen','',()=>{
     if(s!==state||state.ended)return;
-    selectionPlayAudio(item.audio,item.speech,listen);
+    selectionPlayAudio(item.audio,spoken,listen);
    });
    listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
