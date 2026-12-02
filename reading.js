@@ -84,7 +84,7 @@ function readingModel(value){
  });
  const answer=value.correct;
  if(!Number.isInteger(answer)||answer<0||answer>=items.length)throw Error('请选择一个正确选项。');
- return {material,items,answer};
+ return {material,items,answer,layout:value.layout==='split'?'split':'stacked'};
 }
 const readingPictures=(()=>{
  const face=(kind,x,y,size=1)=>{
@@ -135,6 +135,13 @@ function readingEditor(config,form){
   const box=el('fieldset','teacher-section reading-editor');
   box.append(el('legend','',label),el('p','teacher-note',help));form.append(box);return box;
  };
+ const layoutBox=section('版式','手机窄屏会自动把材料放在选项上方。');
+ const layoutLabel=el('label','field'),layout=el('select');
+ for(const [value,name] of [['stacked','上材料下选项'],['split','左材料右选项']]){
+  const option=el('option','',name);option.value=value;layout.append(option);
+ }
+ layout.value=seed.layout==='split'?'split':'stacked';
+ layoutLabel.append(el('span','','材料与选项布局'),layout);layoutBox.append(layoutLabel);
  const materialBox=section('阅读材料','文字和图片至少填写一种，也可以一起展示。');
  const optionsBox=section('作答选项','填写 2～6 个选项，可用纯文字、纯图片或图文。每项可配独立语音，再勾选一个正确答案。');
  const stack=el('div','teacher-list');
@@ -220,12 +227,13 @@ function readingEditor(config,form){
  }
  seed.options.forEach((option,i)=>appendOption(option,i===initialCorrect));
  return ()=>{
-  const reading={material:readMaterial(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)};
+  const reading={layout:layout.value,material:readMaterial(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)};
   return {reading};
  };
 }
 PLAY.reading=()=>{
  const state=s,wrap=el('div','reading-board'),material=el('section','reading-material');
+ wrap.dataset.layout=m.layout||'stacked';
  material.setAttribute('aria-label','阅读材料');
  const images=[],choices=[];
  const status=el('div','reading-media-status');

@@ -94,3 +94,18 @@
  .stage[data-game="reading"] {margin-inline:6px}
  .stage[data-game="reading"] .progress {padding-inline:4px;font-size:11px}
 }
+
+/* Side-by-side keeps a generous reading column and answer targets visible. */
+.reading-board[data-layout="split"] .reading-options{grid-template-columns:minmax(0,1fr);gap:clamp(8px,1.3cqw,14px)}
+.reading-board[data-layout="split"] .reading-choice.tile{min-height:clamp(56px,8.1cqw,86px);text-align:left;justify-content:flex-start;gap:8px;padding-left:clamp(28px,4.6cqw,45px)}
+@container(min-width:620px){
+ .reading-board[data-layout="split"]{width:min(86%,1100px);grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+ .reading-board[data-layout="split"] .reading-material{min-height:clamp(170px,28cqw,300px)}
+ .reading-board[data-layout="split"] .reading-material-content.with-text{grid-template-columns:minmax(0,1fr)}
+ .reading-board[data-layout="split"] .reading-material .reading-img{max-height:clamp(115px,20cqw,230px)}
+ .reading-board[data-layout="split"] .reading-choice.tile{font-size:clamp(14px,2cqw,21px)}
+ .reading-board[data-layout="split"] .reading-material-content:not(.with-text):has(.reading-copy){padding-inline:0}
+}
+@container(max-width:430px){
+ .reading-board[data-layout="split"] .reading-choice.with-image-text{flex-direction:row}
+}
