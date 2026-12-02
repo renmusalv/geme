@@ -161,19 +161,33 @@ function selectionEditor(config,form){
   parent.append(upload,action);sync();
   return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
  }
- const presets=section('示例题与布局','换示例会替换当前题目和场景。示例可以继续编辑，换皮肤本身不会改变题目。');
- const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],['word','sentence','scene'].includes(seed.preset)?seed.preset:'word');
- const loadPreset=button('teacher-add','载入并试玩',()=>{
-  try{const next=selectionPreset(picker.input.value);apply({...config,...next},'示例已载入，可以试玩。');}
-  catch(err){setNotice(err.message,'error');}
+ const presets=section('示例题与布局','选择示例即可切换试玩。若当前题目有自定义内容，替换前会请你确认。');
+ const currentPreset=['word','sentence','scene'].includes(seed.preset)?seed.preset:'word';
+ const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],currentPreset);
+ picker.input.id='selection-example';
+ const replacement=el('div','selection-field-group');replacement.hidden=true;
+ const replacementNotice=el('p','teacher-note','切换会替换当前的题干、选项、解析、布局和场景。');
+ replacementNotice.setAttribute('role','status');
+ function switchExample(){
+  try{
+   const next=selectionPreset(picker.input.value);
+   apply({...config,retry:form.elements.retry.value==='true',shuffle:form.elements.shuffle.value==='true',...next},'示例已切换，可以试玩。');
+   document.getElementById('selection-example')?.focus({preventScroll:true});
+  }catch(err){picker.input.value=currentPreset;replacement.hidden=true;setNotice(err.message,'error');}
+ }
+ const confirmSwitch=button('teacher-add','替换并试玩',switchExample);
+ const cancelSwitch=button('teacher-small','保留当前题目',()=>{
+  picker.input.value=currentPreset;replacement.hidden=true;picker.input.focus({preventScroll:true});
  });
+ const switchingActions=el('div','selection-media-actions');switchingActions.append(confirmSwitch,cancelSwitch);
+ replacement.append(replacementNotice,switchingActions);
  const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项'],['split','左图右选项']],seed.layout||'auto');
  function disclosure(label){
   const box=el('details','selection-extra'),head=el('summary','',label),body=el('div','selection-extra-body');
   box.append(head,body);return {box,head,body};
  }
  const layoutHint=el('p','teacher-note');
- presets.append(picker.wrap,loadPreset,layout.wrap,layoutHint);
+ presets.append(picker.wrap,replacement,layout.wrap,layoutHint);
  const prompt=section('题干配图与语音','点右上角喇叭可听题干。未单独配语音时，由设备朗读。');
  const essentialPrompt=el('div','selection-essential');
  const promptExtra=disclosure('补充题干图片或语音');
@@ -240,7 +254,23 @@ function selectionEditor(config,form){
  layout.input.addEventListener('change',updateLayout);
  seed.options.forEach((entry,i)=>append(entry,i===seed.correct));
  updateLayout();
- return ()=>({selection:{preset:seed.preset,layout:layout.input.value,promptImage:promptImage.read(),promptAlt:promptAlt.input.value.trim(),promptAudio:promptAudio.read(),promptSpeech:promptSpeech.input.value.trim(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)}});
+ const readSelection=()=>({preset:seed.preset,layout:layout.input.value,promptImage:promptImage.read(),promptAlt:promptAlt.input.value.trim(),promptAudio:promptAudio.read(),promptSpeech:promptSpeech.input.value.trim(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)});
+ function customized(){
+  try{
+   const stock=selectionPreset(currentPreset),draft=readSelection();
+   const explanation=form.elements.explanation.value.trim();
+   const standardExplanation=explanation===stock.explanation||(currentPreset==='word'&&explanation===d.explanation);
+   return form.elements.prompt.value.trim()!==stock.prompt||Number(form.elements.skin.value)!==stock.skin||!standardExplanation
+    ||draft.layout!==stock.selection.layout||JSON.stringify(selectionModel({...draft,preset:currentPreset}))!==JSON.stringify(selectionModel(stock.selection));
+  }catch{return true;}
+ }
+ picker.input.addEventListener('change',()=>{
+  replacement.hidden=true;
+  if(picker.input.value===currentPreset)return;
+  if(customized()){replacement.hidden=false;return;}
+  switchExample();
+ });
+ return ()=>({selection:readSelection()});
 }
 
 PLAY.selection=()=>{
