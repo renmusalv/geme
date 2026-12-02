@@ -152,7 +152,7 @@ function openGame(){
  showEditor();$('editor').scrollTop=0;reset();
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
-function setNotice(t,type=''){for(const id of ['notice','notice-mobile']){const node=$(id);if(node){node.textContent=t;node.dataset.type=type;}}}
+function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
 // Priorities are homepage markers, not lesson or question settings.
 const gamePriorityLevels=[['','未设置'],['high','高优先级'],['medium','中优先级'],['low','低优先级']];
 const gamePriorityKey=id=>'gameplay-lab-priority-v2:'+id;
@@ -824,10 +824,29 @@ for(const game of CATALOG){
 }
 window.addEventListener('hashchange',openGame);
 mobileGames.onchange=()=>pickGame(mobileGames.value);
+const configPanel=$('settings'),configWork=configPanel.parentElement;
+let configFrame=0;
+function sizeConfigPanel(){
+ if(configFrame)return;
+ configFrame=requestAnimationFrame(()=>{
+  configFrame=0;
+  if(!configPanel.getClientRects().length)return;
+  const top=Math.max(12,configWork.getBoundingClientRect().top);
+  configPanel.style.setProperty('--config-height',Math.floor(Math.max(208,window.innerHeight-top-12))+'px');
+ });
+}
+window.addEventListener('scroll',sizeConfigPanel,{passive:true});
+window.addEventListener('resize',sizeConfigPanel);
+if(typeof ResizeObserver==='function'){
+ const configObserver=new ResizeObserver(sizeConfigPanel);
+ configObserver.observe(configWork);
+}
+sizeConfigPanel();
 $('mobile-settings').onclick=()=>{
  const settings=$('settings'),button=$('mobile-settings'),expanded=settings.dataset.mobileOpen!=='true';
  settings.dataset.mobileOpen=String(expanded);button.setAttribute('aria-expanded',String(expanded));
  button.textContent=expanded?'收起配置':'展开配置';
+ if(expanded&&settings.getBoundingClientRect().bottom>window.innerHeight)settings.scrollIntoView({block:'nearest'});
 };
 }
 else $('bubble-trial-skin').onchange=openGame;

@@ -537,29 +537,20 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .game-priority-setting{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .game-priority-help{display:block;margin-top:4px;color:var(--muted);font-size:13px}
 
-/* Keep the playfield in place while the configuration form scrolls. */
-.preview-config-apply,.mobile-config-apply{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;padding:10px 17px 14px;border-top:1px solid var(--line)}
-.preview-config-apply>.primary,.mobile-config-apply>.primary{min-height:44px;white-space:nowrap}
-.config-notice{flex:1 1 11rem;min-width:0;margin:0;font-size:13px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere}
-.config-notice[data-type="error"]{color:#a02728;font-weight:700}
-.config-notice[data-type="success"]{color:#1e6950}
-.mobile-config-apply,.learning .preview-config-apply{display:none}
-.work>.settings{display:flex;flex-direction:column;max-height:min(760px,calc(100dvh - 32px))}
+/* Keep the controls visible below the only scrollable part of the panel. */
+.work>.settings{position:sticky;top:12px;display:flex;flex-direction:column;max-height:var(--config-height,calc(100dvh - 24px))}
 .work>.settings>.panelHead,.work>.settings>.settingFoot{flex:none}
-.work>.settings>.settingFoot{border-top:1px solid var(--line);padding-top:9px}
 .work>.settings>#editor{min-height:0;align-content:start;overflow-y:auto;overscroll-behavior-y:contain;scroll-padding-block:7px;padding-block:4px 12px}
 .work>.settings>#editor:focus-visible{outline:2px solid #2855cf;outline-offset:-2px}
+.work>.settings>.settingFoot{display:block;border-top:1px solid var(--line);padding:8px 11px}
+.setting-controls{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.setting-controls>.primary{margin-inline-start:auto;min-height:44px;white-space:nowrap}
+.settingFoot .config-notice{margin:5px 0 0;font-size:13px;line-height:1.35;min-height:0;overflow-wrap:anywhere}
 @media(max-width:760px), (max-width:1030px) and (max-height:540px) and (orientation:landscape){
- .preview-config-apply{display:none}
- .work>.settings{max-height:min(62dvh, calc(100dvh - 20px))}
- .work>.settings[data-mobile-open="true"]>.mobile-config-apply{display:flex;flex:none;padding:6px 11px}
+ .work>.settings{position:static;max-height:72dvh}
+ .work>.settings[data-mobile-open="false"]>.settingFoot{display:none}
  .work>.settings>#editor{padding-inline:11px}
- .work>.settings>.settingFoot{padding:5px 11px 7px}
 }
 @media(max-width:1030px) and (max-height:540px) and (orientation:landscape){
- .work>.settings{max-height:86dvh}
+ .work>.settings{max-height:90dvh}
 }
-
-/* Trailing action, with the configuration message on its left. */
-.preview-config-apply>.primary,.mobile-config-apply>.primary{order:1;margin-inline-start:auto}
-.preview-config-apply>.config-notice,.mobile-config-apply>.config-notice{flex-basis:0}
