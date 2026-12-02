@@ -120,3 +120,5 @@
 .selection-essential[hidden]{display:none!important}
 .selection-field-group+.selection-field-group{border-top:1px solid #e2e9ef;margin-top:8px;padding-top:5px}
 .selection-editor-option .teacher-answer{margin-block:5px}
+
+.selection-media-warning:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}

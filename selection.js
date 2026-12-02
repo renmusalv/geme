@@ -68,17 +68,18 @@ let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null;
 function stopSelectionAudio(){
  selectionAudioRequest++;
  if(selectionAudio){const x=selectionAudio;selectionAudio=null;x.onended=null;x.onerror=null;try{x.pause();x.removeAttribute('src');x.load();}catch{}}
- if(selectionTalkButton){selectionTalkButton.classList.remove('is-playing');selectionTalkButton.removeAttribute('aria-busy');selectionTalkButton=null;}
+ if(selectionTalkButton){selectionTalkButton.classList.remove('is-playing');selectionTalkButton.removeAttribute('aria-busy');selectionTalkButton.setAttribute('aria-pressed','false');selectionTalkButton=null;}
  window.speechSynthesis?.cancel();
 }
 function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notice')){
- // Stop a previously playing clip or utterance before starting a new one.
+ // A second tap stops playback without submitting an answer.
+ if(control&&selectionTalkButton===control){stopSelectionAudio();return;}
  stopSelectionAudio();
  const serial=selectionAudioRequest;
  selectionTalkButton=control;
- control?.classList.add('is-playing');control?.setAttribute('aria-busy','true');
+ control?.classList.add('is-playing');control?.setAttribute('aria-busy','true');control?.setAttribute('aria-pressed','true');
  const sole=()=>serial===selectionAudioRequest;
- const done=()=>{if(!sole())return;selectionAudio=null;selectionTalkButton=null;control?.classList.remove('is-playing');control?.removeAttribute('aria-busy');};
+ const done=()=>{if(!sole())return;selectionAudio=null;selectionTalkButton=null;control?.classList.remove('is-playing');control?.removeAttribute('aria-busy');control?.setAttribute('aria-pressed','false');};
  const fallback=()=>{
   if(!sole())return;
   if(!speech||!window.speechSynthesis||typeof SpeechSynthesisUtterance!=='function'){done();report('语音暂时无法播放，请检查音频来源或设备的朗读设置。');return;}
@@ -121,6 +122,7 @@ function selectionUploadAudio(file){
 
 function selectionEditor(config,form){
  const seed=config.selection,rows=[];
+ const autoPictures=seed.options.every(item=>item.image&&!item.text);
  function section(title,help){
   const f=el('fieldset','teacher-section selection-editor');
   f.append(el('legend','',title),el('p','teacher-note',help));form.append(f);return f;
@@ -143,7 +145,7 @@ function selectionEditor(config,form){
   const file=el('input');file.type='file';file.accept=audio?'audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg':'image/png,image/jpeg,image/webp,image/gif,image/avif';
   const upload=el('label','field selection-file');upload.append(el('span','',audio?'上传短音频（最大 160 KB）':'上传图片'),file);
   const note=el('span','teacher-note selection-media-status');note.setAttribute('role','status');
-  const remove=button('teacher-small','移除'+kind,()=>{embedded='';sync();});
+  const remove=button('teacher-small','移除'+kind,()=>{embedded='';sync();parent.dispatchEvent(new Event('selection-media-change',{bubbles:true}));});
   const action=el('div','selection-media-actions');
   action.append(remove,note);
   function sync(override){
@@ -156,28 +158,29 @@ function selectionEditor(config,form){
    let error;
    try{embedded=await(audio?selectionUploadAudio(next):readingUpload(next));}
    catch(err){error=err.message;}
-   finally{pending=false;file.disabled=false;sync(error);}
+   finally{pending=false;file.disabled=false;sync(error);parent.dispatchEvent(new Event('selection-media-change',{bubbles:true}));}
   });
   parent.append(upload,action);sync();
-  return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
+  return {configured:()=>Boolean(embedded),read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
  }
  const presets=section('示例题与布局','选择示例即可切换试玩。若当前题目有自定义内容，替换前会请你确认。');
  const currentPreset=['word','sentence','scene'].includes(seed.preset)?seed.preset:'word';
  const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],currentPreset);
  picker.input.id='selection-example';
  const replacement=el('div','selection-field-group');replacement.hidden=true;
- const replacementNotice=el('p','teacher-note','切换会替换当前的题干、选项、解析、布局和场景。');
+ const replacementNotice=el('p','teacher-note');
+ let targetPreset='';
  replacementNotice.setAttribute('role','status');
  function switchExample(){
   try{
-   const next=selectionPreset(picker.input.value);
+   const next=selectionPreset(targetPreset);
    apply({...config,retry:form.elements.retry.value==='true',shuffle:form.elements.shuffle.value==='true',...next},'示例已切换，可以试玩。');
    document.getElementById('selection-example')?.focus({preventScroll:true});
   }catch(err){picker.input.value=currentPreset;replacement.hidden=true;setNotice(err.message,'error');}
  }
  const confirmSwitch=button('teacher-add','替换并试玩',switchExample);
  const cancelSwitch=button('teacher-small','保留当前题目',()=>{
-  picker.input.value=currentPreset;replacement.hidden=true;picker.input.focus({preventScroll:true});
+  targetPreset='';picker.input.value=currentPreset;replacement.hidden=true;picker.input.focus({preventScroll:true});
  });
  const switchingActions=el('div','selection-media-actions');switchingActions.append(confirmSwitch,cancelSwitch);
  replacement.append(replacementNotice,switchingActions);
@@ -207,7 +210,7 @@ function selectionEditor(config,form){
    if(!sound&&!text){promptAudio.note.textContent='还没有可试听的题干语音。';return;}
    selectionPlayAudio(sound,text,preview,msg=>{promptAudio.note.textContent=msg;});
   }catch(err){promptAudio.note.textContent=err.message;}
- });promptAudioGroup.append(preview);
+ });preview.setAttribute('aria-pressed','false');promptAudioGroup.append(preview);
  function sync(){
   rows.forEach((r,i)=>{
    const letter=String.fromCharCode(65+i);r.title.textContent='选项 '+letter;r.remove.disabled=rows.length<=2;
@@ -230,27 +233,38 @@ function selectionEditor(config,form){
     if(!sound&&!words){audio.note.textContent='请先填写选项文字、朗读文字，或上传录音。';return;}
     selectionPlayAudio(sound,words,preview,msg=>{audio.note.textContent=msg;});
    }catch(err){audio.note.textContent=err.message;}
-  });voice.append(preview);
+  });preview.setAttribute('aria-pressed','false');voice.append(preview);
   const answer=el('label','teacher-answer'),radio=el('input');radio.type='radio';radio.name='selection-correct';radio.checked=correct;
   answer.append(radio,el('span','','正确答案'));
   card.append(primary,answer,extra.box);stack.append(card);
-  rows.push({card,title,remove,radio,primary,extra,content,photo,alt,voice,hadImage:!!entry.image,hadText:!!entry.text,hasExtra:!!(entry.audio||entry.speech||entry.alt),read:()=>({text:content.input.value.trim(),image:image.read(),alt:alt.input.value.trim(),audio:audio.read(),speech:speech.input.value.trim()})});sync();updateLayout();
+  rows.push({card,title,remove,radio,primary,extra,content,photo,alt,voice,image,audio,speech,read:()=>({text:content.input.value.trim(),image:image.read(),alt:alt.input.value.trim(),audio:audio.read(),speech:speech.input.value.trim()})});sync();updateLayout();
  }
  function updateLayout(){
   const mode=layout.input.value;
-  const imageFirst=mode==='gallery'||(mode==='auto'&&rows.length&&rows.every(r=>r.hadImage&&!r.hadText));
+  const imageFirst=mode==='gallery'||(mode==='auto'&&autoPictures);
   const split=mode==='split';
   layoutHint.textContent=split?'上传题干图片，选项排在右侧。没有图时改为纵排。':imageFirst?'每个选项先配置大图，文字和语音按需补充。':'先填选项和勾选答案，其他内容按需展开。';
   essentialPrompt.hidden=!split;
   if(split)essentialPrompt.append(promptImageGroup);else promptExtra.body.insertBefore(promptImageGroup,promptAudioGroup);
-  promptExtra.head.textContent=(split?'题干语音（选填）':'题干图片与语音（选填）')+((!split&&seed.promptImage)||seed.promptAudio||seed.promptSpeech?' · 已配置':'');
+
   for(const row of rows){
-   const picture=imageFirst||(row.hadImage&&!row.hadText);
+   const picture=imageFirst;row.pictureFirst=picture;
    row.primary.append(picture?row.photo:row.content.wrap);
    row.extra.body.append(picture?row.content.wrap:row.photo,row.alt.wrap,row.voice);
-   row.extra.head.textContent=(picture?'补充文字、图片说明或语音':'补充图片或语音')+'（选填）'+(row.hasExtra||(picture?row.hadText:row.hadImage)?' · 已配置':'');
+
+  }
+  updateBadges();
+ }
+ function updateBadges(){
+  const split=layout.input.value==='split';
+  promptExtra.head.textContent=(split?'题干语音（选填）':'题干图片与语音（选填）')+((!split&&promptImage.configured())||promptAudio.configured()||promptSpeech.input.value.trim()?' · 已配置':'');
+  for(const row of rows){
+   const picture=row.pictureFirst;
+   const extra=row.audio.configured()||row.speech.input.value.trim()||row.alt.input.value.trim()||(picture?row.content.input.value.trim():row.image.configured());
+   row.extra.head.textContent=(picture?'补充文字、图片说明或语音':'补充图片或语音')+'（选填）'+(extra?' · 已配置':'');
   }
  }
+ for(const group of [prompt,options]){group.addEventListener('input',updateBadges);group.addEventListener('selection-media-change',updateBadges);}
  layout.input.addEventListener('change',updateLayout);
  seed.options.forEach((entry,i)=>append(entry,i===seed.correct));
  updateLayout();
@@ -266,8 +280,12 @@ function selectionEditor(config,form){
  }
  picker.input.addEventListener('change',()=>{
   replacement.hidden=true;
-  if(picker.input.value===currentPreset)return;
-  if(customized()){replacement.hidden=false;return;}
+  targetPreset=picker.input.value;
+  if(targetPreset===currentPreset)return;
+  if(customized()){
+   replacementNotice.textContent='要切换到「'+picker.input.selectedOptions[0].textContent+'」吗？这会替换当前的题干、选项、解析、布局和场景。';
+   picker.input.value=currentPreset;replacement.hidden=false;return;
+  }
   switchExample();
  });
  return ()=>({selection:readSelection()});
@@ -276,26 +294,40 @@ function selectionEditor(config,form){
 PLAY.selection=()=>{
  const state=s,model=m;
  const wrap=el('div','selection-board');wrap.dataset.layout=model.layout;wrap.dataset.options=String(s.order.length);
- const pending=new Set(),failures=new Set(),answers=[];
- const status=el('div','selection-media-warning');status.setAttribute('role','status');status.hidden=true;
+ const images=[],answers=[];
+ const status=el('div','selection-media-warning');status.hidden=true;
+ const statusText=el('span');statusText.setAttribute('role','status');
+ const retry=button('minor','重新加载图片',()=>images.filter(entry=>entry.state==='error').forEach(loadImage));
+ status.append(statusText,retry);
+ const blocked=()=>images.some(entry=>entry.state!=='ready');
  const refresh=()=>{
-  const blocked=Boolean(pending.size||failures.size);
-  answers.forEach(x=>{x.disabled=state.ended||blocked;});
-  status.hidden=!failures.size;
-  if(failures.size)status.textContent='有图片暂未加载，暂不能作答。可点「重玩」重试。';
+  if(s!==state)return;
+  const waiting=images.some(entry=>entry.state==='pending'), failed=images.some(entry=>entry.state==='error');
+  answers.forEach(x=>{x.disabled=state.ended||waiting||failed;});
+  status.hidden=state.ended||(!waiting&&!failed);retry.hidden=!failed;
+  statusText.textContent=failed?'图片未加载，暂不能作答。':waiting?'正在加载题目图片…':'';
  };
+ function loadImage(entry){
+  const {source,desc,holder}=entry;
+  const picture=el('img');picture.alt=desc;picture.draggable=false;picture.referrerPolicy='no-referrer';
+  const attempt=++entry.attempt;entry.state='pending';holder.replaceChildren(picture);
+  function complete(ok){
+   if(s!==state||entry.attempt!==attempt||entry.state!=='pending')return;
+   picture.onload=picture.onerror=null;entry.state=ok?'ready':'error';
+   if(!ok)holder.replaceChildren(el('span','selection-image-error','图片未加载'));
+   refresh();
+  }
+  picture.onload=()=>complete(true);picture.onerror=()=>complete(false);
+  picture.src=source;
+  if(picture.complete&&picture.naturalWidth>0)complete(true);
+  if(entry.state==='pending')after(()=>{if(wrap.isConnected)complete(false);},12000);
+  refresh();
+ }
  const figure=(image,desc,kind)=>{
-  const holder=el(kind==='prompt'?'div':'span','selection-picture '+kind),picture=el('img');
-  picture.alt=desc;picture.draggable=false;picture.referrerPolicy='no-referrer';
+  const holder=el(kind==='prompt'?'div':'span','selection-picture '+kind);
   if(image.startsWith('sample:'))holder.dataset.stockImage='true';
-  pending.add(picture);
-  const load=()=>{pending.delete(picture);refresh();};
-  const fail=()=>{pending.delete(picture);failures.add(picture);holder.replaceChildren(el('span','selection-image-error','图片未加载'));refresh();};
-  picture.addEventListener('load',load,{once:true});
-  picture.addEventListener('error',fail,{once:true});
-  picture.src=selectionSource(image,SELECTION_PICTURE_ASSETS);holder.append(picture);
-  if(picture.complete&&picture.naturalWidth>0)load();
-  return holder;
+  const entry={holder,source:selectionSource(image,SELECTION_PICTURE_ASSETS),desc,attempt:0,state:'pending'};
+  images.push(entry);loadImage(entry);return holder;
  };
  if(model.promptImage){
   wrap.dataset.promptPicture='true';
@@ -311,7 +343,7 @@ PLAY.selection=()=>{
   if(item.image&&!item.text)card.classList.add('selection-image-only');
   if(item.image&&item.text)card.classList.add('selection-mixed');
   const answer=tile('',()=>{
-   if(s!==state||pending.size||failures.size)return;
+   if(s!==state||blocked())return;
    stopSelectionAudio();
    state.selectionChoice=i;
    if(i===model.answer){state.matched.add(i);finish(true,'答对了！');render();return;}
@@ -319,7 +351,8 @@ PLAY.selection=()=>{
    if(state.ended){render();return;}
    list.querySelectorAll('[data-selected="bad"]').forEach(elm=>{elm.dataset.selected='';});
    card.dataset.selected='bad';
-   const wrong=i;after(()=>{if(state.selectionChoice===wrong){card.dataset.selected='';}},520);
+   const flash=state.selectionFlash=(state.selectionFlash||0)+1;
+   after(()=>{if(state.selectionFlash===flash){card.dataset.selected='';}},520);
   },'selection-answer');
   answer.dataset.focus='selection-'+i;
   const label=item.text?(item.image&&item.alt&&item.alt!==item.text?item.text+'，'+item.alt:item.text):item.alt||'图片';
@@ -335,12 +368,12 @@ PLAY.selection=()=>{
     if(s!==state||state.ended)return;
     selectionPlayAudio(item.audio,spoken,listen);
    });
-   listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
+   listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
    icon.src=selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);
   }
   list.append(card);
  });
- wrap.append(list,status);refresh();return wrap;
+ wrap.append(status,list);refresh();return wrap;
 };
