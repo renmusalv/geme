@@ -14,7 +14,7 @@
   ['imgVector1',148.18,88.85,11.164,35.132],['imgVector2',147.64,118.84,15.915,18.08],
   ['imgGroup5',93.55,97.09,116.154,6.863]
  ];
- let run=null,lastGame='bubble',overlay=null,review=null,sceneToken=0;
+ let run=null,lastGame='bubble',overlay=null,review=null;
  const preloaded=new Map(),prep=name=>{
   if(!preloaded.has(name)){
    const image=new Image();image.src=siteAsset(name);
@@ -116,22 +116,18 @@
   $('title').textContent=d.name;$('summary').textContent='';
   skipButton.hidden=false;skipButton.disabled=false;reset();
   globalThis.gameDataBoard?.start(game.id);
+  // Still in the Start, Continue or Skip click: mobile browsers may require user activation.
+  readQuestionPrompt({automatic:true});
   const next=run.deck[run.index+1],nextArt=next&&SKINS[next.game.id]?.[next.config.skin];if(nextArt)prep('assets/'+nextArt+'.webp');
  }
  function continueLesson(){
   if(!run||run.switching||run.exiting)return;
-  run.switching=true;skipButton.disabled=true;stage.inert=true;
-  const step=++sceneToken,lesson=run,target=run.deck[run.index+1];
-  stage.classList.add('lesson-transition');
-  const wait=new Promise(r=>setTimeout(r,motion.matches?0:165));
-  const art=target&&SKINS[target.game.id]?.[target.config.skin];
-  const scene=art?Promise.race([prep('assets/'+art+'.webp'),new Promise(r=>setTimeout(r,320))]):Promise.resolve();
-  Promise.all([wait,scene]).then(()=>{
-   if(run!==lesson||sceneToken!==step||lesson.exiting)return;
-   stage.inert=false;
-   if(!target){summary();stage.classList.remove('lesson-transition');return;}
-   run.index++;run.switching=false;loadQuestion();stage.classList.remove('lesson-transition');stage.focus({preventScroll:true});
-  });
+  run.switching=true;
+  const target=run.deck[run.index+1];
+  if(!target){summary();return;}
+  run.index++;run.switching=false;loadQuestion();
+  if(!motion.matches)stage.animate?.([{opacity:.65,transform:'translateX(7px)'},{opacity:1,transform:'translateX(0)'}],{duration:190,easing:'ease-out'});
+  stage.focus({preventScroll:true});
  }
  function summary(){
   skipButton.hidden=true;clear();stage.replaceChildren();stage.classList.remove('faithful');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
@@ -145,7 +141,7 @@
  }
  async function exit(){
   if(!run||run.exiting)return;
-  const lesson=run;lesson.exiting=true;
+  const lesson=run;lesson.exiting=true;stopChoiceAudio();
   if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}
   if(run!==lesson)return;
   document.body.classList.remove('game-expanded');
@@ -155,7 +151,7 @@
  function leave(){
   if(!run)return;
   globalThis.gameDataBoard?.close('exited');
-  run=null;sceneToken++;stage.inert=false;skipButton.hidden=true;clear();stage.classList.remove('lesson-transition');document.body.classList.remove('learning');
+  stopChoiceAudio();run=null;skipButton.hidden=true;clear();document.body.classList.remove('learning');
   $('lesson-navigation').hidden=true;$('restart').hidden=false;
   requestAnimationFrame(()=>{
    if(!run){const small=$('start-lesson-mobile');(small.offsetParent?small:$('start-lesson')).focus({preventScroll:true});}

@@ -100,9 +100,10 @@ function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notic
   const started=media.play();started?.catch(unavailable);
  }catch{fallback();}
 }
-function selectionListenPrompt(){
+function selectionListenPrompt({automatic=false}={}){
  const custom=m.promptAudio||m.promptSpeech;
- selectionPlayAudio(m.promptAudio,m.promptSpeech||(custom?'':c.prompt));
+ const report=automatic?()=>say('没有自动播出，可点喇叭重听题干。','notice',false):undefined;
+ selectionPlayAudio(m.promptAudio,m.promptSpeech||(custom?'':c.prompt),null,report);
 }
 
 function selectionUploadAudio(file){
