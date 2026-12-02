@@ -39,7 +39,7 @@ function selectionMedia(v,name,isAudio=false){
  if(v.length<=2000){
   try{const u=new URL(v);if(u.protocol==='https:'&&!u.username&&!u.password)return u.href;}catch{}
  }
- throw Error(name+'请使用 HTTPS 链接或上传支持的本地文件。');
+ throw Error(name+'格式不支持，请重新上传。');
 }
 function selectionModel(raw){
  if(!raw||!Array.isArray(raw.options)||raw.options.length<2||raw.options.length>6)throw Error('请添加 2～6 个选项。');
@@ -55,7 +55,7 @@ function selectionModel(raw){
   mediaSize+=image.length+audio.length;
   return {text,image,alt:selectionString(entry?.alt,n+'图片说明',140),audio,speech:selectionString(entry?.speech,n+'朗读文字',300)};
  });
- if(mediaSize>SELECTION_TOTAL_MAX)throw Error('本题图片和语音合计过大，请减少本地文件或改用 HTTPS 链接。');
+ if(mediaSize>SELECTION_TOTAL_MAX)throw Error('本题图片和语音合计过大，请减少文件数量或换用较小的文件。');
  const inferred=items.every(x=>x.image&&!x.text)?'gallery':items.some(x=>x.text.length>16||x.text.includes('\n'))?'list':'compact';
  const layout=raw.layout==='split'?(promptImage?'split':'list'):['gallery','list','compact'].includes(raw.layout)?raw.layout:inferred;
  return {items,answer:raw.correct,promptImage,promptAlt,promptAudio,promptSpeech,layout,preset:raw.preset};
@@ -108,7 +108,7 @@ function selectionListenPrompt({automatic=false}={}){
 
 function selectionUploadAudio(file){
  return new Promise((resolveUpload,reject)=>{
-  if(!file||file.size===0||file.size>160000){reject(Error('请上传不超过 160 KB 的 MP3、M4A、WAV 或 OGG；较长录音建议使用 HTTPS 链接。'));return;}
+  if(!file||file.size===0||file.size>160000){reject(Error('请上传不超过 160 KB 的 MP3、M4A、WAV 或 OGG，较长录音可先剪短。'));return;}
   const ext=file.name?.split('.').at(-1)?.toLowerCase();
   const mime=({mp3:'audio/mpeg',m4a:'audio/mp4',mp4:'audio/mp4',wav:'audio/wav',ogg:'audio/ogg'})[ext];
   if(!mime||file.type&&!/^(?:audio\/|application\/(?:ogg|octet-stream)$)/i.test(file.type)){reject(Error('音频格式不支持，请使用 MP3、M4A、WAV 或 OGG。'));return;}
@@ -139,30 +139,27 @@ function selectionEditor(config,form){
  }
  function mediaControls(parent,kind,seedSource){
   const audio=kind==='语音';
-  const url=audio?field('语音 HTTPS 链接（选填）',/^https:\/\//i.test(seedSource||'')?seedSource:'',2000):null;
-  if(url){url.input.placeholder='https://…';url.input.inputMode='url';}
-  let embedded=url?.input.value?'':seedSource||'',pending=false;
+  let embedded=seedSource||'',pending=false;
   const file=el('input');file.type='file';file.accept=audio?'audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg':'image/png,image/jpeg,image/webp,image/gif,image/avif';
   const upload=el('label','field selection-file');upload.append(el('span','',audio?'上传短音频（最大 160 KB）':'上传图片'),file);
   const note=el('span','teacher-note selection-media-status');note.setAttribute('role','status');
-  const remove=button('teacher-small','移除'+kind,()=>{embedded='';if(url)url.input.value='';sync();});
+  const remove=button('teacher-small','移除'+kind,()=>{embedded='';sync();});
   const action=el('div','selection-media-actions');
   action.append(remove,note);
   function sync(override){
-   const status=embedded.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?(embedded.startsWith('https://')?'已保留原图片，可上传替换。':'已选本地'+kind+'。'):'';
-   note.textContent=override??status;remove.disabled=pending||!embedded&&!url?.input.value.trim();
+   const status=embedded.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?(embedded.startsWith('https://')?'已保留原'+kind+'，可上传替换。':'已选本地'+kind+'。'):'';
+   note.textContent=override??status;remove.disabled=pending||!embedded;
   }
-  url?.input.addEventListener('input',()=>{embedded='';sync();});
   file.addEventListener('change',async()=>{
    const next=file.files[0];file.value='';if(!next)return;
-   pending=true;file.disabled=true;if(url)url.input.disabled=true;sync('正在处理'+kind+'…');
+   pending=true;file.disabled=true;sync('正在处理'+kind+'…');
    let error;
-   try{embedded=await(audio?selectionUploadAudio(next):readingUpload(next));if(url)url.input.value='';}
+   try{embedded=await(audio?selectionUploadAudio(next):readingUpload(next));}
    catch(err){error=err.message;}
-   finally{pending=false;file.disabled=false;if(url)url.input.disabled=false;sync(error);}
+   finally{pending=false;file.disabled=false;sync(error);}
   });
-  if(url)parent.append(url.wrap);parent.append(upload,action);sync();
-  return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return url?.input.value.trim()||embedded;},note};
+  parent.append(upload,action);sync();
+  return {read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
  }
  const presets=section('示例题与布局','换示例会替换当前题目和场景。示例可以继续编辑，换皮肤本身不会改变题目。');
  const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],['word','sentence','scene'].includes(seed.preset)?seed.preset:'word');

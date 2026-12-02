@@ -17,7 +17,7 @@ function readingImageSource(value){
  if(value.length<=2000){
   try{const url=new URL(value);if(url.protocol==='https:'&&!url.username&&!url.password)return url.href;}catch{}
  }
- throw Error('图片须为 HTTPS 链接，或通过「上传图片」添加。');
+ throw Error('图片格式无效，请用「上传图片」重新添加。');
 }
 
 function readingAudioSource(raw){
@@ -27,7 +27,7 @@ function readingAudioSource(raw){
  if(value.length<=2000){
    try{const url=new URL(value);if(url.protocol==='https:'&&!url.username&&!url.password)return url.href;}catch{}
  }
- throw Error('语音链接须使用 HTTPS 音频地址。');
+ throw Error('语音格式无效，请重新上传音频。');
 }
 let readingPlayback=null;
 function stopReadingAudio(){
@@ -123,7 +123,7 @@ function readingUpload(file){
      if(data.length<=READING_IMAGE_LIMIT&&READING_RASTER.test(data)){resolve(data);return;}
      size=Math.floor(size*.72);
     }
-    reject(Error('图片压缩后仍太大，请换一张，或使用图片链接。'));
+    reject(Error('图片压缩后仍太大，请换一张较小的图。'));
    }catch{reject(Error('图片无法处理。'));}
   };
   img.src=url;
@@ -157,35 +157,31 @@ function readingEditor(config,form){
  function mediaFields(box,value,material){
   const text=field(material?'材料文字':'选项文字',material?'textarea':'text',material?1500:140,value.text);
   if(material)text.input.rows=4;
-  const image=field('图片链接（选填）','text',2000,/^https:\/\//i.test(value.image||'')?value.image:'');
-  image.input.inputMode='url';image.input.placeholder='https://…';
   const alt=field('图片说明（供读屏，选填）','text',140,value.alt);
   alt.input.placeholder='补充图片独有的信息，无需重复文字';
   const title=material?field('材料标题（选填）','text',80,value.title):null;
-  const audio=material?null:field('语音链接（选填）','text',2000,/^https:\/\//i.test(value.audio||'')?value.audio:'');
   const speech=material?null:field('朗读文字（选填）','text',280,value.speech);
-  if(audio){audio.input.inputMode='url';audio.input.placeholder='https://…；有链接优先播放录音';speech.input.placeholder='没有录音时，可由浏览器朗读';}
-  let embedded=image.input.value?'':value.image||'',pending=false;
-  let embeddedVoice=audio&&!audio.input.value?value.audio||'':'',voicePending=false;
+  let embedded=value.image||'',pending=false;
+  let embeddedVoice=material?'':value.audio||'',voicePending=false;
+  if(speech)speech.input.placeholder='没有录音时，可由浏览器朗读';
   const upload=el('input');upload.type='file';upload.accept='image/jpeg,image/png,image/webp,image/gif,image/avif';
   const fileLabel=el('label','field reading-file');fileLabel.append(el('span','','上传图片'),upload);
   const note=el('p','teacher-note');note.setAttribute('role','status');
-  function noteText(){note.textContent=embedded.startsWith('sample:')?'当前使用示例插图。':embedded?'已添加本地图片。':'';}
-  const remove=button('minor','移除图片',()=>{embedded='';image.input.value='';noteText();note.textContent='已移除图片。';});
-  image.input.oninput=()=>{embedded='';noteText();};
+  function noteText(){note.textContent=embedded.startsWith('sample:')?'当前使用示例插图。':embedded?(embedded.startsWith('https://')?'已保留原图片，可上传替换。':'已添加本地图片。'):'';}
+  const remove=button('minor','移除图片',()=>{embedded='';noteText();note.textContent='已移除图片。';});
   upload.onchange=async()=>{
    const file=upload.files[0];upload.value='';if(!file)return;
-   pending=true;upload.disabled=true;remove.disabled=true;image.input.disabled=true;note.textContent='正在处理图片…';
-   try{embedded=await readingUpload(file);image.input.value='';noteText();}
+   pending=true;upload.disabled=true;remove.disabled=true;note.textContent='正在处理图片…';
+   try{embedded=await readingUpload(file);noteText();}
    catch(err){note.textContent=err.message;}
-   finally{pending=false;upload.disabled=false;remove.disabled=false;image.input.disabled=false;}
+   finally{pending=false;upload.disabled=false;remove.disabled=false;}
   };
   if(title)box.append(title.wrap);
-  box.append(text.wrap,image.wrap,fileLabel,alt.wrap,remove,note);
-  if(audio){
+  box.append(text.wrap,fileLabel,alt.wrap,remove,note);
+  if(speech){
    const audition=button('minor','试听本选项',()=>{
-    try{const audioValue=readingAudioSource(audio.input.value.trim()||embeddedVoice),speechText=speech.input.value.trim();
-      if(!audioValue&&!speechText){voiceStatus.textContent='请先填写语音链接或朗读文字。';return;}
+    try{const audioValue=readingAudioSource(embeddedVoice),speechText=speech.input.value.trim();
+      if(!audioValue&&!speechText){voiceStatus.textContent='请先上传音频或填写朗读文字。';return;}
       voiceStatus.textContent='';readingAudioPlay({audio:audioValue,speech:speechText},audition);
     }catch(err){voiceStatus.textContent=err.message;}
    });
@@ -193,20 +189,19 @@ function readingEditor(config,form){
    const voiceStatus=el('p','teacher-note');voiceStatus.setAttribute('role','status');
    const voiceFile=el('input');voiceFile.type='file';voiceFile.accept='audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg';
    const voiceLabel=el('label','field reading-file');voiceLabel.append(el('span','','上传短音频（最大 160 KB）'),voiceFile);
-   const clearVoice=button('minor','移除录音',()=>{stopReadingAudio();embeddedVoice='';audio.input.value='';voiceStatus.textContent='已移除录音。';});
-   if(embeddedVoice)voiceStatus.textContent='已添加本地音频。';
-   audio.input.oninput=()=>{embeddedVoice='';voiceStatus.textContent='';};
+   const clearVoice=button('minor','移除录音',()=>{stopReadingAudio();embeddedVoice='';voiceStatus.textContent='已移除录音。';});
+   if(embeddedVoice)voiceStatus.textContent=embeddedVoice.startsWith('https://')?'已保留原语音，可上传替换。':'已添加本地音频。';
    voiceFile.onchange=async()=>{
     const file=voiceFile.files[0];voiceFile.value='';if(!file)return;
-    voicePending=true;voiceFile.disabled=true;audio.input.disabled=true;clearVoice.disabled=true;audition.disabled=true;
-    try{embeddedVoice=await selectionUploadAudio(file);audio.input.value='';voiceStatus.textContent='已添加本地音频。';}
+    voicePending=true;voiceFile.disabled=true;clearVoice.disabled=true;audition.disabled=true;
+    try{embeddedVoice=await selectionUploadAudio(file);voiceStatus.textContent='已添加本地音频。';}
     catch(err){voiceStatus.textContent=err.message;}
-    finally{voicePending=false;voiceFile.disabled=false;audio.input.disabled=false;clearVoice.disabled=false;audition.disabled=false;}
+    finally{voicePending=false;voiceFile.disabled=false;clearVoice.disabled=false;audition.disabled=false;}
    };
-   box.append(audio.wrap,voiceLabel,clearVoice,speech.wrap,audition,voiceStatus);
+   box.append(voiceLabel,clearVoice,speech.wrap,audition,voiceStatus);
   }
   noteText();
-  return ()=>{if(pending||voicePending)throw Error('图片或语音还在处理，请稍后再应用。');return {text:text.input.value.trim(),image:image.input.value.trim()||embedded,alt:alt.input.value.trim(),...(title?{title:title.input.value.trim()}:{audio:audio.input.value.trim()||embeddedVoice,speech:speech.input.value.trim()})};};
+  return ()=>{if(pending||voicePending)throw Error('图片或语音还在处理，请稍后再应用。');return {text:text.input.value.trim(),image:embedded,alt:alt.input.value.trim(),...(title?{title:title.input.value.trim()}:{audio:embeddedVoice,speech:speech.input.value.trim()})};};
  }
  const readMaterial=mediaFields(materialBox,seed.material,true);
  function sync(){
