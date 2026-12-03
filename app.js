@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id);
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
-const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-scene-camp','../bubble-scene-reading','../bubble-scene-plants'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
@@ -420,7 +420,7 @@ const BUBBLE_SPRITES=[{asset:'492-1140.webp',rects:[[330,317,268,275],[614,317,2
  {asset:'492-1156.webp',rects:[[334,325,266,266],[626,325,266,266],[920,325,266,266]]}];
 function bubbleSprite(b,label){
  if(!Object.hasOwn(ANIMAL_TOKEN,label))return false;
- const k=ANIMAL_TOKEN[label],{asset,rects}=BUBBLE_SPRITES[c.skin],[x,y,w,h]=rects[k];
+ const k=ANIMAL_TOKEN[label],{asset,rects}=BUBBLE_SPRITES[c.skin]??BUBBLE_SPRITES[0],[x,y,w,h]=rects[k];
  const art=el('span','bubble-art');art.setAttribute('aria-hidden','true');
  art.style.backgroundImage='url("'+siteAsset('assets/'+asset)+'")';
  art.style.backgroundSize=(1280/w*100)+'% '+(720/h*100)+'%';
@@ -429,9 +429,12 @@ function bubbleSprite(b,label){
 }
 // The scene artwork already contains Piglet. Animate the expression and
 // the burst over their exact scene positions rather than drawing a second character.
+const BUBBLE_SCENE_SOURCES={2:[280,598],3:[280,598],4:[315,529],5:[315,529]};
 function bubbleBlow(){
  const fx=ns('svg',{viewBox:'0 0 1439 810',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true',focusable:'false',class:'bubble-blow'});
  const cloud=c.skin===1, face=ns('g',{class:'bubble-pig-exhale'});
+ const sceneSource=BUBBLE_SCENE_SOURCES[c.skin];
+ if(!sceneSource){
  for(const [x,y,angle] of cloud?[[189,468,-9],[253,450,-11]]:[[188,476,-9],[250,458,-11]]){
   const eye=ns('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
   eye.append(ns('ellipse',{rx:7.4,ry:11.5,fill:'#ffc5a2'}),
@@ -442,7 +445,8 @@ function bubbleBlow(){
   face.append(ns('ellipse',{class:'bubble-pig-cheek',cx:x,cy:y,rx:12,ry:7,fill:'#ff8999',transform:'rotate(-14 '+x+' '+y+')'}));
  }
  fx.append(face);
- const srcX=cloud?325:321,srcY=cloud?541:546;
+ }
+ const [srcX,srcY]=sceneSource??(cloud?[325,541]:[321,546]);
  for(const [i,[radius,dx,dy]] of [[11,83,-38],[8,111,-76],[15,147,-42],[7,124,-11]].entries()){
   const placement=ns('g',{transform:'translate('+srcX+' '+srcY+')'}), droplet=ns('g',{class:'bubble-breath-puff'});
   droplet.style.setProperty('--puff-x',dx+'px');droplet.style.setProperty('--puff-y',dy+'px');droplet.style.setProperty('--puff-delay',(105+i*44)+'ms');
