@@ -751,3 +751,14 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .bubble-field.from-nozzle .bubble-lane{animation:none}
 .bubble-field.from-nozzle .taking-flight,
 .bubble-field.from-nozzle .taking-flight .float-bubble{pointer-events:none}
+
+/* Soft inflatable head: squash at contact, followed by a little bounce. */
+.mole-air-head{transform-box:fill-box;transform-origin:50% 84%;animation:mole-air-squish .30s ease-out both}
+@keyframes mole-air-squish{
+ 0%,20%{transform:scale(1)}
+ 36%{transform:scale(1.13,.75)}
+ 58%{transform:scale(.96,1.11)}
+ 79%{transform:scale(1.035,.96)}
+ 100%{transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){.mole-air-head{animation:none}}

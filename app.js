@@ -813,12 +813,22 @@ function showMoleWhack(control,event){
  fx.style.setProperty('--whack-side',x>66?'-1':'1');
  const icon=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-icon',focusable:'false'});
  const impact=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-impact',focusable:'false'});
+ const head=ns('g',{class:'mole-air-head'});
+ const shape=(d,fill,stroke='#4e4d89',width='2.3')=>ns('path',{d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'});
  icon.append(
-  ns('path',{d:'M43 36 84 71q4 4 1 8t-8 0L37 43z',fill:'#ad6237',stroke:'#793f2a','stroke-width':3,'stroke-linejoin':'round'}),
-  ns('path',{d:'m47 42 32 28',fill:'none',stroke:'#eaa365','stroke-width':2.6,'stroke-linecap':'round'}),
-  ns('path',{d:'M17 14q3-6 10-4l34 12q6 2 4 8l-8 21q-2 7-9 4L13 42q-6-2-4-8z',fill:'#f5c581',stroke:'#78432c','stroke-width':3.5,'stroke-linejoin':'round'}),
-  ns('path',{d:'M17 16 14 29m10-13 28 10M16 37l32 11',fill:'none',stroke:'#fff0c7','stroke-width':3,'stroke-linecap':'round'}),
-  ns('path',{d:'m53 22-9 27',fill:'none',stroke:'#c77a4b','stroke-width':3.5,'stroke-linecap':'round'})
+  shape('M47 36 84 69q5 5 1 10-5 4-9 0L40 44z','#75d7cb','#3f7e81'),
+  shape('M64 59q3-5 7-6l16 14q6 5 1 12l-2 2q-4 4-9 0L61 68q0-5 3-9z','#b2ece1','#3f7e81'),
+  shape('m69 60 15 15 M66 65l12 12','none','#62bdb8','1.6'),
+  head
+ );
+ head.append(
+  shape('M19 13C26 7 36 8 51 13s23 10 25 17c2 7-3 19-10 25-6 5-15 2-28-2S15 44 11 37c-4-6 1-19 8-24Z','#9494ef'),
+  shape('M54 13c11 0 20 6 24 13 4 8-1 21-8 27-4 4-10 6-18 2 7-5 11-12 13-18 2-9-1-17-11-24Z','#ef9ac4'),
+  shape('M21 10c-8-1-13 3-16 11-5 13 0 20 11 24 3 1 7 2 9 1-6-9-7-23 1-35z','#f9acd2'),
+  shape('M27 15c6-3 17 0 24 3','none','#dedcff','2.9'),
+  shape('M66 21q8 4 9 11M15 16q-4 4-5 11','none','#ffd9ec','2.7'),
+  shape('M43 24l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1z','#fff2a1','#d29c63','1.25'),
+  shape('M26 44q9 5 19 7','none','#6e6dc4','1.6')
  );
  impact.append(ns('path',{d:'M45 63 49 72 59 70 53 77 60 83 51 82 47 91 44 82 34 84 40 77 34 71 43 73Z',fill:'#ffda66',stroke:'#fff7cf','stroke-width':2,'stroke-linejoin':'round'}),ns('path',{d:'m30 72-7-4m8 14-7 3m36-10 8-2',fill:'none',stroke:'#fff3b9','stroke-width':2.5,'stroke-linecap':'round'}));
  fx.append(impact,icon);stage.append(fx);after(()=>fx.remove(),315);
