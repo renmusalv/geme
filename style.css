@@ -746,3 +746,8 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
  .mole-whack-icon,.mole-whack-impact{animation:none}
  .mole-whack-icon{transform:translateY(12%) rotate(-10deg)}
 }
+
+/* Content payloads use one continuous timeline: nozzle launch, then drift. */
+.bubble-field.from-nozzle .bubble-lane{animation:none}
+.bubble-field.from-nozzle .taking-flight,
+.bubble-field.from-nozzle .taking-flight .float-bubble{pointer-events:none}

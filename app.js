@@ -356,7 +356,10 @@ function render(){
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
- if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
+ if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
+  const plume=bubbleBlow();body.append(plume);
+  if(!bubbleVoiceTrial)launchContentBubbles(body,plume);
+ }
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  updateProgress(progress);if(s.ended)showStageResult(stage);else globalThis.lessonUI?.addStageSkip();
@@ -418,7 +421,7 @@ function tapBridge(i,at=s.bridgeAt??0){
 }
 // Use separate timings for each slot. Rotate the ordering on the next
 // spawn so an answer is not consistently faster or slower than distractors.
-const BUBBLE_BLOW_LEAD=220;
+const BUBBLE_BLOW_LEAD=220,BUBBLE_FLIGHT_STAGGER=30,BUBBLE_FLIGHT_BUFFER=620;
 const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
 function bubbleDriftTimes(count,phase){
  return Array.from({length:count},(_,i)=>BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]);
@@ -489,6 +492,42 @@ function bubbleSprite(b,label){
 // the burst over their exact scene positions rather than drawing a second character.
 const BUBBLE_SCENE_SOURCES={2:[280,598],3:[330,539],4:[310,535],5:[312,509]};
 // Only Reading L1 campsite: a clean plate with independently moving cloud and plant layers.
+function bubbleNozzle(){
+ return BUBBLE_SCENE_SOURCES[c.skin]??(c.skin===1?[325,541]:[321,546]);
+}
+function launchContentBubbles(body,puff){
+ const field=body.querySelector('.bubble-field');
+ if(!field||typeof field.animate!=='function'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const lanes=[...field.querySelectorAll('.bubble-lane:not(.popped)')];
+ if(!lanes.length)return;
+ field.classList.add('from-nozzle');
+ const r=puff.getBoundingClientRect(), [nx,ny]=bubbleNozzle(), scale=Math.max(r.width/1439,r.height/810);
+ if(!scale){field.classList.remove('from-nozzle');return;}
+ const origin=[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
+ const positions=lanes.map(l=>{
+  const box=l.querySelector('.float-bubble').getBoundingClientRect();
+  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2};
+ });
+ const A=(x,y,z=1)=>'translate('+x+'px,'+y+'px) scale('+z+')';
+ for(const [i,{l,x,y}] of positions.entries()){
+  const lift=Math.min(31,Math.max(12,Math.abs(x)*.087)), dist=Math.hypot(x,y);
+  const flight=Math.round(Math.max(270,Math.min(365,270+dist*.15))), drift=Number(s.bubbleDrift[i])||2900;
+  const duration=flight+drift,delay=38+i*BUBBLE_FLIGHT_STAGGER,at=(point)=>((flight+drift*point)/duration);
+  l.classList.add('taking-flight');
+  const a=l.animate([
+   {offset:0,transform:A(x,y,.19),opacity:.18,easing:'cubic-bezier(.21,.50,.40,1)'},
+   {offset:(flight*.62)/duration,transform:A(x*.34,y*.34-lift,.77),opacity:.99,easing:'cubic-bezier(.19,.75,.25,1)'},
+   {offset:flight/duration,transform:A(0,0),opacity:1},
+   {offset:at(.28),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)),calc(var(--drift)*-.29))',opacity:1},
+   {offset:at(.56),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*-1),calc(var(--drift)*-.56))',opacity:1},
+   {offset:at(.76),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*.74),calc(var(--drift)*-.76))',opacity:1},
+   {offset:at(.93),opacity:1},
+   {offset:1,transform:'translate(0,calc(var(--drift)*-1))',opacity:0}
+  ],{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
+  after(()=>l.classList.remove('taking-flight'),delay+flight);
+  a.onfinish=()=>{l.classList.add('drifted');const b=l.querySelector('.float-bubble');if(b)b.disabled=true;};
+ }
+}
 function campBreeze(){
  const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
  const make=ns,defs=make('defs',{}),epoch=performance.now();
@@ -531,7 +570,7 @@ function bubbleBlow(){
  }
  fx.append(face);
  }
- const [srcX,srcY]=sceneSource??(cloud?[325,541]:[321,546]);
+ const [srcX,srcY]=bubbleNozzle();
  for(const [i,[radius,dx,dy]] of [[11,83,-38],[8,111,-76],[15,147,-42],[7,124,-11]].entries()){
   const placement=ns('g',{transform:'translate('+srcX+' '+srcY+')'}), droplet=ns('g',{class:'bubble-breath-puff'});
   droplet.style.setProperty('--puff-x',dx+'px');droplet.style.setProperty('--puff-y',dy+'px');droplet.style.setProperty('--puff-delay',(105+i*44)+'ms');
@@ -578,7 +617,7 @@ function nextBubbleWave(){
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
  if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
- render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD+120);
+ render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+(document.querySelector('#stage .bubble-field.from-nozzle')?BUBBLE_FLIGHT_BUFFER+120:BUBBLE_BLOW_LEAD+120));
 }
 function scheduleBubbleWave(delay){
  if(s.bubbleTimer){clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);}
@@ -592,6 +631,7 @@ function burstBubble(i,b){
  const lane=b.parentNode;
  lane.classList.add('popped');
  if(bubbleVoiceTrial)return;
+ lane.getAnimations?.().find(a=>a.id==='bubble-nozzle-flight')?.pause();
  const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!motion)return;
  s.lastBubbleBurst=performance.now()+BUBBLE_BURST_MS;
@@ -623,7 +663,7 @@ function wobbleWrongBubble(b){
  ],{duration:280,easing:'ease-out',id:'bubble-wrong-wobble'}));
 }
 function tapBubble(i,b){
- if(s.ended||b.disabled||s.bubblePopped.has(i)||s.matched.has(i))return;
+ if(s.ended||b.disabled||b.parentElement?.classList.contains('taking-flight')||s.bubblePopped.has(i)||s.matched.has(i))return;
  if(!m.answer.includes(i)){
    mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
    if(bubbleVoiceTrial){
