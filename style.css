@@ -595,3 +595,55 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 }
 .bubble-scene-animal{width:90%;height:90%;display:block;pointer-events:none;filter:drop-shadow(0 1px 1px #664c3030)}
 .float-bubble.scene-animal{padding:0}
+
+/* A shared soap film, not a colored button. Keep the art below the front reflections. */
+.stage[data-game="bubble"] .bubble-lane .tile.float-bubble.glass-bubble{
+ padding:0;overflow:visible;background:none;border:0;box-shadow:none;isolation:isolate;
+ color:var(--scene-ink,#182e4d);text-shadow:0 0 .12em #fff,0 1px 0 #fff;
+}
+.glass-bubble .bubble-glass-orb{
+ position:absolute;inset:0;display:grid;place-items:center;isolation:isolate;border-radius:50%;
+ background:
+  radial-gradient(ellipse at 70% 76%,#ffabe928,transparent 56%),
+  radial-gradient(ellipse at 14% 64%,#afeeff38,transparent 48%),
+  radial-gradient(circle at 46% 48%,#ffffff09 49%,#d7f7ff16 72%,#e9faff80 100%);
+ box-shadow:inset 0 0 0 1px #fffdf3de,inset 0 0 0 2px #5397ba45,
+  inset .04em -.06em .24em #90ddff38,inset -.05em .08em .21em #fff9,0 1px 3px #38648f55;
+}
+.glass-bubble .bubble-glass-orb::before{
+ content:"";position:absolute;inset:4%;border-radius:50%;pointer-events:none;
+ border:1.5px solid transparent;border-left-color:#e6fbffb8;border-bottom-color:#e3bdfa9e;
+ transform:rotate(-27deg);
+}
+.glass-bubble .bubble-glass-orb::after{
+ content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;z-index:1;
+ background:
+  radial-gradient(ellipse 9% 3.7% at 28% 20%,#fff 24%,#ffffffe0 63%,transparent 100%),
+  radial-gradient(ellipse 3.1% 2.6% at 21% 26%,#ffffffe6 30%,transparent 100%),
+  radial-gradient(ellipse 7% 2% at 73% 78%,#fffbe6ac 21%,transparent 100%);
+ transform:rotate(-23deg);
+}
+.stage[data-game="bubble"] .bubble-lane .glass-bubble::before,
+.stage[data-game="bubble"] .bubble-lane .glass-bubble::after{content:none}
+.glass-bubble .bubble-scene-animal{width:71%;height:71%;align-self:center}
+.glass-bubble .bubble-label{max-width:84%;padding-block:.12em;line-height:1.14}
+.bubble-lane.popped:has(.glass-bubble){animation-play-state:paused}
+.stage[data-game="bubble"] .bubble-lane.popped .glass-bubble{
+ opacity:0;transform:none;transition:none;pointer-events:none;
+}
+.stage[data-game="bubble"] .bubble-lane.popped .glass-bubble.bursting{opacity:1}
+.bursting .bubble-glass-orb{animation:bubble-film-rupture 125ms ease-out both}
+.bubble-burst{position:absolute;inset:0;pointer-events:none;z-index:2}
+.bubble-rupture{position:absolute;inset:1%;border-radius:50%;pointer-events:none;
+ border:2px dashed #fffef5;box-shadow:0 0 4px #9ee5fa, inset 0 0 4px #b3e7fb;
+ animation:bubble-ring-rupture 310ms cubic-bezier(.1,.6,.2,1) both}
+.bubble-droplet{position:absolute;inset:0;pointer-events:none;animation:bubble-drop-fly 340ms cubic-bezier(.1,.62,.2,1) both}
+.bubble-droplet::before{content:"";position:absolute;left:50%;top:50%;translate:-50% -50%;
+ width:var(--drop-size);aspect-ratio:1;border-radius:50%;
+ background:radial-gradient(circle at 34% 27%,white,#d8f8ff 42%,#9ed2f29e 74%);
+ box-shadow:0 0 1px 1px #7cafdc69}
+.bubble-burst-wrong .bubble-rupture{border-color:#ffddce;box-shadow:0 0 4px #da6655}
+.bubble-burst-wrong .bubble-droplet::before{background:radial-gradient(circle at 34% 27%,#fff,#ffcab8 52%,#e28a78 82%)}
+@keyframes bubble-film-rupture{0%{opacity:1;transform:scale(1)}27%{opacity:1;transform:scale(1.055,.96)}100%{opacity:0;transform:scale(1.15)}}
+@keyframes bubble-ring-rupture{0%{opacity:0;transform:scale(.9)}22%{opacity:1}100%{opacity:0;transform:scale(1.29) rotate(13deg)}}
+@keyframes bubble-drop-fly{0%{opacity:0;transform:translate(calc(var(--burst-x)*.71),calc(var(--burst-y)*.71)) scale(.65)}22%{opacity:1}100%{opacity:0;transform:translate(var(--burst-x),var(--burst-y)) scale(.64)}}

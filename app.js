@@ -464,7 +464,7 @@ function bubbleSceneAnimal(b,k,skin){
 }
 function bubbleSprite(b,label){
  if(!Object.hasOwn(ANIMAL_TOKEN,label))return false;
- const k=ANIMAL_TOKEN[label],skin=BUBBLE_SCENE_INK[c.skin];
+ const k=ANIMAL_TOKEN[label],skin=bubbleVoiceTrial?null:(BUBBLE_SCENE_INK[c.skin]??BUBBLE_SCENE_INK[c.skin===1?3:2]);
  if(skin)return bubbleSceneAnimal(b,k,skin);
  const {asset,rects}=BUBBLE_SPRITES[c.skin]??BUBBLE_SPRITES[0],[x,y,w,h]=rects[k];
  const art=el('span','bubble-art');art.setAttribute('aria-hidden','true');
@@ -524,6 +524,8 @@ function bubblePositionLayout(items,previous=[],random=Math.random){
 }
 function nextBubbleWave(){
  if(s.ended)return;
+ const settle=(s.lastBubbleBurst??0)-performance.now();
+ if(settle>0){scheduleBubbleWave(Math.ceil(settle));return;}
  const wave=[],pool=indices(m.items.length);
  let cursor=s.bubbleCursor??0;
  for(let tried=0;tried<pool.length&&wave.length<c.bubbleCount;tried++){
@@ -544,17 +546,47 @@ function scheduleBubbleWave(delay){
  s.bubbleTimer=after(nextBubbleWave,delay);
 
 }
+const BUBBLE_BURST_MS=350;
+function burstBubble(i,b,wrong=false){
+ s.bubblePopped.add(i);
+ b.disabled=true;
+ const lane=b.parentNode;
+ lane.classList.add('popped');
+ if(bubbleVoiceTrial)return;
+ const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+ if(!motion)return;
+ s.lastBubbleBurst=performance.now()+BUBBLE_BURST_MS;
+ b.classList.add('bursting');
+ const effect=el('span','bubble-burst'+(wrong?' bubble-burst-wrong':''));
+ effect.setAttribute('aria-hidden','true');
+ effect.append(el('i','bubble-rupture'));
+ for(const [x,y,size] of [[-.57,-.3,.075],[-.28,-.58,.054],[.14,-.62,.083],[.48,-.42,.047],[.62,-.06,.071],[.53,.33,.051],[.2,.57,.076],[-.19,.61,.043],[-.55,.35,.086],[-.63,.03,.053]]){
+   const drop=el('i','bubble-droplet');
+   drop.style.setProperty('--burst-x',x*100+'%');drop.style.setProperty('--burst-y',y*100+'%');
+   drop.style.setProperty('--drop-size',size*100+'%');effect.append(drop);
+ }
+ b.append(effect);
+ after(()=>{effect.remove();b.classList.remove('bursting');},BUBBLE_BURST_MS);
+}
 function tapBubble(i,b){
  if(s.ended||b.disabled||s.bubblePopped.has(i)||s.matched.has(i))return;
  if(!m.answer.includes(i)){
    mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
-   if(s.ended){render();return;}
-   b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
+   if(bubbleVoiceTrial){
+    if(s.ended){render();return;}
+    b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
+   }
+   burstBubble(i,b,true);
+   if(s.ended){
+    clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
+    const stage=$('stage');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
+   }
+   return;
  }
  const required=m.quotas[i],count=(s.bubbleHits[i]??0)+1;
- s.hits++;s.bubbleHits[i]=count;s.bubblePopped.add(i);
+ s.hits++;s.bubbleHits[i]=count;
  if(count>=required)s.matched.add(i);
- b.disabled=true;b.parentNode.classList.add('popped');
+ burstBubble(i,b);
  const stage=$('stage');updateProgress(stage.querySelector('.progress'));
  if(s.hits>=m.needed){
   bubbleVoice()?.stop();
@@ -588,6 +620,12 @@ PLAY.bubble=()=>{
     b.style.setProperty('--label-scale',String(scale));b.classList.add('word-bubble');
     const content=el('span','bubble-label',label);b.replaceChildren(content);
     b.setAttribute('aria-label','泡泡 '+label);b.title=label;
+   }
+   if(!bubbleVoiceTrial){
+    b.classList.add('glass-bubble');
+    const orb=el('span','bubble-glass-orb');
+    orb.append(...b.childNodes);
+    b.append(orb);
    }
    slot.addEventListener('animationend',e=>{if(e.target===slot&&e.animationName==='bubble-float'){slot.classList.add('drifted');b.disabled=true;}});
    b.dataset.focus='choice-'+i;
