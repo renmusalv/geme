@@ -418,9 +418,55 @@ const ANIMAL_LABEL=['小狗','小猫','小兔'];
 const bubbleName=value=>Object.hasOwn(ANIMAL_TOKEN,value)?ANIMAL_LABEL[ANIMAL_TOKEN[value]]:value;
 const BUBBLE_SPRITES=[{asset:'492-1140.webp',rects:[[330,317,268,275],[614,317,268,275],[898,317,268,275]]},
  {asset:'492-1156.webp',rects:[[334,325,266,266],[626,325,266,266],[920,325,266,266]]}];
+// Give the scenic skins their own material and illustrations without changing
+// answer values, labels, motion, or the legacy cropped sprites.
+const BUBBLE_SCENE_INK={
+ 2:{glow:'#ecedff',rim:'#fcfaff',animals:[['#efad80','#b27564','#fff0d8'],['#d0b7eb','#a186ce','#f8e6ff'],['#fff2e3','#d398ac','#fbc5d3']],ink:'#51415c',english:false},
+ 3:{glow:'#e5ffc5',rim:'#f9fff1',animals:[['#f4bc65','#bc7754','#fff1ca'],['#ffaa78','#d37050','#ffedc1'],['#fff3cb','#db9479','#f8b1a3']],ink:'#573d33',english:false},
+ 4:{glow:'#fff1d1',rim:'#fff9e9',animals:[['#d7a46f','#9c684d','#fff0d1'],['#edaa69','#b76f47','#ffe1b7'],['#e8dbc2','#b79384','#f2b3a8']],ink:'#5d433c',english:true},
+ 5:{glow:'#e4f5c6',rim:'#fcffed',animals:[['#cfaa77','#906b53','#f9e9c9'],['#e8b177','#ad7454','#ffebc9'],['#e6dfcf','#a99588','#efb8ad']],ink:'#514c3d',english:true},
+};
+function bubbleSceneAnimal(b,k,skin){
+ const [base,dark,light]=skin.animals[k];
+ const svg=ns('svg',{viewBox:'0 0 96 96',class:'bubble-scene-animal','aria-hidden':'true',focusable:'false'});
+ const part=(d,fill,stroke='none',width=1.4)=>ns('path',{d,fill,stroke,'stroke-width':width,'stroke-linecap':'round','stroke-linejoin':'round'});
+ const circle=(cx,cy,r,fill)=>ns('circle',{cx,cy,r,fill});
+ const soft=skin.english?dark:'none';
+ svg.append(ns('ellipse',{cx:48,cy:83,rx:25,ry:4,fill:dark,opacity:skin.english?.17:.12}));
+ if(k===0){
+   svg.append(part('M30 25C18 19 11 33 10 53C9 64 19 68 25 57L34 35Z',dark,soft),
+     part('M66 25C78 19 85 33 86 53C87 64 77 68 71 57L62 35Z',dark,soft));
+ }else if(k===1){
+   svg.append(part('M22 52L17 22Q17 17 22 20L41 34H55L74 20Q79 17 79 22L74 52Z',base,soft),
+     part('M25 37L22 25L35 34ZM71 37L74 25L61 34Z',light));
+ }else{
+   svg.append(part('M29 48C21 33 19 10 27 8C36 5 42 25 43 47ZM53 47C54 25 60 5 69 8C77 10 75 33 67 48Z',base,soft),
+     part('M32 39C26 29 24 15 28 14C32 13 36 26 37 38ZM59 38C60 26 64 13 68 14C72 15 70 29 64 39Z',light));
+ }
+ const head=ns('ellipse',{cx:48,cy:k===2?58:53,rx:30,ry:k===2?22:27,fill:base,stroke:soft,'stroke-width':1.45});
+ svg.append(head);
+ if(k===0)svg.append(part('M24 55Q29 37 38 42Q44 48 38 56Q33 62 24 55Z',dark),ns('ellipse',{cx:48,cy:64,rx:15,ry:10,fill:light}));
+ if(k===1)svg.append(part('M40 31L43 40M48 30V40M56 31L53 40', 'none',dark,2.4),part('M29 60L21 57M30 65L22 66M67 60L75 57M66 65L74 66','none',dark,1.5));
+ if(k===2)svg.append(part('M48 68Q40 60 35 66Q29 74 39 76Q44 77 48 73Q52 77 57 76Q67 74 61 66Q56 60 48 68Z','#fffbef'));
+ const y=k===2?56:51;
+ svg.append(circle(37,y,3.15,skin.ink),circle(59,y,3.15,skin.ink),circle(36,y-1,1,'#fffdf4'),circle(58,y-1,1,'#fffdf4'),
+   part('M44 '+(y+9)+'Q48 '+(y+6)+' 52 '+(y+9)+'Q50 '+(y+13)+' 48 '+(y+13)+'Q46 '+(y+13)+' 44 '+(y+9)+'Z',k===0?skin.ink:'#aa685e'),
+   part('M48 '+(y+13)+'q-2 5 -6 3m6 -3q2 5 6 3','none',skin.ink,1.6));
+ if(k!==0)svg.append(ns('ellipse',{cx:29,cy:y+9,rx:4,ry:2.4,fill:'#ed9384',opacity:.62}),ns('ellipse',{cx:67,cy:y+9,rx:4,ry:2.4,fill:'#ed9384',opacity:.62}));
+ if(skin.english){
+   // Small pencil dashes give the hand-painted animals a book-illustration edge.
+   for(const [x,y] of [[31,42],[34,40],[62,43],[65,45],[30,69],[33,71],[58,73],[63,70],[52,43]]){
+     if(k===0&&x<39&&y<50)continue;
+     svg.append(ns('path',{d:'M'+x+' '+(y+1)+'l2 -1',stroke:dark,'stroke-width':.8,'stroke-linecap':'round',opacity:.38}));
+   }
+ }
+ b.textContent='';b.classList.add('scene-animal');b.setAttribute('aria-label','泡泡 '+ANIMAL_LABEL[k]);b.append(svg);return true;
+}
 function bubbleSprite(b,label){
  if(!Object.hasOwn(ANIMAL_TOKEN,label))return false;
- const k=ANIMAL_TOKEN[label],{asset,rects}=BUBBLE_SPRITES[c.skin]??BUBBLE_SPRITES[0],[x,y,w,h]=rects[k];
+ const k=ANIMAL_TOKEN[label],skin=BUBBLE_SCENE_INK[c.skin];
+ if(skin)return bubbleSceneAnimal(b,k,skin);
+ const {asset,rects}=BUBBLE_SPRITES[c.skin]??BUBBLE_SPRITES[0],[x,y,w,h]=rects[k];
  const art=el('span','bubble-art');art.setAttribute('aria-hidden','true');
  art.style.backgroundImage='url("'+siteAsset('assets/'+asset)+'")';
  art.style.backgroundSize=(1280/w*100)+'% '+(720/h*100)+'%';
@@ -433,7 +479,7 @@ const BUBBLE_SCENE_SOURCES={2:[280,598],3:[280,598],4:[315,529],5:[315,529]};
 function bubbleBlow(){
  const fx=ns('svg',{viewBox:'0 0 1439 810',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true',focusable:'false',class:'bubble-blow'});
  const cloud=c.skin===1, face=ns('g',{class:'bubble-pig-exhale'});
- const sceneSource=BUBBLE_SCENE_SOURCES[c.skin];
+ const sceneSource=BUBBLE_SCENE_SOURCES[c.skin], sceneInk=BUBBLE_SCENE_INK[c.skin];
  if(!sceneSource){
  for(const [x,y,angle] of cloud?[[189,468,-9],[253,450,-11]]:[[188,476,-9],[250,458,-11]]){
   const eye=ns('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
@@ -450,7 +496,7 @@ function bubbleBlow(){
  for(const [i,[radius,dx,dy]] of [[11,83,-38],[8,111,-76],[15,147,-42],[7,124,-11]].entries()){
   const placement=ns('g',{transform:'translate('+srcX+' '+srcY+')'}), droplet=ns('g',{class:'bubble-breath-puff'});
   droplet.style.setProperty('--puff-x',dx+'px');droplet.style.setProperty('--puff-y',dy+'px');droplet.style.setProperty('--puff-delay',(105+i*44)+'ms');
-  droplet.append(ns('circle',{r:radius,fill:'#c9f3ff','fill-opacity':.52,stroke:'#f6ffff','stroke-width':2.25}),
+  droplet.append(ns('circle',{r:radius,fill:sceneInk?.glow??'#c9f3ff','fill-opacity':.52,stroke:sceneInk?.rim??'#f6ffff','stroke-width':2.25}),
    ns('path',{d:'M'+(-radius*.54)+' '+(-radius*.25)+' Q'+(-radius*.45)+' '+(-radius*.66)+' '+(-radius*.04)+' '+(-radius*.72),fill:'none',stroke:'#fff','stroke-width':2,'stroke-linecap':'round'}));
   placement.append(droplet);fx.append(placement);
  }
