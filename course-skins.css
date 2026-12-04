@@ -80,9 +80,9 @@
  background:radial-gradient(ellipse at 50% 73%,#365555,#28494c 70%,#254344);
  border:.52cqw solid #f8f3cd;box-shadow:0 .65cqw 0 var(--series-edge),inset 0 .7cqw .2cqw #24424366;
 }
-.stage[data-art-series="en"] .series-mole-hole{
- background:radial-gradient(ellipse at 50% 72%,#855f4b,#563f35 72%);
- border-color:#f7d5a6;box-shadow:0 .65cqw 0 #b88563,inset 0 .7cqw .3cqw #5f403666;
+.stage[data-game="mole"][data-art-series="en"] .series-mole-hole{
+ background:radial-gradient(ellipse at 50% 72%,#8c6b51,#4e3b32 76%);
+ border-color:#ffe6b6;box-shadow:0 .64cqw 0 #bb885a,inset 0 .7cqw .3cqw #5f403666,0 .9cqw 1.3cqw #6b4c3836;
 }
 .series-bird{display:block;width:83%;margin:auto;pointer-events:none;filter:drop-shadow(0 1px 0 #fff8)}
 .stage[data-art-series="en"] .series-scene-detail{

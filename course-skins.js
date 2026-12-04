@@ -2,7 +2,7 @@
 // The series variants are appended as separate indices. The old layouts, artwork
 // coordinates, scoring, and saved skin indices never change.
 const COURSE_SKIN_NAMES={
- mole:['贝壳沙坑','游园敲敲乐'],repeat:['彩蛋小剧场','农场孵化屋'],drag:['河边喂河马','河马水池'],
+ mole:['贝壳沙坑','海底寻宝'],repeat:['彩蛋小剧场','农场孵化屋'],drag:['河边喂河马','河马水池'],
  flip:['叶片记忆','动物图卡'],find:['林间寻鸟','绘本花园'],bridge:['溪边踏石','故事里的小桥'],
  spell:['海岸贝壳','拼词手作台'],order:['花圃成长记','种子手账'],group:['小小收纳站','教室分类架'],
  trace:['浅海画板','纸上描画'],puzzle:['航海拼板','桌边拼图'],voice:['草地野餐','早餐故事'],
@@ -24,6 +24,7 @@ function courseFeedScene(config,edition){
 function courseSkinBackdrop(game,skin,config){
  const edition=courseSkin(game,skin);
  if(!edition)return null;
+ if(game.id==='mole'&&edition==='en')return 'skin-mole-en-ocean.webp';
  return (game.id==='drag'&&courseFeedScene(config,edition)?.image)||'skin-'+game.id+'-'+edition+'.webp';
 }
 function decorateCourseSkin(stage,edition,art,game){

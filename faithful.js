@@ -50,7 +50,8 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classL
 PLAY.mole=()=>{
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
-  courseSceneDetail(x,'mole');
+  // The English seabed itself is the playing surface, with live holes overlaid.
+  if(currentCourseSkin()!=='en')courseSceneDetail(x,'mole');
   for(const h of holes)x.append(framed(el('i','series-mole-hole'),...h));
  }else{
  // Reuse the exact illustrated empty holes wherever the supplied fill shows an example pop-up.
