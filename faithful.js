@@ -53,7 +53,7 @@ PLAY.mole=()=>{
   // The English seabed itself is the playing surface, with live holes overlaid.
   if(currentCourseSkin()!=='en')courseSceneDetail(x,'mole');
   for(const h of holes)x.append(framed(el('i','series-mole-hole'),...h));
- }else{
+ }else if(faithfulSkin()!==0){
  // Reuse the exact illustrated empty holes wherever the supplied fill shows an example pop-up.
  patch(x,[151,72,94,83],[44,72,94,83],'polygon(14% 0,85% 0,88% 35%,100% 54%,100% 84%,90% 100%,4% 100%,2% 55%,14% 42%)');
  patch(x,[260,136,92,77],[153,136,92,77],'polygon(13% 0,86% 0,100% 46%,100% 84%,96% 100%,0 100%,0 48%,15% 37%)');
