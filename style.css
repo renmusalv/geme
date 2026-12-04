@@ -630,3 +630,28 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 @keyframes bubble-film-rupture{0%{opacity:1;transform:scale(1)}27%{opacity:1;transform:scale(1.055,.96)}100%{opacity:0;transform:scale(1.15)}}
 @keyframes bubble-ring-rupture{0%{opacity:0;transform:scale(.9)}22%{opacity:1}100%{opacity:0;transform:scale(1.29) rotate(13deg)}}
 @keyframes bubble-drop-fly{0%{opacity:0;transform:translate(calc(var(--burst-x)*.71),calc(var(--burst-y)*.71)) scale(.65)}22%{opacity:1}100%{opacity:0;transform:translate(var(--burst-x),var(--burst-y)) scale(.64)}}
+
+/* The playfield recoils; navigation and question text stay pinned. */
+.stage[data-game="mole"] .mole-stage-stunned{animation:mole-stage-bump .29s ease-out both}
+.mole-blast-layer{position:absolute;inset:0;z-index:10;pointer-events:auto;touch-action:manipulation;overflow:hidden}
+.mole-bomb-spent{visibility:hidden}
+.mole-blast-fx{position:absolute;display:grid;place-items:center;width:clamp(42px,15cqw,132px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
+.mole-blast-fx>i{position:absolute;display:block;pointer-events:none}
+.mole-blast-star{inset:10%;background:radial-gradient(circle,#fff5bc 0 27%,#ffda70 54%,#ff9c55 80%);clip-path:polygon(50% 0,62% 24%,86% 11%,83% 39%,100% 51%,77% 66%,88% 90%,60% 80%,50% 100%,35% 77%,13% 90%,20% 65%,0 52%,23% 40%,12% 15%,38% 26%);animation:mole-comic-flare .33s ease-out both}
+.mole-blast-ring{inset:15%;border:clamp(2px,.55cqw,5px) solid #ffd299;border-radius:50%;animation:mole-comic-wave .42s ease-out both}
+.mole-blast-smoke{inset:24%;border-radius:50%;background:#b78c9d50;box-shadow:1.65cqw 1.2cqw #ae91b050,-1.4cqw .8cqw #c4a4b34d;animation:mole-comic-smoke .50s ease-out both}
+.mole-blast-spark{width:17%;height:17%;border-radius:43% 60% 44% 65%;background:#ffbf61;box-shadow:0 0 .5cqw #fff0b7;animation:mole-comic-spark .43s ease-out both}
+.mole-blast-spark:nth-child(even){background:#ffe9a7}
+@keyframes mole-stage-bump{
+ 0%,100%{translate:0 0} 14%{translate:-.50cqw .16cqw} 30%{translate:.48cqw -.16cqw}
+ 48%{translate:-.30cqw -.10cqw} 66%{translate:.24cqw .11cqw} 83%{translate:-.10cqw 0}
+}
+@keyframes mole-comic-flare{0%{opacity:0;transform:scale(.36) rotate(-12deg)}22%{opacity:1;transform:scale(1.04) rotate(0)}100%{opacity:0;transform:scale(1.22) rotate(8deg)}}
+@keyframes mole-comic-wave{0%{opacity:0;transform:scale(.43)}24%{opacity:.88}100%{opacity:0;transform:scale(1.82)}}
+@keyframes mole-comic-smoke{0%,25%{opacity:0;transform:scale(.75)}54%{opacity:.8}100%{opacity:0;transform:translateY(-15%) scale(1.55)}}
+@keyframes mole-comic-spark{0%{opacity:.8;transform:scale(.6)}34%{opacity:1}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--tilt)) scale(.4)}}
+@media(prefers-reduced-motion:reduce){
+ .stage[data-game="mole"] .mole-stage-stunned,.mole-blast-fx>i{animation:none}
+ .mole-blast-spark,.mole-blast-smoke{display:none}
+ .mole-blast-star,.mole-blast-ring{opacity:.84}
+}

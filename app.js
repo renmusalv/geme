@@ -288,7 +288,7 @@ function say(text,type='',knowledgeError=true){
 }
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
-function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
+function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
 function stopQuestion(){bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 function reset(){globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();$('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;say(hints[d.id]);if(d.id==='bubble')nextBubbleWave();else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();}
 function speak(text,{automatic=false}={}){
@@ -354,6 +354,7 @@ function render(){
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
+ if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  updateProgress(progress);if(s.ended)showStageResult(stage);else globalThis.lessonUI?.addStageSkip();
  if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
@@ -677,7 +678,7 @@ function scheduleMole(delay,fn=popMole){
  cancelMole();moleAction=after(fn,delay);
 }
 function popMole(){
- if(!s.running||s.ended)return;
+ if(!s.running||s.ended||s.moleBlast)return;
  const targets=m.answer.length===1?m.answer:m.answer.filter(i=>!s.matched.has(i));
  if(!targets.length)return;
  const entry=nextMoleEntry(targets,m.distractors,s.lastMole);
@@ -693,10 +694,44 @@ function retreatMole(){
   s.moleSlots=[];render();scheduleMole(95+Math.floor(Math.random()*170));
  });
 }
+const MOLE_BOMB_PAUSE=500;
+function paintMoleBlast(body){
+ if(!s.moleBlast||!body||body.querySelector('.mole-blast-layer'))return;
+ body.classList.add('mole-stage-stunned');
+ body.querySelector('.mole-bomb')?.classList.add('mole-bomb-spent');
+ const layer=el('div','mole-blast-layer');layer.setAttribute('aria-hidden','true');
+ const effect=el('span','mole-blast-fx');
+ effect.style.left=s.moleBlast.x+'%';effect.style.top=s.moleBlast.y+'%';
+ effect.append(el('i','mole-blast-ring'),el('i','mole-blast-star'),el('i','mole-blast-smoke'));
+ for(const [i,[x,y]] of [[-.83,-.32],[-.45,-.77],[.17,-.87],[.75,-.48],[.86,.22],[.45,.77],[-.26,.80],[-.78,.39]].entries()){
+  const spark=el('i','mole-blast-spark');
+  spark.style.setProperty('--dx',(x*280)+'%');spark.style.setProperty('--dy',(y*280)+'%');
+  spark.style.setProperty('--tilt',(i*45)+'deg');effect.append(spark);
+ }
+ layer.append(effect);body.append(layer);
+}
+function triggerMoleBlast(control){
+ const body=$('stage').querySelector('.game-body');
+ if(!body){scheduleMole(430,retreatMole);return;}
+ const bounds=body.getBoundingClientRect(),spot=control.getBoundingClientRect();
+ s.moleBlast={x:(spot.left+spot.width/2-bounds.left)/bounds.width*100,
+  y:(spot.top+spot.height*.41-bounds.top)/bounds.height*100};
+ control.disabled=true;
+ control.setAttribute('aria-label','炸弹已爆开');
+ say('炸弹爆开啦，稍等一下！','bad',false);
+ paintMoleBlast(body);
+ scheduleMole(MOLE_BOMB_PAUSE,()=>{
+  s.moleBlast=null;s.moleSlots=[];
+  if(!s.running||s.ended)return;
+  say('继续找目标。','',false);
+  popMole();
+ });
+}
 function tapMole(entry,control){
- if(s.ended||!s.running||entry.status||!s.moleSlots.includes(entry))return;
+ if(s.ended||!s.running||s.moleBlast||entry.status||!s.moleSlots.includes(entry))return;
  const bomb=entry.item===MOLE_BOMB,right=m.answer.includes(entry.item),multi=m.answer.length>1,label=bomb?'炸弹':m.items[entry.item];
  if(right&&multi&&s.matched.has(entry.item))return;
+ if(bomb){entry.status='miss';triggerMoleBlast(control);return;}
  entry.status=right?'hit':'miss';
  control.disabled=true;
  control.classList.add('mole-'+entry.status);
@@ -713,7 +748,7 @@ function tapMole(entry,control){
    say(multi?'点对了！继续找还没敲到的目标。':'点对了！继续找。','good');scheduleMole(360,retreatMole);
   }
  }else{
-  say(bomb?'点到炸弹了！继续找目标。':'点错了，这不是目标。再找找！','bad',!bomb);
+  say('点错了，这不是目标。再找找！','bad');
   scheduleMole(430,retreatMole);
  }
 }
