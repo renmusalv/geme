@@ -763,10 +763,31 @@ function triggerMoleBlast(control){
   popMole();
  });
 }
-function tapMole(entry,control){
+function showMoleWhack(control,event){
+ const stage=$('stage'),view=stage.getBoundingClientRect(),b=control.getBoundingClientRect();
+ if(!view.width||!view.height)return;
+ const pointer=event?.detail>0&&event.clientX>=b.left&&event.clientX<=b.right&&event.clientY>=b.top&&event.clientY<=b.bottom;
+ const x=((pointer?event.clientX:b.left+b.width*.5)-view.left)/view.width*100;
+ const y=((pointer?event.clientY:b.top+b.height*.42)-view.top)/view.height*100;
+ const fx=el('span','mole-whack');fx.setAttribute('aria-hidden','true');fx.style.left=x+'%';fx.style.top=y+'%';
+ fx.style.setProperty('--whack-side',x>66?'-1':'1');
+ const icon=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-icon',focusable:'false'});
+ const impact=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-impact',focusable:'false'});
+ icon.append(
+  ns('path',{d:'M43 36 84 71q4 4 1 8t-8 0L37 43z',fill:'#ad6237',stroke:'#793f2a','stroke-width':3,'stroke-linejoin':'round'}),
+  ns('path',{d:'m47 42 32 28',fill:'none',stroke:'#eaa365','stroke-width':2.6,'stroke-linecap':'round'}),
+  ns('path',{d:'M17 14q3-6 10-4l34 12q6 2 4 8l-8 21q-2 7-9 4L13 42q-6-2-4-8z',fill:'#f5c581',stroke:'#78432c','stroke-width':3.5,'stroke-linejoin':'round'}),
+  ns('path',{d:'M17 16 14 29m10-13 28 10M16 37l32 11',fill:'none',stroke:'#fff0c7','stroke-width':3,'stroke-linecap':'round'}),
+  ns('path',{d:'m53 22-9 27',fill:'none',stroke:'#c77a4b','stroke-width':3.5,'stroke-linecap':'round'})
+ );
+ impact.append(ns('path',{d:'M45 63 49 72 59 70 53 77 60 83 51 82 47 91 44 82 34 84 40 77 34 71 43 73Z',fill:'#ffda66',stroke:'#fff7cf','stroke-width':2,'stroke-linejoin':'round'}),ns('path',{d:'m30 72-7-4m8 14-7 3m36-10 8-2',fill:'none',stroke:'#fff3b9','stroke-width':2.5,'stroke-linecap':'round'}));
+ fx.append(impact,icon);stage.append(fx);after(()=>fx.remove(),315);
+}
+function tapMole(entry,control,event){
  if(s.ended||!s.running||s.moleBlast||entry.status||!s.moleSlots.includes(entry))return;
  const bomb=entry.item===MOLE_BOMB,right=m.answer.includes(entry.item),multi=m.answer.length>1,label=bomb?'炸弹':m.items[entry.item];
  if(right&&multi&&s.matched.has(entry.item))return;
+ showMoleWhack(control,event);
  if(bomb){entry.status='miss';triggerMoleBlast(control);return;}
  entry.status=right?'hit':'miss';
  control.disabled=true;

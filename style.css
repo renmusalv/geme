@@ -725,3 +725,24 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
  to{opacity:.30;transform:translateX(3px) rotate(var(--ray-angle))}
 }
 @media(prefers-reduced-motion:reduce){.coral-ray-sweep{animation:none;opacity:.13}}
+
+/* A lightweight wooden mallet at the actual hit position, never a hit target. */
+.mole-whack{
+ position:absolute;z-index:7;display:block;width:clamp(38px,10.8cqw,96px);
+ aspect-ratio:100/96;translate:-47% -80%;scale:var(--whack-side,1) 1;
+ pointer-events:none;isolation:isolate;
+}
+.mole-whack svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.mole-whack-icon{filter:drop-shadow(0 .2cqw .3cqw #38211645);transform-origin:80% 74%;animation:mole-mallet-stroke .30s ease-out both}
+.mole-whack-impact{animation:mole-mallet-contact .27s .025s ease-out both;transform-origin:47% 80%}
+@keyframes mole-mallet-stroke{
+ 0%{opacity:.85;transform:translateY(-19%) rotate(52deg)}
+ 35%{opacity:1;transform:translateY(22%) rotate(-18deg)}
+ 58%{opacity:1;transform:translateY(8%) rotate(7deg)}
+ 100%{opacity:0;transform:translateY(-14%) rotate(25deg)}
+}
+@keyframes mole-mallet-contact{0%{opacity:0;transform:scale(.64)}28%{opacity:1;transform:scale(.9)}100%{opacity:0;transform:scale(1.55)}}
+@media(prefers-reduced-motion:reduce){
+ .mole-whack-icon,.mole-whack-impact{animation:none}
+ .mole-whack-icon{transform:translateY(12%) rotate(-10deg)}
+}

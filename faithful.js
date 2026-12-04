@@ -122,8 +122,9 @@ PLAY.mole=()=>{
  for(const entry of s.moleSlots){
   const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
   const art=key==='apple'?[163,77,73,66]:key==='banana'?[270,139,74,67]:null;
-  const activate=()=>tapMole(entry,b);
+  const activate=(event)=>tapMole(entry,b,event);
   const b=classic?coralMoleSlot(x,entry,v,activate,key,coral?CORAL_MOLE_RIMS:COOKIE_MOLE_RIMS):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
+  b.onclick=activate; // Preserve pointer coordinates; keyboard clicks use the target center.
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;
   if(classic&&CORAL_MOLE_ART[key])coralSprite(b,key);
   else if(art)sprite(b,art,'polygon(10% 100%,0 86%,5% 60%,9% 38%,23% 14%,42% 0,61% 0,79% 14%,92% 39%,96% 61%,100% 84%,91% 100%)');
