@@ -17,9 +17,9 @@ function tex(e,[x,y,w,h],asset=original()){
  Object.assign(e.style,{backgroundImage:'url("'+siteAsset('assets/'+asset)+'")',backgroundSize:(400/w*100)+'% '+(225/h*100)+'%',backgroundPosition:(x/(400-w)*100||0)+'% '+(y/(225-h)*100||0)+'%'});
  return e;
 }
-function sprite(b,rect,mask){
+function sprite(b,rect,mask,asset=original()){
  const art=el('span','shot-sprite');if(mask)art.style.clipPath=mask;
- tex(art,rect);b.textContent='';b.append(art);b.classList.add('has-art');return b;
+ tex(art,rect,asset);b.textContent='';b.append(art);b.classList.add('has-art');return b;
 }
 function scene(cls=''){const x=el('div','shot '+cls);return x}
 function markButton(label,fn,cls=''){const b=tile(label,fn,'shot-tile '+cls);b.setAttribute('aria-label',label||'互动区域');return b;}
@@ -50,6 +50,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classL
 // Coral shells are painted into the clean plate. This mask follows each actual
 // inner front rim, so a live sprite goes behind the lip instead of over it.
 const CORAL_MOLE_RIMS=[[228,[330.45,331.45,334.45,336.45,340.45,343.45,342.45,341.45,341.45,341.45,342.45,342.45,344.45,345.45,348.45,350.45,353.45,355.45,354.45,352.45,351.45,349.45,349.45,348.45,348.45,348.45,349.45,349.45,351.45,352.45,354.45,355.45,353.45,350.45,347.45,345.45,344.45,342.45,342.45,341.45,341.45,341.45,342.45,343.45,339.45,336.45,333.45,331.45,329.45]],[497,[330.45,332.45,334.45,337.45,341.45,343.45,342.45,341.45,341.45,341.45,342.45,343.45,344.45,346.45,348.45,351.45,354.45,356.45,354.45,352.45,351.45,349.45,349.45,348.45,348.45,348.45,348.45,349.45,350.45,352.45,353.45,355.45,354.45,351.45,348.45,346.45,344.45,343.45,342.45,341.45,341.45,341.45,342.45,343.45,340.45,336.45,333.45,331.45,329.45]],[770,[329.45,331.45,333.45,336.45,339.45,343.45,342.45,342.45,341.45,341.45,342.45,342.45,344.45,345.45,347.45,350.45,353.45,355.45,354.45,352.45,350.45,349.45,349.45,348.45,348.45,348.45,349.45,349.45,351.45,352.45,354.45,356.45,353.45,350.45,347.45,345.45,344.45,342.45,342.45,341.45,341.45,341.45,342.45,343.45,340.45,336.45,333.45,331.45,329.45]],[228,[469.45,471.45,474.45,477.45,482.45,484.45,483.45,483.45,483.45,483.45,484.45,484.45,486.45,488.45,490.45,493.45,496.45,499.45,497.45,495.45,493.45,492.45,491.45,491.45,491.45,491.45,491.45,492.45,494.45,495.45,497.45,499.45,497.45,493.45,490.45,488.45,486.45,485.45,484.45,483.45,483.45,483.45,484.45,484.45,480.45,476.45,472.45,470.45,468.45]],[497,[469.45,471.45,474.45,478.45,483.45,485.45,484.45,484.45,484.45,484.45,484.45,486.45,487.45,489.45,491.45,494.45,497.45,499.45,497.45,495.45,494.45,493.45,492.45,491.45,491.45,491.45,492.45,493.45,494.45,495.45,497.45,499.45,497.45,494.45,491.45,488.45,487.45,485.45,484.45,484.45,483.45,484.45,484.45,485.45,481.45,476.45,473.45,470.45,468.45]],[770,[470.45,472.45,474.45,478.45,482.45,485.45,484.45,484.45,484.45,484.45,484.45,485.45,487.45,488.45,491.45,493.45,496.45,499.45,497.45,495.45,494.45,492.45,492.45,491.45,491.45,491.45,491.45,492.45,494.45,495.45,497.45,499.45,497.45,493.45,490.45,488.45,486.45,485.45,484.45,483.45,483.45,483.45,484.45,485.45,481.45,477.45,474.45,471.45,469.45]]];
+const COOKIE_MOLE_RIMS=[[230,[329.55,332.55,336.55,338.55,341.55,342.55,344.55,345.55,347.55,348.55,349.55,349.55,350.55,351.55,351.55,352.55,352.55,352.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,353.55,352.55,352.55,352.55,351.55,351.55,350.55,350.55,349.55,348.55,347.55,346.55,344.55,343.55,341.55,339.55,337.55,334.55,330.55,327.55]],[498,[328.55,333.55,336.55,339.55,341.55,342.55,344.55,345.55,347.55,348.55,349.55,350.55,350.55,351.55,351.55,352.55,352.55,353.55,353.55,353.55,353.55,353.55,354.55,354.55,354.55,354.55,353.55,353.55,353.55,353.55,353.55,352.55,352.55,352.55,351.55,350.55,350.55,349.55,348.55,347.55,346.55,345.55,343.55,342.55,340.55,338.55,335.55,332.55,326.55]],[769,[329.55,332.55,335.55,338.55,340.55,342.55,344.55,345.55,346.55,347.55,348.55,349.55,350.55,351.55,351.55,352.55,352.55,353.55,353.55,353.55,353.55,353.55,354.55,354.55,354.55,354.55,354.55,353.55,353.55,353.55,353.55,353.55,352.55,352.55,351.55,351.55,350.55,349.55,348.55,347.55,346.55,345.55,343.55,342.55,340.55,338.55,335.55,331.55,328.55]],[227,[467.55,473.55,476.55,479.55,481.55,483.55,485.55,486.55,487.55,488.55,489.55,490.55,491.55,492.55,492.55,493.55,493.55,494.55,494.55,494.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,494.55,494.55,494.55,493.55,493.55,492.55,492.55,491.55,490.55,490.55,489.55,488.55,487.55,485.55,484.55,482.55,480.55,478.55,476.55,472.55,467.55]],[498,[468.55,473.55,476.55,479.55,481.55,483.55,485.55,486.55,488.55,489.55,490.55,490.55,491.55,492.55,492.55,493.55,493.55,494.55,494.55,494.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,494.55,494.55,494.55,494.55,493.55,493.55,492.55,491.55,491.55,490.55,489.55,488.55,487.55,485.55,484.55,482.55,480.55,478.55,476.55,472.55,466.55]],[772,[470.55,474.55,478.55,480.55,482.55,484.55,485.55,486.55,488.55,489.55,490.55,491.55,491.55,492.55,493.55,493.55,494.55,494.55,494.55,494.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,495.55,494.55,494.55,494.55,494.55,493.55,493.55,492.55,491.55,491.55,490.55,489.55,488.55,487.55,485.55,484.55,482.55,480.55,478.55,476.55,472.55,468.55]]];
 const CORAL_MOLE_ART={
  apple:{crop:[395,185,202,175], trace:[404,350, 36,223, 30,190, 39,160, 62,130, 80,90, 105,58, 135,35, 169,20, 201,14, 226,16, 255,24, 288,44, 319,72, 340,105, 346,126, 366,145, 371,171, 370,196, 365,223, 379,229, 386,244, 387,258, 378,273, 358,283, 355,310, 331,310, 311,315, 285,328, 264,342, 235,332, 206,328, 180,330, 161,334, 145,342, 120,327, 88,315, 62,309, 54,285, 33,276, 25,265, 25,239]},
  banana:{crop:[665,342,209,171], trace:[418,342, 45,211, 39,191, 39,165, 44,145, 65,120, 76,94, 92,65, 112,43, 143,25, 177,16, 209,14, 244,19, 274,32, 299,52, 322,80, 334,107, 348,125, 366,142, 379,161, 382,180, 377,207, 394,218, 399,235, 398,251, 387,265, 374,271, 365,291, 343,291, 321,296, 302,307, 286,315, 257,307, 225,305, 197,306, 165,313, 151,316, 126,304, 104,297, 80,291, 59,292, 54,269, 36,259, 29,243, 31,228]}
@@ -57,10 +58,10 @@ const CORAL_MOLE_ART={
 function coralSprite(b,key){
  const {crop,trace}=CORAL_MOLE_ART[key], [w,h,...pts]=trace, out=[];
  for(let i=0;i<pts.length;i+=2)out.push((100*pts[i]/w)+'% '+(100*pts[i+1]/h)+'%');
- sprite(b,[crop[0]*.4,crop[1]*225/563,crop[2]*.4,crop[3]*225/563],'polygon('+out.join(',')+')');
+ sprite(b,[crop[0]*.4,crop[1]*225/563,crop[2]*.4,crop[3]*225/563],'polygon('+out.join(',')+')','492-1173.webp');
 }
-function coralMoleSlot(scene,entry,v,fn,key){
- const [cx,edge]=CORAL_MOLE_RIMS[entry.hole], top=entry.hole<3?185:328;
+function coralMoleSlot(scene,entry,v,fn,key,rims){
+ const [cx,edge]=rims[entry.hole], top=entry.hole<3?185:328;
  const bounds=563, height=186, width=208, left=cx-width/2;
  const frame=framed(el('span','coral-aperture'),left*.4,top*225/bounds,width*.4,height*225/bounds);
  const clip=(px,py)=>((px-left)*100/width)+'% '+((py-top)*100/height)+'%';
@@ -69,7 +70,7 @@ function coralMoleSlot(scene,entry,v,fn,key){
  frame.style.pointerEvents='none';scene.append(frame);
  const b=markButton(v,fn,'mole-person coral-mole');
  const art=CORAL_MOLE_ART[key], ratio=art?art.crop[2]/art.crop[3]:1.26;
- const h=art?175:122, w=ratio*h;
+ const h=art?(rims===COOKIE_MOLE_RIMS?Math.min(175,(width-4)/ratio):175):122, w=ratio*h;
  Object.assign(b.style,{position:'absolute',left:(width-w)/2*100/width+'%',top:(height-h-1-(art?14:0))*100/height+'%',width:w*100/width+'%',height:h*100/height+'%',pointerEvents:'auto'});
  frame.append(b); return b;
 }
@@ -88,17 +89,33 @@ function sandMoleHole(index){
  const bits=index===0||index===4?'M12 38c3 0 5 1 5 2s-2 2-4 2c-3 0-5-1-5-2s1-2 4-2Zm9 4c2-.5 4 0 4 1s-2 1-4 1-3-1 0-2Z':index===2||index===3?'M86 38c4-1 6 0 6 1s-2 2-5 2-5-2-1-3Z':'M21 39c1 1 1 2-1 2-3 0-4-1-3-2s3-1 4 0Z';
  shape.append(draw(bits,'#e7ac76'));svg.append(shape);return svg;
 }
+function coralDepthBubbles(){
+ const fx=ns('svg',{viewBox:'0 0 400 225',preserveAspectRatio:'none',class:'coral-depth-bubbles','aria-hidden':'true',focusable:'false'});
+ const now=performance.now()/1000;
+ const defs=ns('defs',{}),rayPaint=ns('linearGradient',{id:'coral-light-falloff',x1:'0',x2:'0',y1:'0',y2:'1'});
+ rayPaint.append(ns('stop',{offset:'0', 'stop-color':'#ecffff','stop-opacity':'.80'}),ns('stop',{offset:'.33','stop-color':'#deffff','stop-opacity':'.64'}),ns('stop',{offset:'1','stop-color':'#deffff','stop-opacity':'0'}));defs.append(rayPaint);fx.append(defs);
+ for(const [i,[x,y,width,length,lean,seconds]] of [[100,49,7,47,-27,12.3],[141,50,9,55,-31,16.2],[263,50,8,54,27,14.8],[300,55,8,52,29,18.6]].entries()){
+  const anchor=ns('g',{transform:'translate('+x+' '+y+')'}),sweep=ns('g',{class:'coral-ray-sweep'});
+  sweep.style.setProperty('--ray-time',seconds+'s');sweep.style.setProperty('--ray-phase',(-(now+i*4)%(2*seconds))+'s');sweep.style.setProperty('--ray-angle',(i%2?2.7:-2.7)+'deg');
+  sweep.append(ns('path',{d:'M0 0 Q'+(width/2)+' -1 '+width+' 0 L'+(lean+width*2.1)+' '+length+' Q'+(lean+width)+' '+(length+4)+' '+lean+' '+length+' Z',fill:'url(#coral-light-falloff)'}));anchor.append(sweep);fx.append(anchor);
+ }
+ for(const [i,[x,y,r,travel,dx,time]] of [[19,99,2.2,57,6,13.6],[29,86,1.5,44,-4,17.9],[51,81,2.7,59,8,14.9],[336,91,2.4,51,-8,15.7],[355,100,1.55,54,7,12.9],[377,86,2.8,58,-5,18.1]].entries()){
+  const pos=ns('g',{transform:'translate('+x+' '+y+')'}),rise=ns('g',{class:'coral-depth-rise'});
+  rise.style.setProperty('--depth-time',time+'s');rise.style.setProperty('--depth-phase',(-(now+i*3.45)%time)+'s');
+  rise.style.setProperty('--depth-y',-travel+'px');rise.style.setProperty('--depth-x',dx+'px');
+  rise.append(ns('circle',{r,fill:'#c5f5ff','fill-opacity':'.16',stroke:'#ddfbff','stroke-opacity':'.72','stroke-width':'.53'}),ns('circle',{r:r*.22,cx:-r*.25,cy:-r*.39,fill:'#f5feff','fill-opacity':'.64'}));
+  pos.append(rise);fx.append(pos);
+ }
+ return fx;
+}
 PLAY.mole=()=>{
- const coral=!courseThemed()&&faithfulSkin()===0;
+ const classic=!courseThemed(), coral=classic&&faithfulSkin()===0;
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
+ if(coral)x.append(coralDepthBubbles());
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
   // Both painted course surfaces hold the live holes directly; no separate board.
   const sand=currentCourseSkin()==='l1';
   for(const [i,h] of holes.entries())x.append(framed(sand?sandMoleHole(i):el('i','series-mole-hole'),...h));
- }else if(faithfulSkin()!==0){
- // Reuse the exact illustrated empty holes wherever the supplied fill shows an example pop-up.
- patch(x,[151,72,94,83],[44,72,94,83],'polygon(14% 0,85% 0,88% 35%,100% 54%,100% 84%,90% 100%,4% 100%,2% 55%,14% 42%)');
- patch(x,[260,136,92,77],[153,136,92,77],'polygon(13% 0,86% 0,100% 46%,100% 84%,96% 100%,0 100%,0 48%,15% 37%)');
  }
  const readyToStart=!s.running&&!s.ended&&!isLearning();
  if(readyToStart){const b=rectButton(x,'开始',()=>{s.running=true;say('游戏开始，看到目标就点。');popMole();},[161,59,78,31],'scene-cta');b.setAttribute('aria-label','开始');}
@@ -106,14 +123,14 @@ PLAY.mole=()=>{
   const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
   const art=key==='apple'?[163,77,73,66]:key==='banana'?[270,139,74,67]:null;
   const activate=()=>tapMole(entry,b);
-  const b=coral?coralMoleSlot(x,entry,v,activate,key):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
+  const b=classic?coralMoleSlot(x,entry,v,activate,key,coral?CORAL_MOLE_RIMS:COOKIE_MOLE_RIMS):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;
-  if(coral&&CORAL_MOLE_ART[key])coralSprite(b,key);
+  if(classic&&CORAL_MOLE_ART[key])coralSprite(b,key);
   else if(art)sprite(b,art,'polygon(10% 100%,0 86%,5% 60%,9% 38%,23% 14%,42% 0,61% 0,79% 14%,92% 39%,96% 61%,100% 84%,91% 100%)');
   else {
    b.classList.add(bomb?'mole-bomb':'custom-pop');const content=el('span','mole-custom-label',bomb?'💣':v);
    b.replaceChildren(content);b.title=bomb?'炸弹':v;
-   if(coral){
+   if(classic){
     const len=[...v].length;
     Object.assign(b.style,{display:'grid',placeItems:'center'});
     Object.assign(content.style,{transform:'translateY(-9%)',maxWidth:'96%',paddingInline:'.12cqw'});
