@@ -338,17 +338,19 @@ function render(){
  const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
  stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
  const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
- const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
+ const head=el('div','game-top'+(bubbleVoiceTrial?'':' prompt-audio-rail')),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
  if([...text].length>24)copy.tabIndex=0;
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');
  prompt.append(copy);
  const back=button('figma-nav','',()=>{if(globalThis.lessonUI?.active()){globalThis.lessonUI.exit();return;}if(document.fullscreenElement){document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}if(bubbleVoiceTrial){bubbleVoice()?.stop();location.assign('./#bubble');return;}const picker=$('mobile-games');if(picker.offsetParent)picker.focus();else $('games').querySelector('.active')?.focus();});
- const listen=button('figma-nav','',()=>readQuestionPrompt());
- for(const [control,asset,label] of [[back,'figma-back.svg','回到玩法列表'],[listen,'figma-audio.svg','播放题干']]){
-   const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=48;icon.height=48;
+ const listen=button(bubbleVoiceTrial?'figma-nav':'prompt-audio','',()=>readQuestionPrompt());
+ for(const [control,asset,label] of [[back,'figma-back.svg','回到玩法列表'],[listen,bubbleVoiceTrial?'figma-audio.svg':'../figma-prompt-speaker.svg','播放题干']]){
+   const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=!bubbleVoiceTrial&&control===listen?73:48;icon.height=icon.width;
    control.append(icon);control.title=label;control.setAttribute('aria-label',label);
  }
- head.append(back,prompt,progress,listen);
+ if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
+ else{prompt.prepend(listen);head.append(back,prompt,progress);}
+
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
