@@ -421,7 +421,7 @@ function tapBridge(i,at=s.bridgeAt??0){
 }
 // Use separate timings for each slot. Rotate the ordering on the next
 // spawn so an answer is not consistently faster or slower than distractors.
-const BUBBLE_BLOW_LEAD=220,BUBBLE_FLIGHT_STAGGER=30,BUBBLE_FLIGHT_BUFFER=620;
+const BUBBLE_BLOW_LEAD=220,BUBBLE_FLIGHT_STAGGER=30;
 const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
 function bubbleDriftTimes(count,phase){
  return Array.from({length:count},(_,i)=>BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]);
@@ -509,15 +509,23 @@ function launchContentBubbles(body,puff){
   return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2};
  });
  const A=(x,y,z=1)=>'translate('+x+'px,'+y+'px) scale('+z+')';
+ let lastLaneEnd=0;
  for(const [i,{l,x,y}] of positions.entries()){
-  const lift=Math.min(31,Math.max(12,Math.abs(x)*.087)), dist=Math.hypot(x,y);
-  const flight=Math.round(Math.max(270,Math.min(365,270+dist*.15))), drift=Number(s.bubbleDrift[i])||2900;
-  const duration=flight+drift,delay=38+i*BUBBLE_FLIGHT_STAGGER,at=(point)=>((flight+drift*point)/duration);
+  // Equal perceived speed across sizes: distance is relative to the game width.
+  const dist=Math.hypot(x,y)/r.width, flight=Math.round(360+Math.min(220,dist*345));
+  const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
+  const at=(point)=>(flight+drift*point)/duration;
+  const clampY=(v)=>Math.max(Math.min(y,0),Math.min(Math.max(y,0),v));
+  const y1=clampY(y*.72-Math.min(16,Math.abs(y)*.18+3)),y2=clampY(y*.12-Math.min(8,Math.abs(y)*.09));
+  const frames=Array.from({length:15},(_,j)=>{
+   const t=j/14, u=t+t*(1-t)*(.62+.38*t), v=1-u;
+   const xx=v*v*v*x+3*v*v*u*.69*x+3*v*u*u*.16*x;
+   const yy=v*v*v*y+3*v*v*u*y1+3*v*u*u*y2;
+   return {offset:flight*t/duration,transform:A(xx,yy,.22+.78*Math.sin(t*Math.PI/2)),opacity:Math.min(1,t*3.3),
+    ...(!v?{easing:'cubic-bezier(.39,0,.63,1)'}:{})};
+  });
   l.classList.add('taking-flight');
-  const a=l.animate([
-   {offset:0,transform:A(x,y,.19),opacity:.18,easing:'cubic-bezier(.21,.50,.40,1)'},
-   {offset:(flight*.62)/duration,transform:A(x*.34,y*.34-lift,.77),opacity:.99,easing:'cubic-bezier(.19,.75,.25,1)'},
-   {offset:flight/duration,transform:A(0,0),opacity:1},
+  const a=l.animate([...frames,
    {offset:at(.28),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)),calc(var(--drift)*-.29))',opacity:1},
    {offset:at(.56),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*-1),calc(var(--drift)*-.56))',opacity:1},
    {offset:at(.76),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*.74),calc(var(--drift)*-.76))',opacity:1},
@@ -526,7 +534,9 @@ function launchContentBubbles(body,puff){
   ],{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
   after(()=>l.classList.remove('taking-flight'),delay+flight);
   a.onfinish=()=>{l.classList.add('drifted');const b=l.querySelector('.float-bubble');if(b)b.disabled=true;};
+  lastLaneEnd=Math.max(lastLaneEnd,duration+delay);
  }
+ s.bubbleVisualMs=lastLaneEnd;
 }
 function campBreeze(){
  const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
@@ -617,7 +627,7 @@ function nextBubbleWave(){
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
  if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
- render();scheduleBubbleWave(Math.max(...s.bubbleDrift)+(document.querySelector('#stage .bubble-field.from-nozzle')?BUBBLE_FLIGHT_BUFFER+120:BUBBLE_BLOW_LEAD+120));
+ s.bubbleVisualMs=0;render();scheduleBubbleWave((s.bubbleVisualMs||Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD)+120);
 }
 function scheduleBubbleWave(delay){
  if(s.bubbleTimer){clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);}
