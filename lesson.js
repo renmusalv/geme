@@ -2,18 +2,6 @@
 (() => {
  const stage=$('stage'),skipButton=$('skip-lesson'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const folder='assets/lesson/';
- const sprites=[
-  ['img5',195.15,45.26,64.942,75.37,'rotate(34.54deg) scaleY(-1) skewX(1.92deg)',36.246,65.086],
-  ['img6',146.6,-62.77,26.214,50.173],['img7',109.04,-62.77,20.822,50.173],
-  ['img8',43.25,-25.44,180.764,132.157],['img9',63.29,-13.52,35.121,59.45],
-  ['img10',75.29,175.06,46.566,33.23],['img11',45.69,76,178.016,117.485],
-  ['img12',40.01,57.09,187.544,35.763],['img13',131,60,47.604,25.694],
-  ['img14',111.12,170.21,14.459,3.433],['img15',169.32,170.56,11.616,3.235],
-  ['imgGroup1',95.22,106.85,40.409,40.54],['imgGroup2',170.64,107.31,36.734,40.365],
-  ['imgVector',148.18,88.85,11.164,35.132],['imgGroup4',135.65,85.53,28.134,21.245],
-  ['imgVector1',148.18,88.85,11.164,35.132],['imgVector2',147.64,118.84,15.915,18.08],
-  ['imgGroup5',93.55,97.09,116.154,6.863]
- ];
  let run=null,lastGame='bubble',overlay=null,review=null;
  const preloaded=new Map(),prep=name=>{
   if(!preloaded.has(name)){
@@ -25,32 +13,26 @@
  function art(file,cls=''){
   const img=el('img',cls);img.src=siteAsset(folder+file);img.alt='';img.draggable=false;return img;
  }
- function placement(e,l,b,w,h,maxW,maxH){Object.assign(e.style,{left:l/maxW*100+'%',bottom:b/maxH*100+'%',width:w/maxW*100+'%',height:h/maxH*100+'%'});return e;}
+ function sourceArt(name,cls=''){
+  const img=el('img',cls);img.src=FIGMA_FEEDBACK_ASSETS[name];img.alt='';img.draggable=false;return img;
+ }
  function character(streak,warm){
-  const ip=el('div','verdict-ip');ip.setAttribute('aria-hidden','true');
-  if(!streak){
-   if(warm)ip.classList.add('warm');
-   ip.append(placement(art('regular-img20.png','ip-regular'),9,-34,295,267,320,280));return ip;
-  }
-  for(const [file,left,bottom,width,height,transform,iw,ih] of sprites){
-   const tile=placement(el('span','ip-part'),left,bottom,width,height,320,280);
-   const img=art('streak-'+file+'.svg');
-   if(file==='imgGroup4'){img.style.maskImage='url("'+siteAsset(folder+'streak-imgGroup3.svg')+'")';img.style.maskRepeat='no-repeat';img.style.maskSize='39.68% 165.37%';img.style.maskPosition='70% 123%';}
-   img.style.transform=transform||'rotate(180deg) scaleY(-1)';
-   if(iw){img.style.width=iw/width*100+'%';img.style.height=ih/height*100+'%';}
-   tile.append(img);ip.append(tile);
-  }
-  return ip;
+  const ip=el('div','verdict-ip'+(warm?' warm':''));ip.setAttribute('aria-hidden','true');
+  ip.append(sourceArt(streak?'streak-ip':'regular-ip','figma-feedback-ip'));return ip;
  }
  function badge(outcome){
   const streak=outcome.showStreak,row=el('div','verdict-flair '+(streak?'combo':'speech'));
   if(streak){
-   row.setAttribute('aria-label','连续答对 '+outcome.streak+' 题');
-   row.append(el('b','','连对'),art('streak-imgUnion.svg','combo-cross'),el('strong','',String(outcome.streak)));
+   row.setAttribute('role','img');row.setAttribute('aria-label','连续答对 '+outcome.streak+' 题');
+   if(outcome.streak===2)row.append(sourceArt('streak-2','figma-streak-full'));
+   else{
+    row.classList.add('figma-streak-dynamic');
+    row.append(sourceArt('combo-label','figma-combo-label'),sourceArt('combo-cross','figma-combo-cross'));
+    const n=outcome.streak;
+    row.append(n>=3&&n<=6?sourceArt('digit-'+n,'figma-combo-digit'):el('strong','figma-combo-count',String(n)));
+   }
   }else if(outcome.tone==='correct'){
-   row.setAttribute('aria-hidden','true');
-   row.append(art('regular-imgVector3045.svg','balloon'),art('regular-imgVector3046.svg','balloon'),
-    art('regular-img7.svg','flair-spark first'),art('regular-img8.svg','flair-spark second'),el('b','','潜力\n十足'));
+   row.setAttribute('aria-hidden','true');row.append(sourceArt('speech','figma-flair-speech'));
   }else return null;
   return row;
  }
@@ -68,14 +50,19 @@
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';
   const title={correct:'回答正确！',wrong:'再想一想！',corrected:'订正答对！',done:'任务完成！'}[outcome.tone];
   overlay=el('section','whole-verdict');overlay.dataset.tone=outcome.tone;overlay.setAttribute('aria-label','整题反馈');stage.classList.add('has-verdict');
-  const bar=el('div','verdict-inner'),panel=el('div','verdict-panel');
-  const message=el('strong','verdict-title',title);message.setAttribute('role','status');panel.append(message);
-  const explain=button('verdict-explain','',()=>showReview(outcome,explain));explain.setAttribute('aria-expanded','false');
-  explain.append(art('regular-imgLightBulb.svg'),el('span','','查看解析'));
+  const bar=el('div','verdict-inner figma-feedback-rail'),panel=el('div','verdict-panel');
+  const message=el('strong','verdict-title',graded?'':title);message.setAttribute('role','status');
+  if(graded)message.append(el('span','figma-feedback-sr',title),sourceArt('title','figma-correct-title'));
+  panel.append(message);
+  const explain=button('verdict-explain'+(graded?' figma-source-control':''),'',()=>showReview(outcome,explain));explain.setAttribute('aria-expanded','false');explain.setAttribute('aria-label','查看解析');
+  if(graded)explain.append(sourceArt('explain'));
+  else explain.append(art('regular-imgLightBulb.svg'),el('span','','查看解析'));
   if(c.explanation.trim())panel.append(explain);
   const action=button('verdict-next','',()=>run?continueLesson():reset());
   const actionText=run?(run.index+1===run.deck.length?'完成':'继续'):'再玩一次';
-  action.append(el('span','',actionText),art('regular-imgFeatherChevronRight.svg'));
+  action.setAttribute('aria-label',actionText);
+  if(actionText==='继续'){action.classList.add('figma-source-control');action.append(sourceArt('continue'));}
+  else action.append(el('span','',actionText),art('regular-imgFeatherChevronRight.svg'));
   bar.append(panel,action,character(outcome.showStreak,warm));
   if(graded){const extra=badge(outcome);if(extra)bar.append(extra);}
   overlay.append(bar);stage.append(overlay);action.focus({preventScroll:true});
@@ -107,7 +94,8 @@
   if(run)return;
   if(!restart)lastGame=d?.id||'bubble';run={deck:makeLessonDeck(CATALOG,saved),index:0,streak:0,resultIndex:-1,results:[],switching:false};
   document.body.classList.add('learning');$('lesson-navigation').hidden=false;$('restart').hidden=true;
-  for(const file of ['regular-img20.png','regular-imgLightBulb.svg','regular-imgFeatherChevronRight.svg','regular-imgVector3045.svg','regular-imgVector3046.svg','regular-img7.svg','regular-img8.svg',...sprites.map(([n])=>'streak-'+n+'.svg'),'streak-imgUnion.svg','streak-imgGroup3.svg'])prep(folder+file);
+  for(const file of ['regular-imgLightBulb.svg','regular-imgFeatherChevronRight.svg'])prep(folder+file);
+  for(const url of Object.values(FIGMA_FEEDBACK_ASSETS))prep(url);
   loadQuestion();$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});
  }
  function loadQuestion(){

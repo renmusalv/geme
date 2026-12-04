@@ -2,14 +2,12 @@
 // The series variants are appended as separate indices. The old layouts, artwork
 // coordinates, scoring, and saved skin indices never change.
 const COURSE_SKIN_NAMES={
- mole:['珊瑚寻果','窗边果篮'],repeat:['彩蛋花园','晨光彩蛋屋'],drag:['河马浅水湾','河马绘本角'],
+ mole:['贝壳沙坑','游园敲敲乐'],repeat:['彩蛋小剧场','农场孵化屋'],drag:['河马戏水池','河马浴室'],
  flip:['叶片记忆','动物图卡'],find:['林间寻鸟','绘本花园'],bridge:['溪边踏石','故事里的小桥'],
- spell:['海岸贝壳','窗边拼词'],order:['花圃成长记','种子手账'],group:['小小收纳站','教室分类架'],
+ spell:['海岸贝壳','拼词手作台'],order:['花圃成长记','种子手账'],group:['小小收纳站','教室分类架'],
  trace:['浅海画板','纸上描画'],puzzle:['航海拼板','桌边拼图'],voice:['草地野餐','早餐故事'],
- link:['林间配对','阅读角配对'],reading:['草地故事','窗边共读'],selection:['营地问答','课堂问答']
+ link:['海边寻物','玩具修理台'],reading:['流动绘本车','帐篷故事角'],selection:['粉笔游戏场','教室地垫']
 };
-const COURSE_SKIN_FULL=new Set(['link','reading','selection','mole','drag','bridge','trace','find']);
-const COURSE_SKIN_SCENES={l1:'course-l1.webp',en:'course-en.webp'};
 function courseSkin(game,skin){
  const labels=COURSE_SKIN_NAMES[game?.id], start=game?.skins.length-2;
  if(!labels||skin<start||skin>start+1)return null;
@@ -18,24 +16,17 @@ function courseSkin(game,skin){
 function nativeSkin(game,skin){return courseSkin(game,skin)?0:skin;}
 function courseSkinBackdrop(game,skin){
  const edition=courseSkin(game,skin);
- return edition&&COURSE_SKIN_FULL.has(game.id)?COURSE_SKIN_SCENES[edition]:null;
+ return edition?'skin-'+game.id+'-'+edition+'.webp':null;
 }
 function decorateCourseSkin(stage,edition,art,game){
- if(!edition||game.id==='reading'||game.id==='selection')return;
+ if(!edition||!stage.classList.contains('faithful')||game.id==='spell')return;
  const body=stage.querySelector('.game-body');
  if(!body)return;
- if(game.id==='spell'){
-  const picture=body.querySelector('.spell-picture'),border=el('div','series-fringe');
-  border.setAttribute('aria-hidden','true');picture?.append(border);
-  return;
- }
- // Artwork-only layers are independent of all hit regions and pointer geometry.
+ // Each game uses its own plate. The actual interactive targets sit above it.
  stage.style.backgroundImage='none';
- const base=el('div','series-original'),fringe=el('div','series-fringe');
+ const base=el('div','series-original');
  base.style.backgroundImage=art;
- base.setAttribute('aria-hidden','true');fringe.setAttribute('aria-hidden','true');
- body.prepend(base);
- if(!COURSE_SKIN_FULL.has(game.id))base.after(fringe);
+ base.setAttribute('aria-hidden','true');body.prepend(base);
 }
 for(const game of CATALOG){
  const labels=COURSE_SKIN_NAMES[game.id];
@@ -55,4 +46,20 @@ function courseSceneDetail(x,key){
  const drawing=ns('svg',{viewBox:'0 0 400 225',preserveAspectRatio:'none',class:'series-scene-detail','aria-hidden':'true',focusable:'false'});
  // The source strings above are static, not content entered into the editor.
  drawing.innerHTML=COURSE_SCENE_DETAILS[key];x.append(drawing);
+}
+
+function courseEggBaskets(x){
+ const b=ns('svg',{viewBox:'0 0 400 225',class:'series-scene-detail','aria-label':'左边有两个鸡蛋，右边有四个鸡蛋',role:'img',focusable:'false'});
+ for(const [cx,eggs] of [[143,[[127,127],[157,127]]],[255,[[240,115],[267,115],[239,134],[269,134]]]]){
+  const bowl=ns('g',{transform:'translate('+cx+' 0)'});
+  bowl.append(ns('ellipse',{cx:0,cy:167,rx:50,ry:8,fill:'#774f3250'}),
+   ns('path',{d:'M-44 124C-48 78 47 78 44 124',stroke:'var(--series-basket-edge)','stroke-width':10,fill:'none','stroke-linecap':'round'}),
+   ns('path',{d:'M-43 122C-44 81 43 81 43 122',stroke:'var(--series-basket)','stroke-width':5,fill:'none','stroke-linecap':'round'}),
+   ns('ellipse',{cx:0,cy:131,rx:52,ry:21,fill:'var(--series-basket-edge)'}));
+  for(const [xx,yy] of eggs)bowl.append(ns('ellipse',{cx:xx-cx,cy:yy,rx:13,ry:15,fill:'#fff4da',stroke:'#c58b58','stroke-width':1.6}),ns('ellipse',{cx:xx-cx-4,cy:yy-5,rx:2.1,ry:3,fill:'#fff'}));
+  bowl.append(ns('path',{d:'M-51 132q51 30 102 0l-10 26q-5 14-41 14t-41-14z',fill:'var(--series-basket)',stroke:'var(--series-basket-edge)','stroke-width':2}),
+   ns('path',{d:'M-41 150q43 15 82 0m-72 12q31 9 62 0m-61-19 4 15m14-10 2 16m22-16-2 16m19-21-4 15',fill:'none',stroke:'var(--series-basket-edge)','stroke-opacity':.62,'stroke-width':1.6}));
+  b.append(bowl);
+ }
+ x.append(b);
 }

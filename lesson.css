@@ -109,3 +109,58 @@
  .learning .work{max-width:calc((100dvh - 82px)*1.7778 + 18px)}
  .learning .shell>.foot{max-width:calc((100dvh - 82px)*1.7778 + 18px)}
 }
+
+/* Figma source: feedback screen is 1756 × 810. Position from its 1440 × 174
+   footer frame, allowing the authored artwork to scale uniformly. */
+.whole-verdict .figma-feedback-rail{
+ display:block;inset:auto auto 0 8.99772%;width:82.00456%;height:9.90888cqw;--fit:.17084cqw;
+}
+.figma-feedback-rail :is(.verdict-panel,.verdict-next){
+ position:absolute;top:1.59453cqw;min-height:0;height:5.69476cqw;border-radius:1.36674cqw;
+}
+.figma-feedback-rail .verdict-panel{
+ left:1.875%;width:76.38889%;padding:0 .56948cqw 0 15.94533cqw;gap:1.13895cqw;
+}
+.figma-feedback-rail .verdict-title{font-size:2.05011cqw;line-height:1.5;font-weight:600}
+.figma-feedback-rail .figma-correct-title{display:block;width:8.71298cqw;height:auto;max-width:none}
+.figma-feedback-rail .verdict-next{left:81.04167%;width:16.18056%;font-size:2.27790cqw;line-height:1.5}
+.figma-feedback-rail .verdict-explain{height:4.55581cqw;min-height:0;font-size:2.05011cqw}
+.figma-feedback-rail .figma-source-control{
+ background:none;border:0;padding:0;box-shadow:none;flex:none;display:grid;place-items:center
+}
+.figma-feedback-rail .verdict-explain.figma-source-control{width:14.12301cqw}
+.figma-feedback-rail .figma-source-control img{width:100%;height:auto;display:block}
+.figma-feedback-rail .verdict-ip{
+ left:1.875%;bottom:2.61959cqw;width:18.22323cqw;height:15.94533cqw;border-radius:1.36674cqw;
+}
+.figma-feedback-rail .figma-feedback-ip{position:static;width:100%;height:auto;display:block}
+.figma-feedback-rail .verdict-ip.warm .figma-feedback-ip{transform:scaleX(-1)}
+.figma-feedback-rail .verdict-flair{
+ display:block;pointer-events:none;left:17.42%;width:18.90661cqw;height:auto;aspect-ratio:auto;
+}
+.figma-feedback-rail .verdict-flair.speech{bottom:6.33257cqw}
+.figma-feedback-rail .verdict-flair.combo{bottom:7.40319cqw}
+.figma-feedback-rail .verdict-flair>img.figma-streak-full,
+.figma-feedback-rail .verdict-flair>img.figma-flair-speech{display:block;width:100%;height:auto}
+.figma-feedback-rail .verdict-flair.figma-streak-dynamic{height:9.68109cqw}
+.figma-streak-dynamic img,.figma-streak-dynamic .figma-combo-count{position:absolute;height:auto;display:block}
+.figma-streak-dynamic .figma-combo-label{left:.585cqw;top:2.78cqw;width:8.3713cqw}
+.figma-streak-dynamic .figma-combo-cross{left:8.23cqw;top:4.05cqw;width:2.61959cqw}
+.figma-streak-dynamic .figma-combo-digit,.figma-streak-dynamic .figma-combo-count{left:10.25cqw;top:2.10706cqw;width:3.98633cqw}
+.figma-feedback-rail .figma-combo-count{font-size:5.06834cqw;white-space:nowrap;width:auto}
+.figma-feedback-sr{
+ position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.whole-verdict:has(.verdict-review) .figma-feedback-rail .verdict-ip{left:-5.7%}
+@media(max-width:760px){
+ .whole-verdict .figma-feedback-rail{left:3%;width:94%;height:58px}
+ .figma-feedback-rail .verdict-panel{left:0;top:4px;width:calc(100% - 81px);height:46px;border-radius:10px;padding:0 4px 0 20cqw}
+ .figma-feedback-rail .verdict-title{font-size:clamp(12px,3.4cqw,19px);white-space:nowrap}
+ .figma-feedback-rail .figma-correct-title{width:clamp(54px,11.5cqw,90px)}
+ .figma-feedback-rail .verdict-next{left:auto;right:0;top:4px;width:76px;height:46px;font-size:15px;border-radius:10px}
+ .figma-feedback-rail .verdict-explain.figma-source-control{width:clamp(62px,16.5cqw,120px);height:44px}
+ .figma-feedback-rail .verdict-explain:not(.figma-source-control){height:35px;font-size:10px}
+ .figma-feedback-rail .verdict-ip{left:1%;bottom:8px;width:18.22cqw;height:15.95cqw}
+ .figma-feedback-rail .verdict-flair.speech{bottom:35px;left:15%}
+ .figma-feedback-rail .verdict-flair.combo{bottom:42px;left:15%}
+}
