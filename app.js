@@ -776,12 +776,13 @@ function retreatMole(){
   s.moleSlots=[];render();scheduleMole(95+Math.floor(Math.random()*170));
  });
 }
-const MOLE_BOMB_PAUSE=500;
+const MOLE_BOMB_PAUSE=800;
 function paintMoleBlast(body){
  if(!s.moleBlast||!body||body.querySelector('.mole-blast-layer'))return;
  body.classList.add('mole-stage-stunned');
  body.querySelector('.mole-bomb')?.classList.add('mole-bomb-spent');
  const layer=el('div','mole-blast-layer');layer.setAttribute('aria-hidden','true');
+ layer.style.setProperty('--mole-soot-duration',MOLE_BOMB_PAUSE+'ms');
  const soot=el('span','mole-soot');
  for(const [x,y,size] of [[4,49,30],[24,42,31],[46,44,39],[72,39,32],[93,44,39],[10,76,44],[40,81,48],[71,79,43],[101,78,42]]){
   const puff=el('i','mole-soot-clump');

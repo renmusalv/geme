@@ -657,11 +657,11 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 }
 
 /* Cartoon soot interrupts visibility, not the HUD. The layer and the
-   anti-input timer are both removed by the existing 500 ms resume step. */
+   anti-input timer share the same playfield resume step. */
 .mole-blast-layer .mole-soot{
  position:absolute;inset:0;display:block;pointer-events:none;isolation:isolate;
  background:linear-gradient(180deg,transparent 10%,#2f283335 23%,#332b38b9 34%,#342c38f2 48%,#3b303cf7 100%);
- animation:mole-soot-hold .5s linear both;
+ animation:mole-soot-hold var(--mole-soot-duration) linear both;
 }
 .mole-soot-clump{
  position:absolute;display:block;aspect-ratio:1.42;translate:-50% -44%;
