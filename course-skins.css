@@ -140,3 +140,8 @@
  box-shadow:0 .58cqw 0 #d2a16b,0 .78cqw 1.1cqw #8d58333a,
    inset 0 .8cqw .36cqw #543b3566,0 -.16cqw .48cqw #f7dfb4;
 }
+
+/* The painted L1 sand rim owns its shape; do not stack the old CSS ring over it. */
+.stage[data-game="mole"][data-art-series="l1"] .sand-mole-hole{
+ background:none;border:0;box-shadow:none;border-radius:0;transform:none;overflow:visible;
+}

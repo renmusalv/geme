@@ -73,12 +73,28 @@ function coralMoleSlot(scene,entry,v,fn,key){
  Object.assign(b.style,{position:'absolute',left:(width-w)/2*100/width+'%',top:(height-h-1-(art?14:0))*100/height+'%',width:w*100/width+'%',height:h*100/height+'%',pointerEvents:'auto'});
  frame.append(b); return b;
 }
+// Reading L1: low, asymmetric sand lips rather than a rigid oval tray.
+function sandMoleHole(index){
+ const svg=ns('svg',{class:'series-mole-hole sand-mole-hole',viewBox:'0 0 100 46',preserveAspectRatio:'none','aria-hidden':'true',focusable:'false'});
+ const shape=ns('g',{transform:index%2?'translate(100 0) scale(-1 1)':''});
+ const draw=(d,fill)=>ns('path',{d,fill});
+ shape.append(
+  draw('M1 26C4 33 17 40 36 41c10 1 19 1 24 1 13 2 30-2 37-9 2-2 2-4 0-6-5-3-11-1-17 0-22 4-41 2-58-2C11 22 5 23 1 26Z','#de9e69'),
+  draw('M2 24C3 16 16 9 33 7 40 6 45 3.5 53 4c7 .1 11 2 17 3 17 2 27 9 28 17 2 9-15 15-32 15-8 0-14 2-20 2-5 0-9-1-16-2C17 37 0 33 2 24Z','#ffd4a4'),
+  draw('M7 23c1-8 19-13 32-13 7 0 10-2 17-2 5 0 12 1 17 2 14 2 21 7 21 13 0 8-20 13-40 13C31 37 7 32 7 23Z','#946442'),
+  draw('M10 25c2-7 18-11 33-12 13-1 21-1 33 1 9 2 17 6 17 10-2 8-20 12-39 12-21 1-39-4-44-11Z','#72513f'),
+  draw('M3 26c6 7 28 10 51 10 18 0 36-3 42-10-1 7-16 13-34 13-7 0-13 1-17 1s-9-1-16-2C16 36 4 32 3 26Z','#f4b981')
+ );
+ const bits=index===0||index===4?'M12 38c3 0 5 1 5 2s-2 2-4 2c-3 0-5-1-5-2s1-2 4-2Zm9 4c2-.5 4 0 4 1s-2 1-4 1-3-1 0-2Z':index===2||index===3?'M86 38c4-1 6 0 6 1s-2 2-5 2-5-2-1-3Z':'M21 39c1 1 1 2-1 2-3 0-4-1-3-2s3-1 4 0Z';
+ shape.append(draw(bits,'#e7ac76'));svg.append(shape);return svg;
+}
 PLAY.mole=()=>{
  const coral=!courseThemed()&&faithfulSkin()===0;
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
   // Both painted course surfaces hold the live holes directly; no separate board.
-  for(const h of holes)x.append(framed(el('i','series-mole-hole'),...h));
+  const sand=currentCourseSkin()==='l1';
+  for(const [i,h] of holes.entries())x.append(framed(sand?sandMoleHole(i):el('i','series-mole-hole'),...h));
  }else if(faithfulSkin()!==0){
  // Reuse the exact illustrated empty holes wherever the supplied fill shows an example pop-up.
  patch(x,[151,72,94,83],[44,72,94,83],'polygon(14% 0,85% 0,88% 35%,100% 54%,100% 84%,90% 100%,4% 100%,2% 55%,14% 42%)');
