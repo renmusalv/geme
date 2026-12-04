@@ -111,18 +111,22 @@ const foodMask={
 };
 PLAY.drag=()=>{
  const x=scene('feed-shot'),refs=faithfulSkin()?[64,172,260,52]:[65,177,255,47],originalFood=Object.keys(foodArt);
- if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
-  courseSceneDetail(x,'drag');
- }else cleanBand(x,[105,163,186,23],{background:faithfulSkin()?'linear-gradient(#bcc8ed,#bbc6ed)':'linear-gradient(#36c5ec,#40c9ee)',borderRadius:'8%'});
+ const edition=courseThemed(),painted=edition?courseFeedScene(c,edition):null;
+ if(!edition)cleanBand(x,[105,163,186,23],{background:faithfulSkin()?'linear-gradient(#bcc8ed,#bbc6ed)':'linear-gradient(#36c5ec,#40c9ee)',borderRadius:'8%'});
  const platform=cleanBand(x,refs,{background:faithfulSkin()?'linear-gradient(155deg,#dfe3fd,#b3bfeb)':'linear-gradient(150deg,#fff6d2,#fae7a8)'});
  platform.classList.add('feed-tray');
- if(typeof currentCourseSkin==='function'&&currentCourseSkin())platform.style.background='var(--series-ground)';
+ if(edition)platform.style.background='var(--series-ground)';
  const move=(i,j)=>{if(j!==0)return;if(i===m.answer[0]){s.matched.add(i);finish(true,'河马吃到正确的食物啦！');render();}else wrongGlow(i,'河马想吃的是另一件食物。');};
- const dest=rectButton(x,m.items.at(-1),null,faithfulSkin()?[178,52,122,107]:[179,54,116,106],'hippo');
+ const frame=painted?.drop??(faithfulSkin()?[178,52,122,107]:[179,54,116,106]);
+ const dest=rectButton(x,m.items.at(-1),null,frame,'hippo');
  dest.setAttribute('aria-label','接收对象 '+(m.items.at(-1)==='🦛'?'河马':m.items.at(-1)));if(m.items.at(-1)==='🦛')hideLabel(dest);
  // Anchor the cue at the open mouth, not the center of the larger drop control.
- dest.dataset.guideX=faithfulSkin() ? .31 : .32;dest.dataset.guideY=faithfulSkin() ? .48 : .51;
- drop(dest,0,move);if(s.win){const heart=framed(el('span','feed-heart','♥'),257,58,35,33);x.append(heart);}
+ if(painted){
+  dest.dataset.guideX=(painted.mouth[0]-frame[0])/frame[2];dest.dataset.guideY=(painted.mouth[1]-frame[1])/frame[3];
+ }else{
+  dest.dataset.guideX=faithfulSkin() ? .31 : .32;dest.dataset.guideY=faithfulSkin() ? .48 : .51;
+ }
+ drop(dest,0,move);if(s.win){const heart=framed(el('span','feed-heart','♥'),...(painted?.heart??[257,58,35,33]));x.append(heart);}
  m.items.slice(0,-1).forEach((v,i)=>{
    if(s.matched.has(i))return;
    const n=m.items.length-1,wide=Math.min(47,184/n),b=rectButton(x,v,null,centered(n,i,194,Math.min(67,238/n),wide,168,48),'food '+stateFor(i));

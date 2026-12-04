@@ -334,7 +334,7 @@ function render(){
  const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
  stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
- const backdrop=edition&&courseSkinBackdrop(d,c.skin), bg=SKINS[d.id]?.[baseSkin];
+ const backdrop=edition&&courseSkinBackdrop(d,c.skin,c), bg=SKINS[d.id]?.[baseSkin];
  const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
  stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
  const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;

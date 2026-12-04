@@ -106,7 +106,7 @@
   globalThis.gameDataBoard?.start(game.id);
   // Still in the Start, Continue or Skip click: mobile browsers may require user activation.
   readQuestionPrompt({automatic:true});
-  const next=run.deck[run.index+1];if(next){const stageSkin=typeof nativeSkin==='function'?nativeSkin(next.game,next.config.skin):next.config.skin;const nextPlate=typeof courseSkinBackdrop==='function'&&courseSkinBackdrop(next.game,next.config.skin);const nextArt=SKINS[next.game.id]?.[stageSkin];if(nextPlate)prep(nextPlate);else if(nextArt)prep('assets/'+nextArt+'.webp');}
+  const next=run.deck[run.index+1];if(next){const stageSkin=typeof nativeSkin==='function'?nativeSkin(next.game,next.config.skin):next.config.skin;const nextPlate=typeof courseSkinBackdrop==='function'&&courseSkinBackdrop(next.game,next.config.skin,next.config);const nextArt=SKINS[next.game.id]?.[stageSkin];if(nextPlate)prep(nextPlate);else if(nextArt)prep('assets/'+nextArt+'.webp');}
  }
  function continueLesson(){
   if(!run||run.switching||run.exiting)return;
