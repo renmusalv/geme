@@ -506,17 +506,19 @@ function launchContentBubbles(body,puff){
  const origin=[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
  const positions=lanes.map(l=>{
   const box=l.querySelector('.float-bubble').getBoundingClientRect();
-  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2};
+  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2, headroom:Math.max(0,box.top-r.top-5)};
  });
  const A=(x,y,z=1)=>'translate('+x+'px,'+y+'px) scale('+z+')';
  let lastLaneEnd=0;
- for(const [i,{l,x,y}] of positions.entries()){
+ for(const [i,{l,x,y,headroom}] of positions.entries()){
   // Equal perceived speed across sizes: distance is relative to the game width.
   const dist=Math.hypot(x,y)/r.width, flight=Math.round(360+Math.min(220,dist*345));
   const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
   const at=(point)=>(flight+drift*point)/duration;
-  const clampY=(v)=>Math.max(Math.min(y,0),Math.min(Math.max(y,0),v));
-  const y1=clampY(y*.72-Math.min(16,Math.abs(y)*.18+3)),y2=clampY(y*.12-Math.min(8,Math.abs(y)*.09));
+  // Float above the slot briefly, then dip down into it on a continuous curve.
+  // Clamp the bend against the actual bubble bounds on narrow screens.
+  const arc=Math.min(headroom*.82,r.height*.215,Math.max(r.height*.095,Math.abs(x)*.32));
+  const y1=y*.65-arc*.24,y2=-arc;
   const frames=Array.from({length:15},(_,j)=>{
    const t=j/14, u=t+t*(1-t)*(.62+.38*t), v=1-u;
    const xx=v*v*v*x+3*v*v*u*.69*x+3*v*u*u*.16*x;
