@@ -14,3 +14,27 @@
 .find-role-fallback{position:relative;align-self:center;padding:6%;font-size:clamp(12px,3.4cqw,24px);line-height:1.15;border-radius:6px;background:#fff4d6;color:#293c4e;overflow-wrap:anywhere}
 @keyframes find-person-wiggle{25%,75%{translate:-3%}50%{translate:4%}}
 @media(prefers-reduced-motion:reduce){.shot .find-role-wrong .find-person-picture{animation:none}}
+/* A neutral touch confirmation. No answer colors, no screen shake or sound. */
+.find-professions{touch-action:manipulation}
+.find-tap-pulse{
+ position:absolute;z-index:2;pointer-events:none;border-radius:50%;
+ width:clamp(25px,5.4cqw,46px);aspect-ratio:1;box-sizing:border-box;
+ border:2px solid #fffaed;box-shadow:0 0 0 1px #4d717b80,inset 0 0 0 1px #5c919039;
+ background:#fff8e112;
+ animation:find-soft-ripple .34s cubic-bezier(.2,.7,.38,1) both;
+}
+.find-tap-pulse::after{
+ content:"";position:absolute;inset:40%;border-radius:50%;background:#fffaf1;
+ animation:find-soft-dot .24s ease-out both;
+}
+@keyframes find-soft-ripple{
+ 0%{opacity:.95;transform:translate(-50%,-50%) scale(.33)}
+ 20%{opacity:.95}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.12)}
+}
+@keyframes find-soft-dot{0%{opacity:.9}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){
+ .find-tap-pulse{animation:find-soft-fade .23s ease-out both;transform:translate(-50%,-50%) scale(.58)}
+ .find-tap-pulse::after{animation:none}
+}
+@keyframes find-soft-fade{from{opacity:.85}to{opacity:0}}

@@ -93,8 +93,24 @@ function findProfessionEditor(config,form){
  };
 }
 
+// Only the scenery reacts here; the profession controls keep their own feedback.
+function pulseFindScenery(event){
+ const view=event.currentTarget;
+ if(event.target!==view||event.button!==0||event.detail===0)return;
+ const rect=view.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const pulse=el('span','find-tap-pulse');
+ pulse.setAttribute('aria-hidden','true');
+ Object.assign(pulse.style,{left:100*(event.clientX-rect.left)/rect.width+'%',top:100*(event.clientY-rect.top)/rect.height+'%'});
+ while(view.childElementCount&&view.querySelectorAll('.find-tap-pulse').length>=8)view.querySelector('.find-tap-pulse').remove();
+ view.append(pulse);
+ const cleanup=setTimeout(()=>pulse.remove(),500);
+ pulse.addEventListener('animationend',()=>{clearTimeout(cleanup);pulse.remove();},{once:true});
+}
+
 function playFindProfessions(){
  const view=scene('find-professions');
+ view.addEventListener('click',pulseFindScenery);
  const rows=m.roles.length<=3?[m.roles.length]:[Math.ceil(m.roles.length/2),Math.floor(m.roles.length/2)];
  let index=0;
  rows.forEach((number,row)=>{
