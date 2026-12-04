@@ -61,7 +61,7 @@
   const action=button('verdict-next','',()=>run?continueLesson():reset());
   const actionText=run?(run.index+1===run.deck.length?'完成':'继续'):'重玩';
   action.setAttribute('aria-label',actionText);
-  if(actionText==='继续'){action.classList.add('figma-source-control');action.append(sourceArt('continue'));}
+  if(actionText==='继续'||actionText==='重玩'){action.classList.add('figma-source-control');action.append(sourceArt(actionText==='重玩'?'replay':'continue'));}
   else action.append(el('span','',actionText),art('regular-imgFeatherChevronRight.svg'));
   bar.append(panel,action,character(outcome.showStreak,warm));
   if(graded){const extra=badge(outcome);if(extra)bar.append(extra);}
