@@ -131,7 +131,7 @@ let d,c,m,s,generation=0;let timers=new Set(), recording=null,recognition=null,s
 function after(fn,ms){const g=generation,id=setTimeout(()=>{timers.delete(id);if(g===generation)fn()},ms);timers.add(id);return id;}
 function persist(){try{localStorage.setItem('gameplay-lab-v1',JSON.stringify(saved));return true}catch{return false}}
 function stopChoiceAudio(){if(typeof stopReadingAudio==='function')stopReadingAudio();if(typeof stopSelectionAudio==='function')stopSelectionAudio();}
-function stopIO(){globalThis.playgroundSfx?.stop();stopChoiceAudio();if(recognition){try{recognition.abort()}catch{}recognition=null;}if(recording&&recording.state!=='inactive'){try{recording.stop()}catch{}}recording=null;stream?.getTracks().forEach(t=>t.stop());stream=null;if(recordingUrl){URL.revokeObjectURL(recordingUrl);recordingUrl='';}}
+function stopIO(){stopChoiceAudio();if(recognition){try{recognition.abort()}catch{}recognition=null;}if(recording&&recording.state!=='inactive'){try{recording.stop()}catch{}}recording=null;stream?.getTracks().forEach(t=>t.stop());stream=null;if(recordingUrl){URL.revokeObjectURL(recordingUrl);recordingUrl='';}}
 function escText(el,value){el.textContent=value;return el}
 function el(tag,cls,txt){const e=document.createElement(tag);if(cls)e.className=cls;if(txt!==undefined)e.textContent=txt;return e}
 function button(cls,txt,fn){const b=el('button',cls,txt);b.type='button';if(fn)b.onclick=fn;return b;}
@@ -305,7 +305,6 @@ function speak(text,{automatic=false}={}){
  }catch{unavailable();}
 }
 function readQuestionPrompt({automatic=false}={}){
- globalThis.playgroundSfx?.stop();
  const stage=$('stage'),text=stage.dataset.spoken||stage.querySelector('.game-top .prompt-copy')?.textContent;
  const trial=bubbleVoice();
  if(trial){if(text)trial.readPrompt(text);return;}
@@ -638,7 +637,7 @@ function nextBubbleWave(){
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
  if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
- s.bubbleVisualMs=0;render();if(wave.length)globalThis.playgroundSfx?.play('blow',65);scheduleBubbleWave((s.bubbleVisualMs||Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD)+120);
+ s.bubbleVisualMs=0;render();scheduleBubbleWave((s.bubbleVisualMs||Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD)+120);
 }
 function scheduleBubbleWave(delay){
  if(s.bubbleTimer){clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);}
@@ -687,7 +686,6 @@ function tapBubble(i,b){
  if(s.ended||b.disabled||b.parentElement?.classList.contains('taking-flight')||s.bubblePopped.has(i)||s.matched.has(i))return;
  if(!m.answer.includes(i)){
    mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
-   if(!bubbleVoiceTrial)globalThis.playgroundSfx?.play('wrong');
    if(bubbleVoiceTrial){
     if(s.ended){render();return;}
     b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
@@ -707,9 +705,9 @@ function tapBubble(i,b){
  if(s.hits>=m.needed){
   bubbleVoice()?.stop();
   clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
-  finish(true,'太棒了，目标泡泡都点够啦！');globalThis.playgroundSfx?.play('pop');after(()=>globalThis.playgroundSfx?.play('done'),globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?235:(isLearning()?520:470));stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
+  finish(true,'太棒了，目标泡泡都点够啦！');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
  }else{
-  globalThis.playgroundSfx?.play('pop');say('点对了！继续找。','good');
+  say('点对了！继续找。','good');
   // Once the visible targets have been popped, another set can drift in sooner.
   if(!s.bubbleWave.some(j=>m.quotas[j]&&!s.bubblePopped.has(j)&&!s.matched.has(j))){
    scheduleBubbleWave(1150);
