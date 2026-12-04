@@ -69,7 +69,7 @@ addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 restore();
 globalThis.bubbleVoiceFeedback={
- reset,stop,readPrompt:speak,
+ reset,stop,readPrompt:speak,audioBusy:()=>Boolean(activeSpeech||activePlayer),
  wrong(item){
   const key=item==='🐱'?'cat':item==='🐰'?'rabbit':'fallback';
   lastHint=reminder(key);$('replay').hidden=false;playHint(lastHint);
