@@ -331,7 +331,13 @@ function showStageResult(stage){
  if(!stage.querySelector('.stage-replay'))stage.append(button('stage-replay','重玩',reset));
 }
 function render(){
- const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
+ const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';
+ // Timed waves and other repaints may happen during a neutral cloud acknowledgment.
+ // Do not detach that animation unless the question actually changes or ends.
+ for(const child of [...stage.childNodes]){
+  if(!s.ended&&child.nodeType===1&&child.classList.contains('tap-cloud-rain')&&child.dataset.generation===String(generation))continue;
+  child.remove();
+ }
  const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
  stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
