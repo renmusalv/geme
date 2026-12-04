@@ -59,7 +59,7 @@
   else explain.append(art('regular-imgLightBulb.svg'),el('span','','查看解析'));
   if(c.explanation.trim())panel.append(explain);
   const action=button('verdict-next','',()=>run?continueLesson():reset());
-  const actionText=run?(run.index+1===run.deck.length?'完成':'继续'):'再玩一次';
+  const actionText=run?(run.index+1===run.deck.length?'完成':'继续'):'重玩';
   action.setAttribute('aria-label',actionText);
   if(actionText==='继续'){action.classList.add('figma-source-control');action.append(sourceArt('continue'));}
   else action.append(el('span','',actionText),art('regular-imgFeatherChevronRight.svg'));

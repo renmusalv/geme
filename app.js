@@ -328,7 +328,7 @@ function updateProgress(progress){
 function showStageResult(stage){
  if(globalThis.lessonUI)return;
  if(!stage.querySelector('.stage-result'))stage.append(el('div','stage-result'+(s.win?'':' unsuccessful'),s.win?'✓ 完成':'未完成'));
- if(!stage.querySelector('.stage-replay'))stage.append(button('stage-replay','再玩一次',reset));
+ if(!stage.querySelector('.stage-replay'))stage.append(button('stage-replay','重玩',reset));
 }
 function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
