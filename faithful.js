@@ -219,32 +219,7 @@ PLAY.drag=()=>{
  });return x;
 };
 function stateFor(i){return s.selected===i?'sel':s.glow===i?'bad':''}
-PLAY.find=()=>{
- const x=scene('find-shot'),birds=faithfulSkin()?[[96,91,45,41],[260,145,48,42]]:[[88,84,46,43],[260,145,46,43]];
- x.onclick=e=>{if(!s.ended&&!e.target.closest('button')){mistake('这里没有要找的目标，再看看。');if(s.ended)render();}};
- const themed=typeof currentCourseSkin==='function'&&currentCourseSkin();
- const native=m.items.length>=2&&m.items[0]==='🐦'&&m.items[1]==='🐦';
- if(themed)courseSceneDetail(x,'find');
- if(!native&&!themed){patch(x,birds[0],[55,84,46,43],circle);patch(x,birds[1],[306,144,46,43],circle);}
- const coords=[[95,83,37,39],[266,141,39,43],[58,177,36,36],[296,74,36,36],[337,157,36,36],[39,143,36,36],[215,173,36,36],[184,106,36,36],[339,111,36,36],[117,151,36,36],[238,103,36,36],[153,183,36,36]];
- m.items.forEach((v,i)=>{
-  const found=s.matched.has(i),b=rectButton(x,v,()=>oneOf(i),native&&i<2?birds[i]:coords[i],'scene-object '+(found?'good':s.glow===i?'bad':''));
-  b.dataset.focus='object-'+i;b.setAttribute('aria-label','场景物品 '+(itemNames[v]||v)+'，位置 '+(i+1));
-  if(native&&i<2){
-   if(themed){
-    b.textContent='';
-    const bird=ns('svg',{viewBox:'0 0 60 55',class:'series-bird','aria-hidden':'true'});
-    bird.append(ns('path',{d:'M11 37 3 29q12-1 18 5 3-12 14-12-1-13 10-15 11-2 10 12l5 4-6 4q-1 15-18 17-14 2-25-7Z',fill:'var(--series-bird)'}),
-     ns('path',{d:'M17 37q13-15 25-8-8 12-25 8Z',fill:'var(--series-bird-wing)'}),
-     ns('path',{d:'M32 43v5m8-6v5',fill:'none',stroke:'#ab704c','stroke-width':2,'stroke-linecap':'round'}),
-     ns('circle',{cx:48,cy:16,r:2.1,fill:'#192c39'}));
-    b.append(bird);
-   }else hideLabel(b);
-  }else setFont(b,24);
-  if(found){b.disabled=true;b.append(el('span','find-check','✓'));}
- });
- return x;
-};
+PLAY.find=()=>playFindProfessions();
 PLAY.flip=()=>{
  const x=scene('flip-shot'),cols=m.pairs.length===2?2:m.pairs.length>4?5:m.pairs.length===4?4:3;
  const green=faithfulSkin()===0,defaultLayout=cols===3&&m.pairs.length===3;

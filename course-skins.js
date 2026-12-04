@@ -3,7 +3,7 @@
 // coordinates, scoring, and saved skin indices never change.
 const COURSE_SKIN_NAMES={
  mole:['贝壳沙坑','海底寻宝'],repeat:['彩蛋小剧场','农场孵化屋'],drag:['河边喂河马','河马水池'],
- flip:['叶片记忆','动物图卡'],find:['林间寻鸟','绘本花园'],bridge:['溪边踏石','故事里的小桥'],
+ flip:['叶片记忆','动物图卡'],bridge:['溪边踏石','故事里的小桥'],
  spell:['海岸贝壳','拼词手作台'],order:['花圃成长记','种子手账'],group:['小小收纳站','教室分类架'],
  trace:['浅海画板','纸上描画'],puzzle:['航海拼板','桌边拼图'],voice:['草地野餐','早餐故事'],
  link:['海边寻物','玩具修理台'],reading:['流动绘本车','帐篷故事角'],selection:['粉笔游戏场','教室地垫']

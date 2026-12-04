@@ -3,14 +3,14 @@ const $=id=>document.getElementById(id);
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
-const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
-const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
+const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'看一看人物的衣着，点出题目要找的职业。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
 const TRACE_SHAPES=[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线'],['triangle','三角形'],['quadrilateral','四边形']];
 const TRACE_TOLERANCE=24;
 const tracePrompt=(d,shape)=>({wave:'沿虚线描画波浪。',zig:'沿虚线描画折线。',triangle:'从绿点出发，沿虚线描出三角形。',quadrilateral:'从绿点出发，沿虚线描出四边形。'})[shape]??d.prompt;
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='find'?{findScene:findProfessionDefaults()}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
@@ -38,7 +38,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='find'){o.skin=0;if(raw?.findScene!=null)o.findScene=raw.findScene;else if(raw){o.prompt=base.prompt;o.explanation=base.explanation;o.items=base.items;o.answers=base.answers;}}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -72,6 +72,7 @@ function bridgeStepModel(step,index){
 }
 function resolve(d,c){
  const raw=lines(c.items), id=d.id;
+ if(id==='find'){if(!c.prompt.trim())throw Error('请填写题干。');return findProfessionModel(c.findScene);}
  if(id==='reading'){if(!c.prompt.trim())throw Error('请填写题干。');return readingModel(c.reading);}
  if(id==='selection'){if(!c.prompt.trim())throw Error('请填写题干。');return selectionModel(c.selection);}
  if(id==='spell'){if(!c.prompt.trim())throw Error('请填写题干。');return spellModel(c);}
@@ -216,7 +217,7 @@ function showEditor(){
  let syncMoleCount=()=>{};
 
  form.append(priorityField(d));
- form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
+ if(d.id!=='find')form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
  if(d.id!=='bridge'){
   const promptField=field('prompt','题干','text',null,['spell','trace'].includes(d.id)?'留空使用自动题干，也可以自行填写。':'');
   if(d.id==='spell'){
@@ -230,7 +231,7 @@ function showEditor(){
   }
   form.append(promptField);
  }
- readTeacherContent=d.id==='reading'?readingEditor(c,form):d.id==='selection'?selectionEditor(c,form):d.id==='bridge'?bridgeTeacherEditor(d,c,form):d.id==='spell'?spellTeacherEditor(d,c,form):teacherEditor(d,c,form,n=>syncMoleCount(n));
+ readTeacherContent=d.id==='find'?findProfessionEditor(c,form):d.id==='reading'?readingEditor(c,form):d.id==='selection'?selectionEditor(c,form):d.id==='bridge'?bridgeTeacherEditor(d,c,form):d.id==='spell'?spellTeacherEditor(d,c,form):teacherEditor(d,c,form,n=>syncMoleCount(n));
  if(d.id==='repeat')form.append(field('count','完成所需点击次数','number',[1,20]));
  if(d.id==='mole'){
   const rules=el('section','fieldset');rules.setAttribute('aria-labelledby','mole-rules-title');
@@ -254,7 +255,7 @@ function showEditor(){
  adv.append(field('explanation','解析文案','textarea'));form.append(adv);
  setNotice('配置仅保存在本浏览器。');
 }
-function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist(),form=$('editor'),scroll=form.scrollTop;showEditor();form.scrollTop=scroll;setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(d.id==='find'){next.findScene={background:resolved.background,roles:resolved.roles};next.items=resolved.items.join('\n');next.answers=resolved.answer.map(i=>i+1).join(',');}if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist(),form=$('editor'),scroll=form.scrollTop;showEditor();form.scrollTop=scroll;setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
 if(!bubbleVoiceTrial){
 $('editor').onsubmit=e=>{
  e.preventDefault();
@@ -267,7 +268,7 @@ $('editor').onsubmit=e=>{
 };
 $('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
-$('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
+$('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection','find'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
 }
 $('restart').onclick=()=>reset();
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
@@ -335,7 +336,7 @@ function render(){
  stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
  const backdrop=edition?courseSkinBackdrop(d,c.skin,c):
-  d.id==='mole'?['mole-coral-clean.webp','mole-cookie-clean.webp'][baseSkin]:
+  d.id==='find'?findBackdrop(c):d.id==='mole'?['mole-coral-clean.webp','mole-cookie-clean.webp'][baseSkin]:
   d.id==='bubble'&&baseSkin===1&&!bubbleVoiceTrial?'bubble-cloud-footing.webp':null, bg=SKINS[d.id]?.[baseSkin];
  const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
  stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
