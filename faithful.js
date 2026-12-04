@@ -77,8 +77,7 @@ PLAY.mole=()=>{
  const coral=!courseThemed()&&faithfulSkin()===0;
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
-  // The English seabed itself is the playing surface, with live holes overlaid.
-  if(currentCourseSkin()!=='en')courseSceneDetail(x,'mole');
+  // Both painted course surfaces hold the live holes directly; no separate board.
   for(const h of holes)x.append(framed(el('i','series-mole-hole'),...h));
  }else if(faithfulSkin()!==0){
  // Reuse the exact illustrated empty holes wherever the supplied fill shows an example pop-up.

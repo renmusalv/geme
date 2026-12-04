@@ -24,7 +24,7 @@ function courseFeedScene(config,edition){
 function courseSkinBackdrop(game,skin,config){
  const edition=courseSkin(game,skin);
  if(!edition)return null;
- if(game.id==='mole'&&edition==='en')return 'skin-mole-en-ocean.webp';
+ if(game.id==='mole')return edition==='en'?'skin-mole-en-ocean.webp':'skin-mole-l1-natural-sand.webp';
  return (game.id==='drag'&&courseFeedScene(config,edition)?.image)||'skin-'+game.id+'-'+edition+'.webp';
 }
 function decorateCourseSkin(stage,edition,art,game){

@@ -692,3 +692,18 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
  100%{opacity:0}
 }
 @media(prefers-reduced-motion:reduce){.mole-blast-layer .mole-soot{animation:none;opacity:1}}
+
+/* Ambient campsite art stays behind the prompt, active bubbles and puff FX. */
+.stage[data-game="bubble"][data-skin="3"] .camp-breeze{
+ position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0;
+ pointer-events:none;overflow:hidden;
+}
+.stage[data-game="bubble"][data-skin="3"] .bubble-field{position:relative;z-index:1}
+.camp-cloud-drift{animation:camp-cloud-drift var(--drift-time) ease-in-out var(--drift-offset) infinite alternate}
+.camp-frond-sway{animation:camp-frond-sway var(--sway-time) ease-in-out var(--sway-offset) infinite}
+@keyframes camp-cloud-drift{from{transform:translate(calc(-.7 * var(--drift-width)),0)}to{transform:translate(var(--drift-width),-2px)}}
+@keyframes camp-frond-sway{
+ 0%,100%{transform:skewX(0)}29%{transform:skewX(var(--sway-angle))}
+ 67%{transform:skewX(calc(-.66 * var(--sway-angle)))}
+}
+@media(prefers-reduced-motion:reduce){.camp-cloud-drift,.camp-frond-sway{animation:none}}

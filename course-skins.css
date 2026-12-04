@@ -132,3 +132,11 @@
   inset:auto 0 0;height:auto;aspect-ratio:1439/810;
  }
 }
+
+/* L1 holes sit in warm sand, not in the previous green platform. */
+.stage[data-game="mole"][data-art-series="l1"] .series-mole-hole{
+ background:radial-gradient(ellipse at 52% 70%,#89644e 0%,#5c463e 64%,#513b33 100%);
+ border:.52cqw solid #f5ca8e;
+ box-shadow:0 .58cqw 0 #d2a16b,0 .78cqw 1.1cqw #8d58333a,
+   inset 0 .8cqw .36cqw #543b3566,0 -.16cqw .48cqw #f7dfb4;
+}

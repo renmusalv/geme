@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id);
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
-const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-scene-camp-glade','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
@@ -353,6 +353,7 @@ function render(){
 
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
+ if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
@@ -485,6 +486,33 @@ function bubbleSprite(b,label){
 // The scene artwork already contains Piglet. Animate the expression and
 // the burst over their exact scene positions rather than drawing a second character.
 const BUBBLE_SCENE_SOURCES={2:[280,598],3:[330,539],4:[310,535],5:[312,509]};
+// Only Reading L1 campsite: a clean plate with independently moving cloud and plant layers.
+function campBreeze(){
+ const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
+ const make=ns,defs=make('defs',{}),epoch=performance.now();
+ svg.append(defs);
+ const cloudShade=make('linearGradient',{id:'camp-cloud-paint',x1:'0',x2:'0',y1:'0',y2:'1'});
+ cloudShade.append(make('stop',{offset:'0','stop-color':'#f0fdff'}),make('stop',{offset:'1','stop-color':'#c3f2f8'}));defs.append(cloudShade);
+ const forms=[
+  ['M1 48C-3 36 11 27 27 29 34 12 49 1 68 2 88 2 103 16 106 27 123 22 141 31 141 44 141 53 133 60 120 61 104 62 100 59 94 62 78 69 55 69 39 64 27 62 28 63 21 63 9 64 0 58 1 48Z','M3 47C15 45 25 48 36 49 44 47 52 42 65 44 77 44 80 50 85 50 105 40 117 48 123 49 127 50 136 45 140 44 140 55 132 60 120 61 104 62 100 59 94 62 78 69 55 69 39 64 27 62 28 63 21 63 9 64 0 58 3 47Z'],
+  ['M0 48C1 33 15 28 31 30 40 14 55 3 73 2 92 1 111 11 121 27 141 22 160 30 162 44 164 58 146 65 129 62 118 61 116 66 103 68 83 71 67 70 54 66 46 64 41 63 33 64 15 66 0 61 0 48Z','M0 48C8 40 17 44 32 45 46 51 51 49 60 46 73 41 86 42 97 49 110 47 122 44 130 49 141 53 156 50 161 45 163 58 146 65 129 62 118 61 116 66 103 68 83 71 67 70 54 66 46 64 41 63 33 64 15 66 0 61 0 48Z']
+ ];
+ for(const [i,[x,y,k,scale,dt,span]] of [[314,229,1,.98,37,27],[1053,229,0,.92,43,19],[1244,200,1,.90,49,21]].entries()){
+  const mount=make('g',{transform:'translate('+x+' '+y+') scale('+scale+')'}), cloud=make('g',{class:'camp-cloud-drift'});
+  cloud.style.setProperty('--drift-time',dt+'s');cloud.style.setProperty('--drift-offset',(-(epoch/1000+i*7)%(2*dt))+'s');cloud.style.setProperty('--drift-width',span+'px');
+  cloud.append(make('path',{d:forms[k][0],fill:'url(#camp-cloud-paint)'}),make('path',{d:forms[k][1],fill:'#afeaf1',opacity:'.39'}));mount.append(cloud);svg.append(mount);
+ }
+ for(const [i,[cx,cy,rx,ry,period,angle]] of [[78,817,161,172,6.6,1.9],[356,835,180,118,7.8,1.8],[1248,856,344,171,8.4,1.85]].entries()){
+  const id='camp-frond-'+i, shade=make('radialGradient',{id:id+'-fade',cx:'0',cy:'0',r:'1',gradientUnits:'userSpaceOnUse',gradientTransform:'translate('+cx+' '+cy+') scale('+rx+' '+ry+')'});
+  shade.append(make('stop',{offset:'0.6','stop-color':'white'}),make('stop',{offset:'1','stop-color':'white','stop-opacity':'0'}));defs.append(shade);
+  const mask=make('mask',{id,maskUnits:'userSpaceOnUse',x:'0',y:'0',width:'1440',height:'810'});
+  mask.append(make('rect',{width:'1440',height:'810',fill:'url(#'+id+'-fade)'}));defs.append(mask);
+  const wrap=make('g',{mask:'url(#'+id+')'}), sway=make('g',{class:'camp-frond-sway'});
+  sway.style.transformOrigin=cx+'px 810px';sway.style.setProperty('--sway-time',period+'s');sway.style.setProperty('--sway-offset',(-(epoch/1000+i*2)%period)+'s');sway.style.setProperty('--sway-angle',(i%2?-angle:angle)+'deg');
+  sway.append(make('image',{href:plate,width:'1440',height:'810'}));wrap.append(sway);svg.append(wrap);
+ }
+ return svg;
+}
 function bubbleBlow(){
  const fx=ns('svg',{viewBox:'0 0 1439 810',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true',focusable:'false',class:'bubble-blow'});
  const cloud=c.skin===1, face=ns('g',{class:'bubble-pig-exhale'});
