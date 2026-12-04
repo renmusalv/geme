@@ -506,23 +506,24 @@ function launchContentBubbles(body,puff){
  const origin=[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
  const positions=lanes.map(l=>{
   const box=l.querySelector('.float-bubble').getBoundingClientRect();
-  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2, headroom:Math.max(0,box.top-r.top-5)};
+  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2, bottomRoom:Math.max(0,r.bottom-box.bottom-4), diameter:box.height};
  });
  const A=(x,y,z=1)=>'translate('+x+'px,'+y+'px) scale('+z+')';
  let lastLaneEnd=0;
- for(const [i,{l,x,y,headroom}] of positions.entries()){
+ for(const [i,{l,x,y,bottomRoom,diameter}] of positions.entries()){
   // Equal perceived speed across sizes: distance is relative to the game width.
   const dist=Math.hypot(x,y)/r.width, flight=Math.round(360+Math.min(220,dist*345));
   const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
   const at=(point)=>(flight+drift*point)/duration;
-  // Float above the slot briefly, then dip down into it on a continuous curve.
-  // Clamp the bend against the actual bubble bounds on narrow screens.
-  const arc=Math.min(headroom*.82,r.height*.215,Math.max(r.height*.095,Math.abs(x)*.32));
-  const y1=y*.65-arc*.24,y2=-arc;
+  // The small bubble dips from the nozzle, then rises from below its slot.
+  // Both legs have a level tangent at the join; keep the dip inside the art.
+  const dipTime=.25,smooth=t=>t*t*(3-2*t);
+  const extra=Math.max(r.height*.036,Math.min(r.height*.068,Math.abs(x)*.074));
+  const dip=Math.max(y,Math.min(bottomRoom+diameter*.20,Math.max(y,0)+extra));
   const frames=Array.from({length:15},(_,j)=>{
    const t=j/14, u=t+t*(1-t)*(.62+.38*t), v=1-u;
    const xx=v*v*v*x+3*v*v*u*.69*x+3*v*u*u*.16*x;
-   const yy=v*v*v*y+3*v*v*u*y1+3*v*u*u*y2;
+   const yy=t<dipTime?y+(dip-y)*smooth(t/dipTime):dip*(1-smooth((t-dipTime)/(1-dipTime)));
    return {offset:flight*t/duration,transform:A(xx,yy,.22+.78*Math.sin(t*Math.PI/2)),opacity:Math.min(1,t*3.3),
     ...(!v?{easing:'cubic-bezier(.39,0,.63,1)'}:{})};
   });
