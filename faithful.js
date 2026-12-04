@@ -47,7 +47,34 @@ render=function(){
 };
 $('fullscreen').onclick=async()=>{const st=$('stage');if(document.fullscreenElement){await document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}try{if(st.requestFullscreen){await st.requestFullscreen();return}}catch{}document.body.classList.add('game-expanded');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('game-expanded')});
+// Coral shells are painted into the clean plate. This mask follows each actual
+// inner front rim, so a live sprite goes behind the lip instead of over it.
+const CORAL_MOLE_RIMS=[[228,[330.45,331.45,334.45,336.45,340.45,343.45,342.45,341.45,341.45,341.45,342.45,342.45,344.45,345.45,348.45,350.45,353.45,355.45,354.45,352.45,351.45,349.45,349.45,348.45,348.45,348.45,349.45,349.45,351.45,352.45,354.45,355.45,353.45,350.45,347.45,345.45,344.45,342.45,342.45,341.45,341.45,341.45,342.45,343.45,339.45,336.45,333.45,331.45,329.45]],[497,[330.45,332.45,334.45,337.45,341.45,343.45,342.45,341.45,341.45,341.45,342.45,343.45,344.45,346.45,348.45,351.45,354.45,356.45,354.45,352.45,351.45,349.45,349.45,348.45,348.45,348.45,348.45,349.45,350.45,352.45,353.45,355.45,354.45,351.45,348.45,346.45,344.45,343.45,342.45,341.45,341.45,341.45,342.45,343.45,340.45,336.45,333.45,331.45,329.45]],[770,[329.45,331.45,333.45,336.45,339.45,343.45,342.45,342.45,341.45,341.45,342.45,342.45,344.45,345.45,347.45,350.45,353.45,355.45,354.45,352.45,350.45,349.45,349.45,348.45,348.45,348.45,349.45,349.45,351.45,352.45,354.45,356.45,353.45,350.45,347.45,345.45,344.45,342.45,342.45,341.45,341.45,341.45,342.45,343.45,340.45,336.45,333.45,331.45,329.45]],[228,[469.45,471.45,474.45,477.45,482.45,484.45,483.45,483.45,483.45,483.45,484.45,484.45,486.45,488.45,490.45,493.45,496.45,499.45,497.45,495.45,493.45,492.45,491.45,491.45,491.45,491.45,491.45,492.45,494.45,495.45,497.45,499.45,497.45,493.45,490.45,488.45,486.45,485.45,484.45,483.45,483.45,483.45,484.45,484.45,480.45,476.45,472.45,470.45,468.45]],[497,[469.45,471.45,474.45,478.45,483.45,485.45,484.45,484.45,484.45,484.45,484.45,486.45,487.45,489.45,491.45,494.45,497.45,499.45,497.45,495.45,494.45,493.45,492.45,491.45,491.45,491.45,492.45,493.45,494.45,495.45,497.45,499.45,497.45,494.45,491.45,488.45,487.45,485.45,484.45,484.45,483.45,484.45,484.45,485.45,481.45,476.45,473.45,470.45,468.45]],[770,[470.45,472.45,474.45,478.45,482.45,485.45,484.45,484.45,484.45,484.45,484.45,485.45,487.45,488.45,491.45,493.45,496.45,499.45,497.45,495.45,494.45,492.45,492.45,491.45,491.45,491.45,491.45,492.45,494.45,495.45,497.45,499.45,497.45,493.45,490.45,488.45,486.45,485.45,484.45,483.45,483.45,483.45,484.45,485.45,481.45,477.45,474.45,471.45,469.45]]];
+const CORAL_MOLE_ART={
+ apple:{crop:[395,185,202,175], trace:[404,350, 36,223, 30,190, 39,160, 62,130, 80,90, 105,58, 135,35, 169,20, 201,14, 226,16, 255,24, 288,44, 319,72, 340,105, 346,126, 366,145, 371,171, 370,196, 365,223, 379,229, 386,244, 387,258, 378,273, 358,283, 355,310, 331,310, 311,315, 285,328, 264,342, 235,332, 206,328, 180,330, 161,334, 145,342, 120,327, 88,315, 62,309, 54,285, 33,276, 25,265, 25,239]},
+ banana:{crop:[665,342,209,171], trace:[418,342, 45,211, 39,191, 39,165, 44,145, 65,120, 76,94, 92,65, 112,43, 143,25, 177,16, 209,14, 244,19, 274,32, 299,52, 322,80, 334,107, 348,125, 366,142, 379,161, 382,180, 377,207, 394,218, 399,235, 398,251, 387,265, 374,271, 365,291, 343,291, 321,296, 302,307, 286,315, 257,307, 225,305, 197,306, 165,313, 151,316, 126,304, 104,297, 80,291, 59,292, 54,269, 36,259, 29,243, 31,228]}
+};
+function coralSprite(b,key){
+ const {crop,trace}=CORAL_MOLE_ART[key], [w,h,...pts]=trace, out=[];
+ for(let i=0;i<pts.length;i+=2)out.push((100*pts[i]/w)+'% '+(100*pts[i+1]/h)+'%');
+ sprite(b,[crop[0]*.4,crop[1]*225/563,crop[2]*.4,crop[3]*225/563],'polygon('+out.join(',')+')');
+}
+function coralMoleSlot(scene,entry,v,fn,key){
+ const [cx,edge]=CORAL_MOLE_RIMS[entry.hole], top=entry.hole<3?185:328;
+ const bounds=563, height=186, width=208, left=cx-width/2;
+ const frame=framed(el('span','coral-aperture'),left*.4,top*225/bounds,width*.4,height*225/bounds);
+ const clip=(px,py)=>((px-left)*100/width)+'% '+((py-top)*100/height)+'%';
+ const cut=edge.map((y,i)=>clip(cx-96+i*4,y));
+ frame.style.clipPath='polygon(0% 0%, 100% 0%, 100% '+((edge.at(-1)-top)*100/height)+'%, '+cut.reverse().join(',')+', 0% '+((edge[0]-top)*100/height)+'%)';
+ frame.style.pointerEvents='none';scene.append(frame);
+ const b=markButton(v,fn,'mole-person coral-mole');
+ const art=CORAL_MOLE_ART[key], ratio=art?art.crop[2]/art.crop[3]:1.26;
+ const h=art?175:122, w=ratio*h;
+ Object.assign(b.style,{position:'absolute',left:(width-w)/2*100/width+'%',top:(height-h-1-(art?14:0))*100/height+'%',width:w*100/width+'%',height:h*100/height+'%',pointerEvents:'auto'});
+ frame.append(b); return b;
+}
 PLAY.mole=()=>{
+ const coral=!courseThemed()&&faithfulSkin()===0;
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
   // The English seabed itself is the playing surface, with live holes overlaid.
@@ -63,12 +90,21 @@ PLAY.mole=()=>{
  for(const entry of s.moleSlots){
   const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
   const art=key==='apple'?[163,77,73,66]:key==='banana'?[270,139,74,67]:null;
-  const b=rectButton(x,v,()=>tapMole(entry,b),[hx+6,hy-32,hw-12,62],'mole-person');
+  const activate=()=>tapMole(entry,b);
+  const b=coral?coralMoleSlot(x,entry,v,activate,key):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;
-  if(art)sprite(b,art,'polygon(10% 100%,0 86%,5% 60%,9% 38%,23% 14%,42% 0,61% 0,79% 14%,92% 39%,96% 61%,100% 84%,91% 100%)');
+  if(coral&&CORAL_MOLE_ART[key])coralSprite(b,key);
+  else if(art)sprite(b,art,'polygon(10% 100%,0 86%,5% 60%,9% 38%,23% 14%,42% 0,61% 0,79% 14%,92% 39%,96% 61%,100% 84%,91% 100%)');
   else {
    b.classList.add(bomb?'mole-bomb':'custom-pop');const content=el('span','mole-custom-label',bomb?'💣':v);
-   b.replaceChildren(content);b.title=bomb?'炸弹':v;setFont(content,bomb?42:[...v].length>9?12:[...v].length>4?16:24);
+   b.replaceChildren(content);b.title=bomb?'炸弹':v;
+   if(coral){
+    const len=[...v].length;
+    Object.assign(b.style,{display:'grid',placeItems:'center'});
+    Object.assign(content.style,{transform:'translateY(-9%)',maxWidth:'96%',paddingInline:'.12cqw'});
+    if(bomb||len<=3)content.style.whiteSpace='nowrap';
+    setFont(content,bomb?39:len<=2?20:len<=3?16:len<=7?13:10);
+   }else setFont(content,bomb?42:[...v].length>9?12:[...v].length>4?16:24);
   }
   b.disabled||=Boolean(entry.status);
  }
