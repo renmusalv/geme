@@ -700,6 +700,12 @@ function paintMoleBlast(body){
  body.classList.add('mole-stage-stunned');
  body.querySelector('.mole-bomb')?.classList.add('mole-bomb-spent');
  const layer=el('div','mole-blast-layer');layer.setAttribute('aria-hidden','true');
+ const soot=el('span','mole-soot');
+ for(const [x,y,size] of [[4,49,30],[24,42,31],[46,44,39],[72,39,32],[93,44,39],[10,76,44],[40,81,48],[71,79,43],[101,78,42]]){
+  const puff=el('i','mole-soot-clump');
+  Object.assign(puff.style,{left:x+'%',top:y+'%',width:size+'%'});soot.append(puff);
+ }
+ layer.append(soot);
  const effect=el('span','mole-blast-fx');
  effect.style.left=s.moleBlast.x+'%';effect.style.top=s.moleBlast.y+'%';
  effect.append(el('i','mole-blast-ring'),el('i','mole-blast-star'),el('i','mole-blast-smoke'));

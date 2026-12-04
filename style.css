@@ -655,3 +655,40 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
  .mole-blast-spark,.mole-blast-smoke{display:none}
  .mole-blast-star,.mole-blast-ring{opacity:.84}
 }
+
+/* Cartoon soot interrupts visibility, not the HUD. The layer and the
+   anti-input timer are both removed by the existing 500 ms resume step. */
+.mole-blast-layer .mole-soot{
+ position:absolute;inset:0;display:block;pointer-events:none;isolation:isolate;
+ background:linear-gradient(180deg,transparent 10%,#2f283335 23%,#332b38b9 34%,#342c38f2 48%,#3b303cf7 100%);
+ animation:mole-soot-hold .5s linear both;
+}
+.mole-soot-clump{
+ position:absolute;display:block;aspect-ratio:1.42;translate:-50% -44%;
+ border-radius:47% 54% 44% 56% / 57% 41% 59% 46%;rotate:-11deg;
+ background:
+ radial-gradient(ellipse at 33% 31%,#9a858477 0,transparent 54%),
+ radial-gradient(ellipse at 63% 64%,#302934d9 0%,#4b3e4ada 39%,#54465480 62%,transparent 74%);
+}
+.mole-soot-clump:nth-child(2n){rotate:14deg;opacity:.9}
+.mole-soot-clump:nth-child(3n){
+ background:radial-gradient(ellipse at 56% 52%,#7e6876e6,#5c4a5ada 40%,#56485792 59%,transparent 72%);
+}
+.mole-soot::after{
+ content:"";position:absolute;inset:23% 0 0;opacity:.46;pointer-events:none;
+ background:
+ radial-gradient(circle at 7% 31%,#342b38 0 .8%,transparent 1%),
+ radial-gradient(circle at 17% 64%,#221f29 0 1%,transparent 1.3%),
+ radial-gradient(circle at 28% 37%,#292330 0 .7%,transparent .96%),
+ radial-gradient(circle at 46% 83%,#261f2b 0 .8%,transparent 1%),
+ radial-gradient(circle at 58% 50%,#2b232f 0 1%,transparent 1.2%),
+ radial-gradient(circle at 74% 28%,#322834 0 .8%,transparent 1.1%),
+ radial-gradient(circle at 87% 65%,#302733 0 .68%,transparent .94%),
+ radial-gradient(circle at 94% 32%,#2b2532 0 .8%,transparent 1%);
+}
+@keyframes mole-soot-hold{
+ 0%{opacity:1}
+ 10%,87%{opacity:1}
+ 100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){.mole-blast-layer .mole-soot{animation:none;opacity:1}}
