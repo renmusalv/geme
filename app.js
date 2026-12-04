@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
+const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-scene-camp','../bubble-scene-reading','../bubble-scene-plants'],mole:['492-1173','492-1189'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],find:['492-1437','492-1453'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'在场景里寻找，不要把装饰当作选项。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
@@ -330,8 +331,12 @@ function showStageResult(stage){
 }
 function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';stage.replaceChildren();
- stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(c.skin);stage.dataset.tone=c.skin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
- const bg=SKINS[d.id]?.[c.skin],art=bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
+ const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
+ stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
+ const backdrop=edition&&courseSkinBackdrop(d,c.skin), bg=SKINS[d.id]?.[baseSkin];
+ const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
+ stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
  const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
  const head=el('div','game-top'),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
  if([...text].length>24)copy.tabIndex=0;
@@ -345,6 +350,7 @@ function render(){
  }
  head.append(back,prompt,progress,listen);
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
+ if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length)body.append(bubbleBlow());
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  updateProgress(progress);if(s.ended)showStageResult(stage);else globalThis.lessonUI?.addStageSkip();
@@ -876,7 +882,7 @@ PLAY.trace=()=>{
  svg.onpointercancel=()=>{if(holding===null)return;holding=null;ink.setAttribute('points','');say('描画已中断，请从起点重试。','notice');};return x;
 };
 const puzzleArt=['puzzle-map.svg','puzzle-orbit.svg'];
-function puzzleLook(b,i,n){b.style.setProperty('--puzzle','url("'+siteAsset('assets/'+puzzleArt[c.skin])+'")');b.style.backgroundSize=(n*100)+'% '+(n*100)+'%';b.style.backgroundPosition=(i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';}
+function puzzleLook(b,i,n){b.style.setProperty('--puzzle','url("'+siteAsset('assets/'+puzzleArt[layoutSkin()])+'")');b.style.backgroundSize=(n*100)+'% '+(n*100)+'%';b.style.backgroundPosition=(i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';}
 PLAY.puzzle=()=>{const n=c.puzzleSize,N=n*n,order=s.puzzleOrder??=ordered(N),x=mat('拖动图片碎片，把整幅图拼回来。'),board=el('div','puzzleBoard'),row=el('div','tokens');board.style.gridTemplateColumns='repeat('+n+',minmax(0,1fr))';board.style.gridTemplateRows=board.style.gridTemplateColumns;board.style.maxWidth=n===3?'230px':'205px';
  const move=(i,j)=>{if(s.matched.has(i)||s.matched.has(j))return;if(i!==j){wrongGlow(i,'看看颜色和图案边缘，再试一次。');return;}s.matched.add(i);s.selected=null;s.glow=null;if(s.matched.size===N)finish();else say('拼对一块！','good');render();};
  indices(N).forEach(i=>{const filled=s.matched.has(i),b=drop(tile(filled?'':'·',null,'slot puzzleSlot '+(filled?'filled good':'')),i,move);if(filled)puzzleLook(b,i,n);b.disabled||=filled;b.setAttribute('aria-label','拼图位置 '+(i+1)+(filled?' 已拼好':''));board.append(b);});

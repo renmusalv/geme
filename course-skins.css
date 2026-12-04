@@ -1,0 +1,107 @@
+/* Only appended skins opt in. The editions share source positions, not treatments. */
+.stage[data-art-series="l1"]{
+ --series-scene:url("course-l1.webp");--series-ink:#244b48;--series-paper:#faffec;--series-base:#d1eeaa;
+ --series-panel:#ebf7d1;--series-edge:#99c187;--series-shade:#4f8e613a;
+ --series-grade:saturate(.95) sepia(.13) hue-rotate(6deg) brightness(1.025);
+ --series-ground:linear-gradient(180deg,#eff9d5,#caeda7);
+}
+.stage[data-art-series="en"]{
+ --series-scene:url("course-en.webp");--series-ink:#503e31;--series-paper:#fff8e8;--series-base:#f3dec0;
+ --series-panel:#f6e5ca;--series-edge:#d2ac84;--series-shade:#7b54362a;
+ --series-grade:saturate(.72) sepia(.26) brightness(1.045);
+ --series-ground:linear-gradient(180deg,#fff2d9,#f3dcc0);
+}
+.stage[data-art-series].faithful{background-color:var(--series-base)}
+.stage[data-art-series].faithful .game-body{background-image:none}
+.series-original,.series-fringe{position:absolute;inset:0;pointer-events:none;background-repeat:no-repeat;background-size:100% 100%}
+.stage[data-art-series="l1"].faithful .series-original,
+.stage[data-art-series="en"].faithful .series-original,
+.stage[data-art-series] :is(.shot-paint,.shot-sprite,.order-plant,.spell-picture,.spell-tile-art,.bridge-walker){
+ filter:var(--series-grade);
+}
+.stage[data-art-series] .series-fringe{
+ background-image:var(--series-scene);mask-image:linear-gradient(90deg,#000 0%,#000 6%,transparent 19%,transparent 81%,#000 94%,#000 100%);opacity:.9
+}
+.stage[data-art-series][data-game="find"] .series-fringe{
+ mask-image:linear-gradient(90deg,#000 0%,transparent 8%,transparent 91%,#000 100%);opacity:.66
+}
+.stage[data-art-series][data-game="bridge"] .series-fringe{
+ mask-image:linear-gradient(90deg,#000 0%,transparent 13%,transparent 87%,#000 100%);opacity:.85
+}
+.stage[data-art-series][data-game="puzzle"] .series-fringe{
+ mask-image:linear-gradient(90deg,#000 0%,#000 4%,transparent 10%,transparent 90%,#000 97%,#000 100%);
+}
+.stage[data-art-series][data-game="spell"] .spell-picture{position:relative}
+.stage[data-art-series][data-game="spell"] .spell-themed-rows{background:var(--series-ground)}
+.stage[data-art-series][data-game="spell"] .spell-themed-rows::before{
+ background:var(--series-scene) bottom center/100% 240% no-repeat;
+ mask-image:linear-gradient(90deg,#000 3%,transparent 20%,transparent 80%,#000 97%);
+}
+.stage[data-art-series][data-game="link"] .series-original{filter:none}
+.stage[data-art-series] .game-top .prompt{
+ background-color:var(--series-paper);color:var(--series-ink);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--series-edge) 40%,transparent);
+}
+.stage[data-art-series] :is(.pair-board,.choice-plinth){
+ border-color:var(--series-edge);background:var(--series-ground);box-shadow:0 .8cqw var(--series-shade)
+}
+.stage[data-art-series] :is(.pair-card,.flip-card.face,.order-card,.order-slot,.group-bin.custom-bin,.bridge-answer,.puzzle-reference,.car-slot,.single-option):not(.paired):not(.filled):not(.good):not(.bad):not(.hot):not(.sel):not(.wrong-pair){
+ background-color:var(--series-paper);border-color:var(--series-edge);color:var(--series-ink);
+}
+.stage[data-art-series] .pair-card:not(.paired):not(.sel):not(.wrong-pair){background:var(--series-paper)}
+.stage[data-art-series] .scene-cta{
+ color:var(--series-ink);background:var(--series-ground);border-color:var(--series-paper);box-shadow:0 .8cqw var(--series-shade)
+}
+.stage[data-art-series] .feed-tray:not(.hot){border-color:var(--series-edge)}
+.stage[data-art-series="l1"][data-game="reading"]{
+ --chapter-bg:#e1f3cb;--chapter-ink:#274743;--chapter-paper:#fbfce8;--chapter-card:#fffff6;--chapter-accent:#34684e
+}
+.stage[data-art-series="en"][data-game="reading"]{
+ --chapter-bg:#f1ddbd;--chapter-ink:#543e33;--chapter-paper:#fff2da;--chapter-card:#fffaf0;--chapter-accent:#795635
+}
+.stage[data-art-series="l1"][data-game="selection"]{
+ --select-paper:#fbfce8;--select-ink:#274743;--select-accent:#34684e;--select-soft:#e1f3cb;--select-ground:#c4e5aa
+}
+.stage[data-art-series="en"][data-game="selection"]{
+ --select-paper:#fff2da;--select-ink:#543e33;--select-accent:#795635;--select-soft:#f1ddbd;--select-ground:#edd4ae
+}
+.stage[data-art-series="en"] :is(.pair-board,.reading-material,.reading-option-card,.selection-card){
+ background-image:radial-gradient(circle at 26% 31%,#875b3d11 0 .5px,transparent 1px);
+ background-size:5px 7px;
+}
+@media(max-width:760px){
+ .stage[data-art-series].faithful .game-top{background:var(--series-paper);border-color:var(--series-edge)}
+ .stage[data-art-series].faithful .game-top .prompt{box-shadow:none;background:none}
+}
+/* Keep scenery and objects within the same art direction. The scene artwork is
+   decorative; all live gameplay targets still sit on their original geometry. */
+.stage[data-art-series="l1"]{
+ --series-water:#7dd9e2;--series-bank:#b38358;--series-leaf:#62b979;--series-bench:#ffc269;
+ --series-bird:#67c6e9;--series-bird-wing:#438daf;
+}
+.stage[data-art-series="en"]{
+ --series-water:#9ecfc9;--series-bank:#ae7857;--series-leaf:#99ac65;--series-bench:#e8ad69;
+ --series-bird:#76aabb;--series-bird-wing:#4b8797;
+}
+.stage[data-art-series]:is([data-game="mole"],[data-game="drag"],[data-game="bridge"],[data-game="trace"],[data-game="find"]) .series-original{filter:none}
+.series-scene-detail{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}
+.series-mole-hole{
+ pointer-events:none;display:block;transform:scaleY(.78);border-radius:50%;
+ background:radial-gradient(ellipse at 50% 73%,#365555,#28494c 70%,#254344);
+ border:.52cqw solid #f8f3cd;box-shadow:0 .65cqw 0 var(--series-edge),inset 0 .7cqw .2cqw #24424366;
+}
+.stage[data-art-series="en"] .series-mole-hole{
+ background:radial-gradient(ellipse at 50% 72%,#855f4b,#563f35 72%);
+ border-color:#f7d5a6;box-shadow:0 .65cqw 0 #b88563,inset 0 .7cqw .3cqw #5f403666;
+}
+.series-bird{display:block;width:83%;margin:auto;pointer-events:none;filter:drop-shadow(0 1px 0 #fff8)}
+.stage[data-art-series="en"] .series-scene-detail{
+ filter:drop-shadow(0 1px 1px #775d3c50);
+}
+.stage[data-art-series] .series-fringe{opacity:.68}
+.stage[data-art-series="l1"]{--series-hippo:#f7b1af;--series-hippo-shade:#e18f95;--series-hippo-line:#a95866;--series-hippo-mouth:#8d455b}
+.stage[data-art-series="en"]{--series-hippo:#eeb1ad;--series-hippo-shade:#d39190;--series-hippo-line:#985d56;--series-hippo-mouth:#7f4c48}
+.stage[data-art-series="en"] .series-scene-detail{
+ background-image:radial-gradient(circle at 29% 31%,#78543a17 0 .55px,transparent 1px);
+ background-size:6px 7px;
+}
