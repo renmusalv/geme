@@ -547,7 +547,7 @@ function scheduleBubbleWave(delay){
 
 }
 const BUBBLE_BURST_MS=350;
-function burstBubble(i,b,wrong=false){
+function burstBubble(i,b){
  s.bubblePopped.add(i);
  b.disabled=true;
  const lane=b.parentNode;
@@ -557,7 +557,7 @@ function burstBubble(i,b,wrong=false){
  if(!motion)return;
  s.lastBubbleBurst=performance.now()+BUBBLE_BURST_MS;
  b.classList.add('bursting');
- const effect=el('span','bubble-burst'+(wrong?' bubble-burst-wrong':''));
+ const effect=el('span','bubble-burst');
  effect.setAttribute('aria-hidden','true');
  effect.append(el('i','bubble-rupture'));
  for(const [x,y,size] of [[-.57,-.3,.075],[-.28,-.58,.054],[.14,-.62,.083],[.48,-.42,.047],[.62,-.06,.071],[.53,.33,.051],[.2,.57,.076],[-.19,.61,.043],[-.55,.35,.086],[-.63,.03,.053]]){
@@ -568,6 +568,21 @@ function burstBubble(i,b,wrong=false){
  b.append(effect);
  after(()=>{effect.remove();b.classList.remove('bursting');},BUBBLE_BURST_MS);
 }
+const bubbleWrongAnimations=new WeakMap();
+function wobbleWrongBubble(b){
+ if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ const orb=b.querySelector('.bubble-glass-orb');
+ if(!orb?.animate)return;
+ bubbleWrongAnimations.get(orb)?.cancel();
+ bubbleWrongAnimations.set(orb,orb.animate([
+  {transform:'none'},
+  {transform:'translateX(-4px) rotate(-2deg)',offset:.20},
+  {transform:'translateX(4px) rotate(2deg)',offset:.43},
+  {transform:'translateX(-2px) rotate(-1deg)',offset:.68},
+  {transform:'translateX(1px)',offset:.84},
+  {transform:'none'}
+ ],{duration:280,easing:'ease-out',id:'bubble-wrong-wobble'}));
+}
 function tapBubble(i,b){
  if(s.ended||b.disabled||s.bubblePopped.has(i)||s.matched.has(i))return;
  if(!m.answer.includes(i)){
@@ -576,7 +591,7 @@ function tapBubble(i,b){
     if(s.ended){render();return;}
     b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
    }
-   burstBubble(i,b,true);
+   wobbleWrongBubble(b);
    if(s.ended){
     clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
     const stage=$('stage');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
