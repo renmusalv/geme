@@ -99,12 +99,24 @@ function coralDepthBubbles(){
   sweep.style.setProperty('--ray-time',seconds+'s');sweep.style.setProperty('--ray-phase',(-(now+i*4)%(2*seconds))+'s');sweep.style.setProperty('--ray-angle',(i%2?2.7:-2.7)+'deg');
   sweep.append(ns('path',{d:'M0 0 Q'+(width/2)+' -1 '+width+' 0 L'+(lean+width*2.1)+' '+length+' Q'+(lean+width)+' '+(length+4)+' '+lean+' '+length+' Z',fill:'url(#coral-light-falloff)'}));anchor.append(sweep);fx.append(anchor);
  }
- for(const [i,[x,y,r,travel,dx,time]] of [[19,99,2.2,57,6,13.6],[29,86,1.5,44,-4,17.9],[51,81,2.7,59,8,14.9],[336,91,2.4,51,-8,15.7],[355,100,1.55,54,7,12.9],[377,86,2.8,58,-5,18.1]].entries()){
-  const pos=ns('g',{transform:'translate('+x+' '+y+')'}),rise=ns('g',{class:'coral-depth-rise'});
-  rise.style.setProperty('--depth-time',time+'s');rise.style.setProperty('--depth-phase',(-(now+i*3.45)%time)+'s');
-  rise.style.setProperty('--depth-y',-travel+'px');rise.style.setProperty('--depth-x',dx+'px');
-  rise.append(ns('circle',{r,fill:'#c5f5ff','fill-opacity':'.16',stroke:'#ddfbff','stroke-opacity':'.72','stroke-width':'.53'}),ns('circle',{r:r*.22,cx:-r*.25,cy:-r*.39,fill:'#f5feff','fill-opacity':'.64'}));
-  pos.append(rise);fx.append(pos);
+ // Different sizes rise at different speeds. A separate eddy offsets each
+ // bubble sideways without adding stops or reversals to its upward motion.
+ const vents=[
+  [16,103,2.15,56,3.5,7.8,0.2],[27,96,1.38,61,-2.25,11.4,6.1],
+  [39,91,2.35,62,4.7,7.4,2.5],[53,83,1.56,49,-2.9,9.9,8.4],
+  [70,98,1.95,62,3.4,8.2,4.8],[325,88,1.37,46,-2.8,10.5,2.7],
+  [338,98,2.53,60,4.2,7.1,5.9],[353,104,1.61,63,-2.8,11.3,1.2],
+  [367,96,2.05,56,4.1,8.6,7.2],[383,88,2.58,57,-4.4,7.5,3.4]
+ ];
+ for(const [i,[x,y,r,travel,dx,time,offset]] of vents.entries()){
+  const pos=ns('g',{transform:'translate('+x+' '+y+')'}),rise=ns('g',{class:'coral-depth-rise'}),eddy=ns('g',{class:'coral-depth-eddy'});
+  const sway=2.1+(i%4)*.41;
+  rise.style.setProperty('--depth-time',time+'s');rise.style.setProperty('--depth-phase',(-((now+offset)%time))+'s');
+  rise.style.setProperty('--depth-y',-travel+'px');
+  eddy.style.setProperty('--depth-x',dx+'px');
+  eddy.style.setProperty('--eddy-time',sway+'s');eddy.style.setProperty('--eddy-phase',(-((now+offset)%(2*sway)))+'s');
+  eddy.append(ns('ellipse',{rx:r,ry:r*.94,fill:'#c5f5ff','fill-opacity':'.16',stroke:'#ddfbff','stroke-opacity':'.74','stroke-width':'.51'}),ns('circle',{r:r*.22,cx:-r*.25,cy:-r*.39,fill:'#f5feff','fill-opacity':'.64'}));
+  rise.append(eddy);pos.append(rise);fx.append(pos);
  }
  return fx;
 }

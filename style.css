@@ -711,14 +711,22 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 /* Distant bubbles only, behind all interactive pieces in the coral scene. */
 .coral-depth-bubbles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
 .coral-depth-rise{animation:coral-depth-rise var(--depth-time) linear var(--depth-phase) infinite}
+.coral-depth-eddy{animation:coral-depth-eddy var(--eddy-time) ease-in-out var(--eddy-phase) infinite alternate}
 @keyframes coral-depth-rise{
- 0%{opacity:0;transform:translate(0,0)}
- 15%{opacity:.66}
- 56%{transform:translate(calc(.3 * var(--depth-x)),calc(.56 * var(--depth-y)));opacity:.64}
- 82%{opacity:.48}
- 100%{opacity:0;transform:translate(var(--depth-x),var(--depth-y))}
+ 0%{opacity:0;transform:translateY(0) scale(.87)}
+ 16%{opacity:.70}
+ 71%{opacity:.62}
+ 89%{opacity:.25}
+ 100%{opacity:0;transform:translateY(var(--depth-y)) scale(1.13)}
 }
-@media(prefers-reduced-motion:reduce){.coral-depth-rise{animation:none;opacity:.25}}
+@keyframes coral-depth-eddy{
+ from{transform:translateX(calc(-.62 * var(--depth-x))) scaleX(.94)}
+ to{transform:translateX(var(--depth-x)) scaleX(1.065)}
+}
+@media(prefers-reduced-motion:reduce){
+ .coral-depth-rise,.coral-depth-eddy{animation:none}
+ .coral-depth-rise{opacity:.25}
+}
 .coral-ray-sweep{animation:coral-ray-sweep var(--ray-time) ease-in-out var(--ray-phase) infinite alternate;transform-origin:0 0}
 @keyframes coral-ray-sweep{
  from{opacity:.07;transform:translateX(-2px) rotate(calc(-1 * var(--ray-angle)))}
