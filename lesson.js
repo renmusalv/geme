@@ -68,13 +68,13 @@
   overlay.append(bar);stage.append(overlay);action.focus({preventScroll:true});
  }
  function addStageSkip(){
-  if(!run||run.switching||s.ended||s.bridgeSettling||s.bubbleGuide)return;
+  if(!run||run.switching||s.ended||s.bridgeSettling||s.guide)return;
   const control=button('lesson-skip lesson-skip-stage','跳过本题',skipQuestion);
   control.dataset.focus='lesson-stage-skip';stage.append(control);
  }
  function skipQuestion(){
   const lesson=run;
-  if(!lesson||lesson.switching||lesson.exiting||s.ended||s.bridgeSettling||s.bubbleGuide||lesson.resultIndex===lesson.index)return;
+  if(!lesson||lesson.switching||lesson.exiting||s.ended||s.bridgeSettling||s.guide||lesson.resultIndex===lesson.index)return;
   lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;globalThis.gameDataBoard?.close('skipped');
   s.ended=true;stopQuestion();
   try{window.speechSynthesis?.cancel();}catch{}
@@ -103,14 +103,14 @@
   d=game;c=config;
   $('title').textContent=d.name;$('summary').textContent='';
   skipButton.hidden=false;skipButton.disabled=false;reset();
-  if(s.bubbleGuide)skipButton.hidden=true;
+  if(s.guide)skipButton.hidden=true;
   else globalThis.gameDataBoard?.start(game.id);
   // Still in the Start, Continue or Skip click: mobile browsers may require user activation.
   readQuestionPrompt({automatic:true});
   const next=run.deck[run.index+1];if(next){const stageSkin=typeof nativeSkin==='function'?nativeSkin(next.game,next.config.skin):next.config.skin;const nextPlate=typeof courseSkinBackdrop==='function'&&courseSkinBackdrop(next.game,next.config.skin,next.config);const nextArt=SKINS[next.game.id]?.[stageSkin];if(nextPlate)prep(nextPlate);else if(nextArt)prep('assets/'+nextArt+'.webp');}
  }
- function startBubbleAfterGuide(){
-  if(!run||run.switching||run.exiting||d.id!=='bubble'||s.bubbleGuide||s.ended)return;
+ function startAfterGuide(){
+  if(!run||run.switching||run.exiting||s.guide||s.ended)return;
   skipButton.hidden=false;
   globalThis.gameDataBoard?.start(d.id);readQuestionPrompt({automatic:true});
  }
@@ -124,7 +124,7 @@
   stage.focus({preventScroll:true});
  }
  function summary(){
-  skipButton.hidden=true;clear();stage.replaceChildren();stage.classList.remove('faithful');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
+  skipButton.hidden=true;clear();stage.replaceChildren();stage.classList.remove('faithful','operation-guide-mode');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
   const wrap=el('section','lesson-summary');wrap.setAttribute('aria-label','学习结果');
   const skipped=run.results.filter(x=>x==='skipped').length,answered=run.results.length-skipped;
   wrap.append(el('div','lesson-sun','✦'),el('h3','',answered?'今天的学习完成啦！':'本次学习结束'),
@@ -151,7 +151,7 @@
    if(!run){const small=$('start-lesson-mobile');(small.offsetParent?small:$('start-lesson')).focus({preventScroll:true});}
   });
  }
- window.addEventListener('pageshow',e=>{if(e.persisted&&run&&!run.switching&&!run.exiting&&!s.ended&&!s.bubbleGuide)globalThis.gameDataBoard?.start(d.id);});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&run&&!run.switching&&!run.exiting&&!s.ended&&!s.guide)globalThis.gameDataBoard?.start(d.id);});
  function questionProgress(){return run?(run.index+1)+'/'+run.deck.length:null;}
  $('title').tabIndex=-1;
  $('start-lesson').onclick=$('start-lesson-mobile').onclick=()=>{
@@ -161,5 +161,5 @@
  };
  $('exit-lesson').onclick=exit;
  skipButton.onclick=skipQuestion;
- globalThis.lessonUI={open,leave,clear,finished,questionProgress,exit,addStageSkip,startBubbleAfterGuide,active:()=>!!run};
+ globalThis.lessonUI={open,leave,clear,finished,questionProgress,exit,addStageSkip,startAfterGuide,active:()=>!!run};
 })();

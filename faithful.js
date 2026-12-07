@@ -38,8 +38,9 @@ function naming(b,v){if(itemNames[v])b.setAttribute('aria-label',itemNames[v]);r
 const shotBaseRender=render;
 render=function(){
  const st=$('stage');st.classList.toggle('faithful',!['bubble','reading','selection'].includes(d.id));
- if(d.id!=='voice')$('voice-tools')?.replaceChildren();
+ if(d.id!=='voice'||s.guide)$('voice-tools')?.replaceChildren();
  shotBaseRender();
+ if(s.guide)return;
  if(d.id==='voice'&&isDefaultItems()&&c.prompt===d.prompt)st.dataset.spoken=d.prompt;
  if(d.id==='repeat'&&faithfulSkin()===1&&c.prompt===d.prompt)st.querySelector('.prompt-copy').textContent='点一点，打开惊喜礼盒。';
  if(d.id==='link'&&faithfulSkin()===1&&c.prompt===d.prompt){st.querySelector('.prompt-copy').textContent='找一找，给物品配上英文单词。';st.dataset.spoken='找一找，给物品配上英文单词。';}
