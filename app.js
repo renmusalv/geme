@@ -292,7 +292,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopMolePrompt();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -337,7 +337,8 @@ function reset(replayGuide=false){
  }
  if(d.id==='bubble'){say(hints[d.id]);nextBubbleWave();return;}
  say(hints[d.id]);
- if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}else render();
+ render();
+ if(d.id==='mole'&&!isLearning())readQuestionPrompt({automatic:true});
 }
 function speak(text,{automatic=false}={}){
  stopChoiceAudio();
@@ -357,6 +358,7 @@ function readQuestionPrompt({automatic=false}={}){
  const trial=bubbleVoice();
  if(trial){if(text)trial.readPrompt(text);return;}
  if(d.id==='selection'){selectionListenPrompt({automatic});return;}
+ if(d.id==='mole'&&!s.running&&!s.ended){readMolePrompt(text??c.prompt);return;}
  if(text)speak(text,{automatic});
 }
 function selected(i){s.selected=s.selected===i?null:i;render();}
@@ -792,7 +794,6 @@ function enterAfterGuide({keyboard=false,delay=400}={}){
   if(s.guide!==guide)return;
   s.guide=null;say(hints[d.id]);
   if(d.id==='bubble')nextBubbleWave();
-  else if(d.id==='mole'&&isLearning()){s.running=true;render();scheduleMole(230);}
   else render();
   if(keyboard)$('stage').focus({preventScroll:true});
   if(guide.mode==='lesson')globalThis.lessonUI?.startAfterGuide();
@@ -860,6 +861,49 @@ function nextMoleEntry(answer,distractors,previous,random=Math.random){
  const unused=distractors.filter(x=>x!==previous?.item),pool=unused.length?unused:distractors;
  const hole=holes[Math.floor(random()*holes.length)], item=kind==='target'?targetPool[Math.floor(random()*targetPool.length)]:pool[Math.floor(random()*pool.length)];
  return {hole,item,lastTarget:kind==='target'?item:lastTarget,kind,run:previous?.kind===kind?previous.run+1:1,status:''};
+}
+// Only the current question's initial narration can unlock the game.
+function stopMolePrompt(){
+ const intro=s?.moleIntro;
+ if(!intro)return;
+ s.moleIntro=null;
+ for(const id of [intro.watch,intro.fallback]){clearTimeout(id);timers.delete(id);}
+ if(intro.utterance)try{window.speechSynthesis?.cancel();}catch{}
+}
+function readMolePrompt(text){
+ stopMolePrompt();
+ const question=s,rev=generation;
+ const intro={utterance:null,watch:null,fallback:null};
+ s.moleIntro=intro;stopChoiceAudio();
+ const live=()=>generation===rev&&s===question&&d.id==='mole'&&s.moleIntro===intro&&!s.guide&&!s.ended&&!s.running;
+ const start=()=>{
+  if(!live())return;
+  intro.utterance=null;stopMolePrompt();s.running=true;
+  say(hints.mole);scheduleMole(230);
+ };
+ const unsupported=()=>{
+  if(!live()||intro.fallback)return;
+  clearTimeout(intro.watch);timers.delete(intro.watch);
+  intro.utterance=null;
+  say('语音未能播放，先看一下题目。','notice',false);
+  intro.fallback=after(start,Math.min(6500,Math.max(2000,[...text].length*220)));
+ };
+ const synth=window.speechSynthesis;
+ if(!synth||!text){unsupported();return;}
+ try{
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang=/[\u3400-\u9fff]/.test(text)?'zh-CN':'en-US';
+  const voice=synth.getVoices().find(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase());
+  if(voice)u.voice=voice;
+  u.onend=start;u.onerror=unsupported;
+  // If autoplay was neither accepted nor rejected, don't leave the game stuck.
+  const watch=()=>{
+   if(!live())return;
+   if(synth.speaking&&!synth.paused){intro.watch=after(watch,4000);return;}
+   synth.cancel();unsupported();
+  };
+  synth.cancel();intro.utterance=u;intro.watch=after(watch,4300);synth.speak(u);
+ }catch{unsupported();}
 }
 function cancelMole(){
  clearTimeout(moleAction);timers.delete(moleAction);moleAction=null;
@@ -1224,5 +1268,8 @@ $('mobile-settings').onclick=()=>{
 };
 }
 else $('bubble-trial-skin').onchange=openGame;
-window.addEventListener('pagehide',()=>{stopBubbleGuideVoice();stopIO();});
+window.addEventListener('pagehide',()=>{stopMolePrompt();stopBubbleGuideVoice();stopIO();});
+window.addEventListener('pageshow',e=>{
+ if(e.persisted&&d?.id==='mole'&&s&&!s.guide&&!s.ended&&!s.running&&!s.moleIntro)readQuestionPrompt({automatic:true});
+});
 window.addEventListener('DOMContentLoaded',openGame,{once:true});

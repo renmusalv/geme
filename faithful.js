@@ -132,8 +132,6 @@ PLAY.mole=()=>{
  }
  const guide=s.guide;
  if(guide){x.classList.add('mole-guide-scene');x.setAttribute('aria-label','打地鼠新手练习');x.dataset.tapFeedbackIgnore='';}
- const readyToStart=!guide&&!s.running&&!s.ended&&!isLearning();
- if(readyToStart){const b=rectButton(x,'开始',()=>{s.running=true;say('游戏开始，看到目标就点。');popMole();},[161,59,78,31],'scene-cta');b.setAttribute('aria-label','开始');}
  const entries=guide?[{hole:1,item:m.answer[0]}]:s.moleSlots;
  for(const entry of entries){
   const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
