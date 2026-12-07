@@ -904,3 +904,20 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .stage.operation-guide-mode[data-game] .game-top{pointer-events:none;background:transparent}
 .stage.operation-guide-mode[data-game] .game-top button{pointer-events:auto}
 @media (max-width:760px){.stage.operation-guide-mode[data-game]{min-height:clamp(196px,52vw,285px)}}
+
+/* The whack-a-mole tutorial is a real target in the original scene's center
+   middle hole, not a second board. Its pointer stays outside the art mask. */
+.mole-shot.mole-guide-scene .mole-guide-hand{
+ position:absolute;z-index:5;right:auto;bottom:auto;overflow:visible;pointer-events:none;
+}
+.mole-shot.mole-guide-scene .mole-guide-target:not(.coral-mole):not(.mole-retreat){
+ animation:mole-guide-rise .33s cubic-bezier(.17,.66,.39,1) both;
+}
+.mole-guide-cleared .mole-guide-hand{display:none}
+@keyframes mole-guide-rise{
+ from{opacity:.25;transform:translateY(50%) scale(.92);clip-path:inset(0 0 85% 0)}
+ to{opacity:1;transform:none;clip-path:inset(0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .mole-shot.mole-guide-scene .mole-guide-target:not(.mole-retreat){animation:none}
+}

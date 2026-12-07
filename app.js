@@ -410,7 +410,7 @@ function render(){
  else if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
  else{prompt.prepend(listen);head.append(back,prompt,progress);}
 
- delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&d.id!=='bubble'?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
+ delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){

@@ -130,12 +130,24 @@ PLAY.mole=()=>{
   const sand=currentCourseSkin()==='l1';
   for(const [i,h] of holes.entries())x.append(framed(sand?sandMoleHole(i):el('i','series-mole-hole'),...h));
  }
- const readyToStart=!s.running&&!s.ended&&!isLearning();
+ const guide=s.guide;
+ if(guide){x.classList.add('mole-guide-scene');x.setAttribute('aria-label','打地鼠新手练习');x.dataset.tapFeedbackIgnore='';}
+ const readyToStart=!guide&&!s.running&&!s.ended&&!isLearning();
  if(readyToStart){const b=rectButton(x,'开始',()=>{s.running=true;say('游戏开始，看到目标就点。');popMole();},[161,59,78,31],'scene-cta');b.setAttribute('aria-label','开始');}
- for(const entry of s.moleSlots){
+ const entries=guide?[{hole:1,item:m.answer[0]}]:s.moleSlots;
+ for(const entry of entries){
   const [hx,hy,hw]=holes[entry.hole],bomb=entry.item===MOLE_BOMB,v=bomb?'炸弹':m.items[entry.item],key=bomb?'bomb':moleKey(v);
   const art=key==='apple'?[163,77,73,66]:key==='banana'?[270,139,74,67]:null;
-  const activate=(event)=>tapMole(entry,b,event);
+  const activate=(event)=>{
+   if(!guide){tapMole(entry,b,event);return;}
+   if(s.guide!==guide||guide.popping)return;
+   showMoleWhack(b,event);
+   b.disabled=true;b.classList.add('mole-hit');
+   const badge=el('span','mole-feedback','✓');badge.setAttribute('aria-hidden','true');b.append(badge);
+   x.classList.add('mole-guide-cleared');
+   after(()=>b.classList.add('mole-retreat'),220);
+   enterAfterGuide({keyboard:event.detail===0,delay:485});
+  };
   const b=classic?coralMoleSlot(x,entry,v,activate,key,coral?CORAL_MOLE_RIMS:COOKIE_MOLE_RIMS):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
   b.onclick=activate; // Preserve pointer coordinates; keyboard clicks use the target center.
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;
@@ -153,6 +165,12 @@ PLAY.mole=()=>{
    }else setFont(content,bomb?42:[...v].length>9?12:[...v].length>4?16:24);
   }
   b.disabled||=Boolean(entry.status);
+  if(guide){
+   b.classList.add('mole-guide-target');b.setAttribute('aria-label','练习，点一下：'+v);
+   const hand=makeGuideHand();
+   hand.classList.add('mole-guide-hand');
+   x.append(framed(hand,hx+hw*.60,hy-35,30,38));
+  }
  }
  return x;
 };

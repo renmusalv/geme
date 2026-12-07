@@ -206,10 +206,6 @@
    const path=el('div','operation-bridge');
    path.setAttribute('aria-hidden','true');path.append(el('span','operation-walker','🐾'),el('i','operation-stone'));
    board.append(b,path);focusCue(b);
-  } else if(id==='mole'){
-   const hole=el('div','operation-hole');
-   const b=control('🐹','点冒出来的目标',e=>tapped(e,'★'),'operation-mole');
-   hole.append(b);board.append(hole);focusCue(b);
   } else {
    const b=control(id==='find'?'✦':'★',id==='find'?'点选场景里的目标':'点选一个答案',e=>tapped(e),id==='find'?'operation-find':'');
    if(id==='selection'){
