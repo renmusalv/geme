@@ -272,7 +272,7 @@ $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value=
 }
 $('restart').onclick=()=>reset();
 const bubbleGuideReplay=$('replay-bubble-guide');
-if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d?.id==='bubble'&&!isLearning()){reset(true);readQuestionPrompt({automatic:true});}};
+if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d?.id==='bubble'&&!isLearning())reset(true);};
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
 const answerTypes=new Set(['good','bad','progress','notice']);
 function paintFeedback(hint){
@@ -292,8 +292,29 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
+let bubbleGuideVoice=null;
+function stopBubbleGuideVoice(){
+ if(!bubbleGuideVoice)return;
+ bubbleGuideVoice=null;
+ try{window.speechSynthesis?.cancel();}catch{}
+}
+function playBubbleGuideVoice(guide){
+ if(guide.voiceAttempted||guide.popping||!window.speechSynthesis)return;
+ guide.voiceAttempted=true;
+ try{
+  const cue=new SpeechSynthesisUtterance('跟着小手，点一下！');
+  cue.lang='zh-CN';cue.rate=.88;cue.pitch=1.08;
+  const voices=window.speechSynthesis.getVoices();
+  const voice=voices.find(v=>/^zh[-_]CN$/i.test(v.lang)&&v.localService)
+   ||voices.find(v=>/^zh[-_]CN$/i.test(v.lang));
+  if(voice)cue.voice=voice;
+  cue.onend=cue.onerror=()=>{if(bubbleGuideVoice===cue)bubbleGuideVoice=null;};
+  window.speechSynthesis.cancel();bubbleGuideVoice=cue;
+  window.speechSynthesis.speak(cue);
+ }catch{bubbleGuideVoice=null;}
+}
 const bubbleGuideKey=mode=>'gameplay-lab-bubble-guide-v1:'+mode;
 function hasSeenBubbleGuide(mode){
  if(bubbleGuideSeen.has(mode))return true;
@@ -310,7 +331,7 @@ function reset(replayGuide=false){
  if(d.id==='bubble'){
   const mode=isLearning()?'lesson':'preview';
   if(!bubbleVoiceTrial&&(replayGuide===true||!hasSeenBubbleGuide(mode))){
-   s.bubbleGuide={mode,popping:false};say('练习不计分，点破泡泡就开始。');render();return;
+   s.bubbleGuide={mode,popping:false};say('跟着小手点一下，练习不计分。');render();playBubbleGuideVoice(s.bubbleGuide);return;
   }
   say(hints[d.id]);nextBubbleWave();return;
  }
@@ -330,6 +351,7 @@ function speak(text,{automatic=false}={}){
  }catch{unavailable();}
 }
 function readQuestionPrompt({automatic=false}={}){
+ if(s?.bubbleGuide)return;
  const stage=$('stage'),text=stage.dataset.spoken||stage.querySelector('.game-top .prompt-copy')?.textContent;
  const trial=bubbleVoice();
  if(trial){if(text)trial.readPrompt(text);return;}
@@ -766,7 +788,7 @@ function renderBubbleGuide(){
  const b=button('tile bubble float-bubble glass-bubble bubble-guide-target','',event=>{
   const guide=s.bubbleGuide;
   if(!guide||guide.popping)return;
-  guide.popping=true;completeBubbleGuide(guide.mode);animateBubbleBurst(b);
+  guide.popping=true;stopBubbleGuideVoice();completeBubbleGuide(guide.mode);animateBubbleBurst(b);
   lane.classList.add('guide-popped');
   const moveFocus=event.detail===0;
   after(()=>{
@@ -780,7 +802,7 @@ function renderBubbleGuide(){
  });
  const label=m.items[m.answer[0]];
  paintBubbleContent(b,label);
- b.setAttribute('aria-label','点破练习泡泡：'+(Object.hasOwn(ANIMAL_TOKEN,label)?ANIMAL_LABEL[ANIMAL_TOKEN[label]]:label));
+ b.setAttribute('aria-label','练习，点一下：'+(Object.hasOwn(ANIMAL_TOKEN,label)?ANIMAL_LABEL[ANIMAL_TOKEN[label]]:label));
  const halo=el('span','bubble-guide-halo');halo.setAttribute('aria-hidden','true');
  const hand=ns('svg',{viewBox:'0 0 76 94',class:'bubble-guide-hand','aria-hidden':'true',focusable:'false'});
  hand.append(
@@ -1191,5 +1213,5 @@ $('mobile-settings').onclick=()=>{
 };
 }
 else $('bubble-trial-skin').onchange=openGame;
-window.addEventListener('pagehide',stopIO);
+window.addEventListener('pagehide',()=>{stopBubbleGuideVoice();stopIO();});
 window.addEventListener('DOMContentLoaded',openGame,{once:true});
