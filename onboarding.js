@@ -17,11 +17,9 @@
   trace:'从亮点开始，沿着线画过去！',
   puzzle:'按住这一块，拖进空位！',
   voice:'点小话筒，然后说出你的答案！',
-  link:'先点一张，再点和它配对的那张！',
-  reading:'先听一听，再点一下！',
-  selection:sayTap
+  link:'先点一张，再点和它配对的那张！'
  });
- function render(id,{el,button,ns,makeHand,finish,later,speak}){
+ function render(id,{el,button,ns,makeHand,finish,later}){
   const area=el('section','operation-guide operation-guide--'+id);
   area.setAttribute('aria-label','新手操作练习');
   area.dataset.tapFeedbackIgnore='';
@@ -184,16 +182,6 @@
     if(count===3)tapped(e,'★');
    },'operation-star');
    board.append(b,dots);focusCue(b);
-  } else if(id==='reading'){
-   const row=el('div','operation-row operation-read');
-   let heard=false;
-   const speaker=control('♪','听一听',()=>{
-    if(done)return;heard=true;speaker.classList.add('is-armed');focusCue(answer);speak('你好呀！');
-   },'operation-speak');
-   const image=el('img');image.src='figma-prompt-speaker.svg';image.alt='';
-   speaker.querySelector('.operation-icon').replaceChildren(image);
-   const answer=control('☀','点一下选项',e=>{if(heard)tapped(e);});
-   row.append(speaker,arrow(),answer);board.append(row);focusCue(speaker);
   } else if(id==='voice'){
    const b=control('','试点话筒，本次练习不录音',e=>{b.classList.add('operation-bounce');success(e,540);},'operation-mic');
    const svg=ns('svg',{viewBox:'0 0 48 48','aria-hidden':'true',focusable:'false'});
@@ -208,10 +196,7 @@
    board.append(b,path);focusCue(b);
   } else {
    const b=control(id==='find'?'✦':'★',id==='find'?'点选场景里的目标':'点选一个答案',e=>tapped(e),id==='find'?'operation-find':'');
-   if(id==='selection'){
-    const option=el('span','operation-sample-option','☁');option.setAttribute('aria-hidden','true');
-    const row=el('div','operation-row');row.append(b,option);board.append(row);
-   }else board.append(b);
+   board.append(b);
    focusCue(b);
   }
   area.append(board);return area;
