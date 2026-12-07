@@ -790,8 +790,8 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 }
 .bubble-guide-hand{
  pointer-events:none;position:absolute;z-index:3;width:48%;left:62%;top:56%;
- transform-origin:42% 15%;transform:translate(3%,8%) rotate(-13deg);
- filter:drop-shadow(1px 3px 1px #21344955);animation:guide-hand 1.65s ease-in-out infinite;
+ transform-origin:41% 8%;transform:translate(3%,8%) rotate(-13deg);
+ filter:drop-shadow(1px 2px 2px #50362633);animation:guide-hand 1.65s ease-in-out infinite;
 }
 .guide-popped :is(.bubble-guide-halo,.bubble-guide-hand){display:none}
 @keyframes guide-halo{0%,100%{opacity:.50;scale:1.035}42%,60%{opacity:.95;scale:1}}

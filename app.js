@@ -371,9 +371,8 @@ function render(){
   d.id==='bubble'&&baseSkin===1&&!bubbleVoiceTrial?'bubble-cloud-footing.webp':null, bg=SKINS[d.id]?.[baseSkin];
  const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
  stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
- const text=s.bubbleGuide?'点一下泡泡！':d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
+ const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
  const head=el('div','game-top'+(bubbleVoiceTrial?'':' prompt-audio-rail')),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');
- if(s.bubbleGuide)copy.setAttribute('aria-live','polite');
  if([...text].length>24)copy.tabIndex=0;
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');
  prompt.append(copy);
@@ -383,7 +382,8 @@ function render(){
    const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=!bubbleVoiceTrial&&control===listen?73:48;icon.height=icon.width;
    control.append(icon);control.title=label;control.setAttribute('aria-label',label);
  }
- if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
+ if(s.bubbleGuide)head.append(back,progress);
+ else if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
  else{prompt.prepend(listen);head.append(back,prompt,progress);}
 
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(PLAY[d.id]());stage.append(head,body);
@@ -752,8 +752,6 @@ function renderBubbleGuide(){
   if(!guide||guide.popping)return;
   guide.popping=true;completeBubbleGuide(guide.mode);animateBubbleBurst(b);
   lane.classList.add('guide-popped');
-  const hint=$('stage').querySelector('.prompt-copy');
-  if(hint)hint.textContent='点中了！';
   const moveFocus=event.detail===0;
   after(()=>{
    if(s.bubbleGuide!==guide)return;
@@ -769,8 +767,12 @@ function renderBubbleGuide(){
  const halo=el('span','bubble-guide-halo');halo.setAttribute('aria-hidden','true');
  const hand=ns('svg',{viewBox:'0 0 76 94',class:'bubble-guide-hand','aria-hidden':'true',focusable:'false'});
  hand.append(
-  ns('path',{d:'M33 84c-7-4-13-10-17-17L8 54c-3-6 2-12 8-9l10 6V15a7 7 0 0 1 14 0v27c2-6 11-6 13 0 4-4 11-1 12 4 5-2 9 3 9 8l-3 20c-1 6-6 11-9 13-7 5-24 4-29-3Z',fill:'#fff2d8',stroke:'#384153','stroke-width':3.4,'stroke-linejoin':'round'}),
-  ns('path',{d:'M40 42v10m13-10v11m12-7v10',fill:'none',stroke:'#bd896e','stroke-width':2.7,'stroke-linecap':'round'})
+  // Rounded cartoon mitten: the fingertip remains the animation anchor.
+  ns('path',{d:'M28 71Q45 76 64 68L66 81Q65 89 51 91L36 91Q27 90 27 84Z',fill:'#ffd27a',stroke:'#965d43','stroke-width':3,'stroke-linejoin':'round'}),
+  ns('path',{d:'M33 78Q46 82 59 77',fill:'none',stroke:'#fff1bc','stroke-width':3.5,'stroke-linecap':'round'}),
+  ns('path',{d:'M28 72Q22 69 19 64L8 51C2 44 8 36 15 39Q19 40 23 46L22 20C21 11 25 6 31 6C38 6 41 11 41 18L40 38C44 32 52 34 54 40C60 36 66 40 67 46C73 45 76 50 74 57L71 66C68 75 58 79 47 79C38 79 32 77 28 72Z',fill:'#fff3dc',stroke:'#965d43','stroke-width':3,'stroke-linejoin':'round'}),
+  ns('path',{d:'M9 47Q13 50 17 55L25 65Q35 75 49 74Q64 74 71 64C68 74 58 78 47 78Q31 78 24 70L10 52Q8 50 9 47Z',fill:'#ffddbc'}),
+  ns('path',{d:'M28 17Q28 13 31 12M24 49Q27 52 28 56M42 44Q46 43 48 46M56 48Q59 47 60 50',fill:'none',stroke:'#d69d7c','stroke-width':2.3,'stroke-linecap':'round'})
  );
  lane.append(b,halo,hand);field.append(lane);return field;
 }
