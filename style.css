@@ -783,6 +783,9 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .stage[data-game="bubble"] .bubble-guide-lane .bubble-guide-target{
  width:100%;height:100%;max-width:none;touch-action:manipulation;pointer-events:auto;
 }
+.stage[data-game="bubble"] .bubble-guide-lane .bubble-guide-target.word-bubble{
+ font-size:clamp(10px,calc(clamp(22px,6.2cqw,52px)*var(--label-scale,1)),52px);
+}
 .stage[data-game="bubble"] .bubble-guide-lane.popped .bubble-guide-target{pointer-events:none}
 .bubble-guide-halo{
  position:absolute;pointer-events:none;inset:-8%;border:2px solid #fff;

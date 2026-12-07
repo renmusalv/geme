@@ -744,6 +744,22 @@ function tapBubble(i,b){
   }
  }
 }
+function paintBubbleContent(b,label){
+ if(!bubbleSprite(b,label)){
+  // Reserve more space for an isolated letter, picture, or vocabulary word.
+  const length=[...label].length;
+  const scale=length<=2?1:length<=5?.77:length<=9?.62:length<=20?.48:.33;
+  b.style.setProperty('--label-scale',String(scale));b.classList.add('word-bubble');
+  const content=el('span','bubble-label',label);b.replaceChildren(content);
+  b.setAttribute('aria-label','泡泡 '+label);b.title=label;
+ }
+ if(!bubbleVoiceTrial){
+  b.classList.add('glass-bubble');
+  const orb=el('span','bubble-glass-orb');
+  orb.append(...b.childNodes);
+  b.append(orb);
+ }
+}
 function renderBubbleGuide(){
  const field=el('div','bubble-field bubble-guide-area'),lane=el('div','bubble-lane bubble-guide-lane');
  lane.dataset.tapFeedbackIgnore='';
@@ -762,8 +778,9 @@ function renderBubbleGuide(){
    else readQuestionPrompt({automatic:true});
   },globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?360:600);
  });
- b.setAttribute('aria-label','点破练习泡泡');
- b.append(el('span','bubble-glass-orb'));
+ const label=m.items[m.answer[0]];
+ paintBubbleContent(b,label);
+ b.setAttribute('aria-label','点破练习泡泡：'+(Object.hasOwn(ANIMAL_TOKEN,label)?ANIMAL_LABEL[ANIMAL_TOKEN[label]]:label));
  const halo=el('span','bubble-guide-halo');halo.setAttribute('aria-hidden','true');
  const hand=ns('svg',{viewBox:'0 0 76 94',class:'bubble-guide-hand','aria-hidden':'true',focusable:'false'});
  hand.append(
@@ -790,20 +807,7 @@ PLAY.bubble=()=>{
    slot.style.setProperty('--skew',((lane%4)*13-17)+'px');
    slot.style.setProperty('--bubble-time',s.bubbleDrift[index]+'ms');
    const label=m.items[i],b=tile(label,()=>tapBubble(i,b),'bubble float-bubble');
-   if(!bubbleSprite(b,label)){
-    // Reserve more space for an isolated letter, picture, or vocabulary word.
-    const length=[...label].length;
-    const scale=length<=2?1:length<=5?.77:length<=9?.62:length<=20?.48:.33;
-    b.style.setProperty('--label-scale',String(scale));b.classList.add('word-bubble');
-    const content=el('span','bubble-label',label);b.replaceChildren(content);
-    b.setAttribute('aria-label','泡泡 '+label);b.title=label;
-   }
-   if(!bubbleVoiceTrial){
-    b.classList.add('glass-bubble');
-    const orb=el('span','bubble-glass-orb');
-    orb.append(...b.childNodes);
-    b.append(orb);
-   }
+   paintBubbleContent(b,label);
    slot.addEventListener('animationend',e=>{if(e.target===slot&&e.animationName==='bubble-float'){slot.classList.add('drifted');b.disabled=true;}});
    b.dataset.focus='choice-'+i;
    b.disabled||=s.bubblePopped.has(i)||s.matched.has(i);if(s.bubblePopped.has(i)||s.matched.has(i))slot.classList.add('popped');
