@@ -943,3 +943,23 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 @keyframes scene-guide-nudge{0%,100%{translate:0 0}46%{translate:5px 6px}}
 @keyframes scene-guide-glow{0%,100%{opacity:.61}47%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.scene-guide-hand,.scene-guide-focus::after,.scene-mouth-cue,.scene-trace-glide,.scene-trace-ping{animation:none}}
+
+/* Figma grass skin: the stage is an empty meadow; every mole is interactive. */
+.mole-grass-well{pointer-events:none;clip-path:polygon(0 0,100% 0,100% 87%,92% 93%,80% 97%,63% 100%,37% 100%,20% 97%,8% 93%,0 87%)}
+.mole-shot .mole-grass-person{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;pointer-events:auto}
+.mole-grass-character{position:absolute;inset:0 4%;background-repeat:no-repeat;pointer-events:none}
+.mole-grass-fruit{position:absolute;left:34%;top:51%;width:32%;height:30%;background-repeat:no-repeat;pointer-events:none}
+.mole-grass-label{position:absolute;inset:52% 17% 9%;display:grid;place-items:center;align-content:center;color:#583018;font-size:4.8cqw;line-height:1.03;font-weight:950;overflow-wrap:anywhere;pointer-events:none}
+.mole-grass-label.with-fruit{inset:80% 15% 6%;font-size:3.6cqw}
+.mole-grass-label.mole-grass-long{font-size:3.1cqw}
+.mole-grass-bomb-art{display:block;font-size:9cqw;filter:drop-shadow(0 .55cqw .25cqw #02344c45)}
+.mole-grass-person .mole-feedback{right:10%;top:10%}
+.mole-grass-person.mole-hit .mole-grass-character{filter:drop-shadow(0 0 .8cqw #75ffa8)}
+.mole-grass-person.mole-miss .mole-grass-character{filter:drop-shadow(0 0 .8cqw #ff875e)}
+.mole-whack-grass{width:clamp(50px,20.7cqw,182px);aspect-ratio:442/420;translate:-16% -27%;transform-origin:16% 27%}
+.mole-whack-grass .mole-whack-icon{position:absolute;inset:0;background-repeat:no-repeat;filter:none;transform-origin:68% 70%;animation:mole-grass-toy-hit .32s ease-out both}
+.mole-whack-grass .mole-whack-impact{left:-7%;top:-13%;transform-origin:22% 23%}
+@keyframes mole-grass-toy-hit{0%{opacity:.85;transform:translateY(-20%) rotate(24deg)}34%{opacity:1;transform:translateY(1%) rotate(-6deg)}62%{opacity:1;transform:translateY(-4%) rotate(2deg)}100%{opacity:0;transform:translateY(-10%) rotate(10deg)}}
+@media(prefers-reduced-motion:reduce){.mole-whack-grass .mole-whack-icon{animation:none;transform:none}}
+
+.mole-grass-fruit.fruit-only{left:29%;top:55%;width:42%;height:35%}

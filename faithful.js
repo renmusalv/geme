@@ -121,8 +121,35 @@ function coralDepthBubbles(){
  }
  return fx;
 }
+// Exact fills from the Figma grass illustration; board, toy and option content
+// are rendered independently so the sample never reveals the formal answer.
+function grassMoleArt(node,[x,y,w,h]){
+ Object.assign(node.style,{backgroundImage:'url("mole-grass-sprites.webp")',backgroundSize:(1430/w*100)+'% '+(462/h*100)+'%',backgroundPosition:(100*x/(1430-w))+'% '+(100*y/(462-h))+'%'});
+ return node;
+}
+const grassMoleHoles=[[92,130],[200,130],[308,130],[91,189],[200,189],[309,189]];
+function grassMoleSlot(sceneNode,entry,v,activate,key){
+ const [cx,cy]=grassMoleHoles[entry.hole];
+ const well=framed(el('div','mole-grass-well'),cx-40,cy-60,80,73);
+ const b=markButton(v,activate,'mole-person mole-grass-person');
+ sceneNode.append(well);well.append(b);b.replaceChildren();
+ if(key==='bomb'){
+  b.classList.add('mole-bomb','mole-grass-bomb');
+  b.append(el('span','mole-grass-bomb-art','💣'));
+ }else{
+  b.append(grassMoleArt(el('span','mole-grass-character'),[481,10,485,401]));
+  const crop=key==='apple'?[1235,0,159,148]:key==='banana'?[1017,12,131,111]:null;
+  const fruitOnly=crop&&/^[🍎🍌]$/u.test(v.trim());
+  if(crop)b.append(grassMoleArt(el('span','mole-grass-fruit'+(fruitOnly?' fruit-only':'')),crop));
+  if(fruitOnly)return b;
+  const label=el('span','mole-grass-label'+(crop?' with-fruit':''),v);
+  if([...v].length>10)label.classList.add('mole-grass-long');
+  b.append(label);
+ }
+ return b;
+}
 PLAY.mole=()=>{
- const classic=!courseThemed(), coral=classic&&faithfulSkin()===0;
+ const grass=c.skin===MOLE_GRASS_SKIN,classic=!grass&&!courseThemed(),coral=classic&&faithfulSkin()===0;
  const x=scene('mole-shot'),holes=[[48,109,84,44],[155,109,87,44],[264,109,88,44],[48,165,84,45],[155,165,89,45],[263,165,89,45]];
  if(coral)x.append(coralDepthBubbles());
  if(typeof currentCourseSkin==='function'&&currentCourseSkin()){
@@ -146,10 +173,11 @@ PLAY.mole=()=>{
    after(()=>b.classList.add('mole-retreat'),220);
    enterAfterGuide({keyboard:event.detail===0,delay:485});
   };
-  const b=classic?coralMoleSlot(x,entry,v,activate,key,coral?CORAL_MOLE_RIMS:COOKIE_MOLE_RIMS):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
+  const b=grass?grassMoleSlot(x,entry,v,activate,key):classic?coralMoleSlot(x,entry,v,activate,key,coral?CORAL_MOLE_RIMS:COOKIE_MOLE_RIMS):rectButton(x,v,activate,[hx+6,hy-32,hw-12,62],'mole-person');
   b.onclick=activate; // Preserve pointer coordinates; keyboard clicks use the target center.
   b.setAttribute('aria-label','出现 '+(bomb?'炸弹':v));b.dataset.focus='mole-'+entry.hole;
-  if(classic&&CORAL_MOLE_ART[key])coralSprite(b,key);
+  if(grass){ /* Layered grass silhouette already uses the actual option text. */ }
+  else if(classic&&CORAL_MOLE_ART[key])coralSprite(b,key);
   else if(art)sprite(b,art,'polygon(10% 100%,0 86%,5% 60%,9% 38%,23% 14%,42% 0,61% 0,79% 14%,92% 39%,96% 61%,100% 84%,91% 100%)');
   else {
    b.classList.add(bomb?'mole-bomb':'custom-pop');const content=el('span','mole-custom-label',bomb?'💣':v);
@@ -167,7 +195,7 @@ PLAY.mole=()=>{
    b.classList.add('mole-guide-target');b.setAttribute('aria-label','练习，点一下：'+v);
    const hand=makeGuideHand();
    hand.classList.add('mole-guide-hand');
-   x.append(framed(hand,hx+hw*.60,hy-35,30,38));
+   x.append(framed(hand,...(grass?[grassMoleHoles[entry.hole][0]+21,grassMoleHoles[entry.hole][1]-46,27,36]:[hx+hw*.60,hy-35,30,38])));
   }
  }
  return x;

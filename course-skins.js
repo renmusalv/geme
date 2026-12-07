@@ -9,10 +9,11 @@ const COURSE_SKIN_NAMES={
  link:['海边寻物','玩具修理台'],reading:['流动绘本车','帐篷故事角'],selection:['粉笔游戏场','教室地垫']
 };
 function courseSkin(game,skin){
- const labels=COURSE_SKIN_NAMES[game?.id], start=game?.skins.length-2;
+ const labels=COURSE_SKIN_NAMES[game?.id], start=game?.skins.length-(game?.id==='mole'?3:2);
  if(!labels||skin<start||skin>start+1)return null;
  return skin===start?'l1':'en';
 }
+const MOLE_GRASS_SKIN=4; // Append only: existing saved indices 0–3 stay stable.
 function nativeSkin(game,skin){return courseSkin(game,skin)?0:skin;}
 const COURSE_FEED_SCENES={
  l1:{image:'skin-drag-l1-riverside.webp',mouth:[207,129],drop:[160,78,120,77],heart:[283,61,34,32]},
@@ -40,6 +41,7 @@ function decorateCourseSkin(stage,edition,art,game){
 for(const game of CATALOG){
  const labels=COURSE_SKIN_NAMES[game.id];
  if(labels)game.skins.push('阅读 L1 · '+labels[0],'英语 · '+labels[1]);
+ if(game.id==='mole')game.skins.push('欢乐草地');
 }
 // The independent voice experiment does not load this file.
 
