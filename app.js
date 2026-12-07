@@ -979,35 +979,20 @@ function showMoleWhack(control,event){
  const y=((pointer?event.clientY:b.top+b.height*.42)-view.top)/view.height*100;
  const fx=el('span','mole-whack');fx.setAttribute('aria-hidden','true');fx.style.left=x+'%';fx.style.top=y+'%';
  fx.style.setProperty('--whack-side',x>66?'-1':'1');
- if(c.skin===MOLE_GRASS_SKIN){
-  fx.classList.add('mole-whack-grass');
-  const toy=el('i','mole-whack-icon');grassMoleArt(toy,[0,0,442,420]);fx.append(toy);
-  const rays=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-impact',focusable:'false'});
-  for(const d of ['M7 30 1 19 20 24Z','M16 19 12 5 30 16Z','M29 12 35 1 40 15Z'])
-   rays.append(ns('path',{d,fill:'#ff9a18',stroke:'#fffdf2','stroke-width':2.6,'stroke-linejoin':'round'}));
-  fx.prepend(rays);stage.append(fx);after(()=>fx.remove(),340);return;
- }
- const icon=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-icon',focusable:'false'});
- const impact=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-impact',focusable:'false'});
- const head=ns('g',{class:'mole-air-head'});
- const shape=(d,fill,stroke='#4e4d89',width='2.3')=>ns('path',{d,fill,stroke,'stroke-width':width,'stroke-linejoin':'round','stroke-linecap':'round'});
- icon.append(
-  shape('M47 36 84 69q5 5 1 10-5 4-9 0L40 44z','#75d7cb','#3f7e81'),
-  shape('M64 59q3-5 7-6l16 14q6 5 1 12l-2 2q-4 4-9 0L61 68q0-5 3-9z','#b2ece1','#3f7e81'),
-  shape('m69 60 15 15 M66 65l12 12','none','#62bdb8','1.6'),
-  head
- );
- head.append(
-  shape('M19 13C26 7 36 8 51 13s23 10 25 17c2 7-3 19-10 25-6 5-15 2-28-2S15 44 11 37c-4-6 1-19 8-24Z','#9494ef'),
-  shape('M54 13c11 0 20 6 24 13 4 8-1 21-8 27-4 4-10 6-18 2 7-5 11-12 13-18 2-9-1-17-11-24Z','#ef9ac4'),
-  shape('M21 10c-8-1-13 3-16 11-5 13 0 20 11 24 3 1 7 2 9 1-6-9-7-23 1-35z','#f9acd2'),
-  shape('M27 15c6-3 17 0 24 3','none','#dedcff','2.9'),
-  shape('M66 21q8 4 9 11M15 16q-4 4-5 11','none','#ffd9ec','2.7'),
-  shape('M43 24l3 6 7 1-5 4 1 7-6-3-6 3 1-7-5-4 7-1z','#fff2a1','#d29c63','1.25'),
-  shape('M26 44q9 5 19 7','none','#6e6dc4','1.6')
- );
- impact.append(ns('path',{d:'M45 63 49 72 59 70 53 77 60 83 51 82 47 91 44 82 34 84 40 77 34 71 43 73Z',fill:'#ffda66',stroke:'#fff7cf','stroke-width':2,'stroke-linejoin':'round'}),ns('path',{d:'m30 72-7-4m8 14-7 3m36-10 8-2',fill:'none',stroke:'#fff3b9','stroke-width':2.5,'stroke-linecap':'round'}));
- fx.append(impact,icon);stage.append(fx);after(()=>fx.remove(),315);
+ const index=c.skin, grass=index===MOLE_GRASS_SKIN;
+ fx.classList.add('mole-whack-toy');
+ if(grass)fx.classList.add('mole-whack-grass');
+ fx.dataset.hammerSkin=String(index);
+ const toy=el('i','mole-whack-icon');
+ if(grass)grassMoleArt(toy,[0,0,442,420]);
+ else Object.assign(toy.style,{
+  backgroundImage:'url("mole-hammer-skins.webp")',backgroundSize:'200% 200%',
+  backgroundPosition:(index%2*100)+'% '+(Math.floor(index/2)*100)+'%'
+ });
+ const rays=ns('svg',{viewBox:'0 0 100 96',class:'mole-whack-impact',focusable:'false'});
+ for(const d of ['M7 30 1 19 20 24Z','M16 19 12 5 30 16Z','M29 12 35 1 40 15Z'])
+  rays.append(ns('path',{d,fill:'#ff9a18',stroke:'#fffdf2','stroke-width':2.6,'stroke-linejoin':'round'}));
+ fx.append(rays,toy);stage.append(fx);after(()=>fx.remove(),340);
 }
 function tapMole(entry,control,event){
  if(s.ended||!s.running||s.moleBlast||entry.status||!s.moleSlots.includes(entry))return;
