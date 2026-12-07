@@ -921,3 +921,25 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 @media(prefers-reduced-motion:reduce){
  .mole-shot.mole-guide-scene .mole-guide-target:not(.mole-retreat){animation:none}
 }
+
+/* Inline first-use cues: keep each game's own layout and drop/tap surface. */
+.scene-guide-mode .game-body{isolation:isolate}
+.scene-guide-hand{position:absolute;width:clamp(23px,7.9cqw,58px);height:auto;z-index:4;overflow:visible;pointer-events:none;transform:translate(-38%,-8%);animation:scene-guide-nudge 1.65s ease-in-out infinite;filter:drop-shadow(0 2px 2px #5c3c3538)}
+.scene-guide-focus{z-index:4!important;overflow:visible!important}
+.scene-guide-focus:not(.hippo)::after,.scene-mouth-cue{content:'';position:absolute;inset:-7%;border:clamp(2px,.36cqw,4px) solid #ffdc74;border-radius:14%;box-shadow:0 0 0 2px #fff8,0 0 11px #fff5a4;pointer-events:none;animation:scene-guide-glow 1.65s ease-in-out infinite}
+.scene-feed-guide .food.scene-guide-focus::after,.scene-mouth-cue{border-radius:50%}
+.scene-mouth-cue{inset:auto;z-index:3}
+.scene-feed-guide .food{filter:none}
+.scene-feed-guide .food:not(.has-art){font-size:8cqw!important}
+.scene-feed-guide .food.drag-in-flight{opacity:0!important}
+.drag-ghost .scene-guide-hand{display:none!important}
+.scene-link-placeholder{opacity:.50!important}
+.scene-link-example{color:#6b45a9!important}
+.scene-trace-svg{touch-action:none}
+.scene-trace-ping{fill:none;stroke:#ffdc74;stroke-width:5;pointer-events:none;animation:scene-guide-glow 1.65s ease-in-out infinite}
+.scene-trace-glide{animation:scene-trace-glide 2.65s ease-in-out infinite}
+.scene-trace-complete{stroke:#54c980!important}
+@keyframes scene-trace-glide{0%,22%{opacity:1;transform:translate(0)}46%{transform:translate(49px,-27px)}68%{opacity:1;transform:translate(102px,-48px)}80%,96%{opacity:0;transform:translate(110px,-50px)}100%{opacity:1;transform:translate(0)}}
+@keyframes scene-guide-nudge{0%,100%{translate:0 0}46%{translate:5px 6px}}
+@keyframes scene-guide-glow{0%,100%{opacity:.61}47%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.scene-guide-hand,.scene-guide-focus::after,.scene-mouth-cue,.scene-trace-glide,.scene-trace-ping{animation:none}}

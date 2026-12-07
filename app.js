@@ -314,7 +314,8 @@ function playGuideVoice(text){
   window.speechSynthesis.speak(cue);
  }catch{bubbleGuideVoice=null;}
 }
-const guideKey=(id,mode)=>id==='bubble'?'gameplay-lab-bubble-guide-v1:'+mode:'gameplay-lab-guide-v1:'+id+':'+mode;
+const SCENE_GUIDES=new Set(['drag','trace','link']);
+const guideKey=(id,mode)=>SCENE_GUIDES.has(id)?'gameplay-lab-guide-v2:'+id+':'+mode:id==='bubble'?'gameplay-lab-bubble-guide-v1:'+mode:'gameplay-lab-guide-v1:'+id+':'+mode;
 function hasSeenGuide(id,mode){
  const key=guideKey(id,mode);
  if(bubbleGuideSeen.has(key))return true;
@@ -388,7 +389,9 @@ function render(){
   if(!s.ended&&child.nodeType===1&&child.classList.contains('tap-cloud-rain')&&child.dataset.generation===String(generation))continue;
   child.remove();
  }
- stage.classList.toggle('operation-guide-mode',Boolean(s.guide&&d.id!=='bubble'));
+ const nativeGuide=Boolean(s.guide&&SCENE_GUIDES.has(d.id));
+ stage.classList.toggle('scene-guide-mode',nativeGuide);
+ stage.classList.toggle('operation-guide-mode',Boolean(s.guide&&d.id!=='bubble'&&!nativeGuide));
  const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
  stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&!s.guide?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
@@ -412,7 +415,7 @@ function render(){
  else if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
  else{prompt.prepend(listen);head.append(back,prompt,progress);}
 
- delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
+ delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
@@ -1173,10 +1176,11 @@ function sample(vertices){const out=[vertices[0]];for(let i=1;i<vertices.length;
 function ns(tag,props){const n=document.createElementNS('http://www.w3.org/2000/svg',tag);for(const [k,v] of Object.entries(props))n.setAttribute(k,v);return n;}
 const pointstr=pts=>pts.map(p=>p.join(',')).join(' ');
 PLAY.trace=()=>{
- const paths=PATHS[c.shape],current=paths[s.traceAt],x=mat(current?'笔画 '+(s.traceAt+1)+' / '+paths.length:'全部笔画已完成');x.classList.add('trace');
+ const guide=s.guide,paths=guide?[[[72,156],[123,128],[180,107],[239,98],[298,105],[348,121]]]:PATHS[c.shape],current=paths[s.traceAt],x=mat(current?'笔画 '+(s.traceAt+1)+' / '+paths.length:'全部笔画已完成');x.classList.add('trace');
  const svg=ns('svg',{viewBox:'0 0 420 235','aria-label':'描画练习面板'});x.append(svg);
  paths.forEach((line,i)=>svg.append(ns('polyline',{points:pointstr(line),stroke:i<s.traceAt?'#68f0a8':'#a7c8ff','stroke-width':i<s.traceAt?'8':'6','stroke-dasharray':i<s.traceAt?'none':'9 9'})));
  if(!current||s.ended)return x;
+ if(guide){svg.classList.add('scene-trace-svg');svg.setAttribute('aria-label','从绿点开始，沿着虚线画到黄色终点');}
  const start=current[0],last=current.at(-1),closed=start[0]===last[0]&&start[1]===last[1];
  svg.append(ns('circle',{cx:start[0],cy:start[1],r:10,fill:'#6af9ad'}));
  if(!closed)svg.append(ns('circle',{cx:last[0],cy:last[1],r:9,fill:'#ffe091'}));
@@ -1185,10 +1189,24 @@ PLAY.trace=()=>{
  const pos=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const z=p.matrixTransform(svg.getScreenCTM().inverse());return [z.x,z.y];};
  const near=(a,b,r)=>Math.hypot(a[0]-b[0],a[1]-b[1])<=r;
  const accept=p=>{while(at<checkpoints.length&&near(p,checkpoints[at],Math.max(8,TRACE_TOLERANCE*.64)))at++;};
- svg.onpointerdown=e=>{if(holding!==null||e.button!==0)return;const p=pos(e);if(!near(p,start,TRACE_TOLERANCE)){say('从亮绿起点开始描画。','bad');return;}e.preventDefault();svg.setPointerCapture(e.pointerId);holding=e.pointerId;inkPts=[p];prior=p;at=0;accept(p);ink.setAttribute('points',pointstr(inkPts));};
+ let hand=null,ping=null;
+ if(guide){
+  ping=ns('circle',{cx:start[0],cy:start[1],r:15,class:'scene-trace-ping'});
+  const handAt=ns('g',{transform:'translate('+start.join(' ')+')','aria-hidden':'true','pointer-events':'none'});
+  const glide=ns('g',{class:'scene-trace-glide'}),icon=makeGuideHand();
+  icon.classList.remove('bubble-guide-hand');icon.setAttribute('x','-18');icon.setAttribute('y','-4');icon.setAttribute('width','49');icon.setAttribute('height','60');
+  hand=handAt;glide.append(icon);handAt.append(glide);svg.append(ping,handAt);
+ }
+ const cue=visible=>{if(hand){hand.style.display=ping.style.display=visible?'':'none';}};
+ svg.onpointerdown=e=>{if(guide?.popping||holding!==null||e.button!==0)return;const p=pos(e);if(!near(p,start,TRACE_TOLERANCE)){say('从亮绿起点开始描画。',guide?'notice':'bad');return;}e.preventDefault();svg.setPointerCapture(e.pointerId);holding=e.pointerId;cue(false);inkPts=[p];prior=p;at=0;accept(p);ink.setAttribute('points',pointstr(inkPts));};
  svg.onpointermove=e=>{if(holding!==e.pointerId)return;const p=pos(e);for(const item of sample([prior,p]))accept(item);prior=p;inkPts.push(p);if(inkPts.length>1400)inkPts=inkPts.filter((_,i)=>i%2===0);ink.setAttribute('points',pointstr(inkPts));};
- svg.onpointerup=e=>{if(holding!==e.pointerId)return;holding=null;const p=pos(e);for(const item of sample([prior,p]))accept(item);if(at===checkpoints.length&&near(p,last,TRACE_TOLERANCE)){s.traceAt++;if(s.traceAt===paths.length)finish();else say('这一笔完成，请描下一笔。','good');}else mistake(closed?'沿着虚线描完一圈，回到绿色起点。':'沿着虚线，走到黄色终点。');render();};
- svg.onpointercancel=()=>{if(holding===null)return;holding=null;ink.setAttribute('points','');say('描画已中断，请从起点重试。','notice');};return x;
+ svg.onpointerup=e=>{if(holding!==e.pointerId)return;holding=null;const p=pos(e);for(const item of sample([prior,p]))accept(item);if(guide){
+  if(at===checkpoints.length&&near(p,last,TRACE_TOLERANCE)){
+   ink.setAttribute('points',pointstr(current));ink.classList.add('scene-trace-complete');enterAfterGuide({delay:470});
+  }else{ink.setAttribute('points','');cue(true);say('从绿点出发，画到黄色小点。','notice');}
+  return;
+ }if(at===checkpoints.length&&near(p,last,TRACE_TOLERANCE)){s.traceAt++;if(s.traceAt===paths.length)finish();else say('这一笔完成，请描下一笔。','good');}else mistake(closed?'沿着虚线描完一圈，回到绿色起点。':'沿着虚线，走到黄色终点。');render();};
+ svg.onlostpointercapture=svg.onpointercancel=()=>{if(holding===null)return;holding=null;ink.setAttribute('points','');cue(true);say('描画已中断，请从起点重试。','notice');};return x;
 };
 const puzzleArt=['puzzle-map.svg','puzzle-orbit.svg'];
 function puzzleLook(b,i,n){b.style.setProperty('--puzzle','url("'+siteAsset('assets/'+puzzleArt[layoutSkin()])+'")');b.style.backgroundSize=(n*100)+'% '+(n*100)+'%';b.style.backgroundPosition=(i%n)*100/(n-1)+'% '+Math.floor(i/n)*100/(n-1)+'%';}

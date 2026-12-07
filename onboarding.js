@@ -7,7 +7,7 @@
  const scripts=Object.freeze({
   mole:'看到它冒出来，就点一下！',
   repeat:'跟着小手，多点几下！',
-  drag:sayDrag,
+  drag:'跟着小手，按住，拖到亮亮的地方！',
   flip:'跟着小手，翻开这两个！',
   find:sayTap,
   bridge:sayTap,
@@ -17,7 +17,7 @@
   trace:'从亮点开始，沿着线画过去！',
   puzzle:'按住这一块，拖进空位！',
   voice:'点小话筒，然后说出你的答案！',
-  link:'先点这边，再点那边，把它们连起来！',
+  link:'先点一张，再点和它配对的那张！',
   reading:'先听一听，再点一下！',
   selection:sayTap
  });

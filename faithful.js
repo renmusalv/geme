@@ -210,12 +210,17 @@ const foodMask={
 };
 PLAY.drag=()=>{
  const x=scene('feed-shot'),refs=faithfulSkin()?[64,172,260,52]:[65,177,255,47],originalFood=Object.keys(foodArt);
- const edition=courseThemed(),painted=edition?courseFeedScene(c,edition):null;
+ const guide=s.guide,edition=courseThemed(),painted=edition?courseFeedScene(c,edition):null;
  if(!edition)cleanBand(x,[105,163,186,23],{background:faithfulSkin()?'linear-gradient(#bcc8ed,#bbc6ed)':'linear-gradient(#36c5ec,#40c9ee)',borderRadius:'8%'});
  const platform=cleanBand(x,refs,{background:faithfulSkin()?'linear-gradient(155deg,#dfe3fd,#b3bfeb)':'linear-gradient(150deg,#fff6d2,#fae7a8)'});
  platform.classList.add('feed-tray');
  if(edition)platform.style.background='var(--series-ground)';
- const move=(i,j)=>{if(j!==0)return;if(i===m.answer[0]){s.matched.add(i);finish(true,'河马吃到正确的食物啦！');render();}else wrongGlow(i,'河马想吃的是另一件食物。');};
+ const move=(i,j)=>{
+  if(j!==0)return;
+  if(guide){
+   if(guide.popping)return;
+   guide.placed=true;enterAfterGuide({keyboard:guide.keyboard,delay:470});render();return;
+  }if(i===m.answer[0]){s.matched.add(i);finish(true,'河马吃到正确的食物啦！');render();}else wrongGlow(i,'河马想吃的是另一件食物。');};
  const frame=painted?.drop??(faithfulSkin()?[178,52,122,107]:[179,54,116,106]);
  const dest=rectButton(x,m.items.at(-1),null,frame,'hippo');
  dest.setAttribute('aria-label','接收对象 '+(m.items.at(-1)==='🦛'?'河马':m.items.at(-1)));if(m.items.at(-1)==='🦛')hideLabel(dest);
@@ -225,16 +230,39 @@ PLAY.drag=()=>{
  }else{
   dest.dataset.guideX=faithfulSkin() ? .31 : .32;dest.dataset.guideY=faithfulSkin() ? .48 : .51;
  }
- drop(dest,0,move);if(s.win){const heart=framed(el('span','feed-heart','♥'),...(painted?.heart??[257,58,35,33]));x.append(heart);}
- m.items.slice(0,-1).forEach((v,i)=>{
+ drop(dest,0,move);
+ if(guide){
+  x.classList.add('scene-feed-guide');
+  dest.disabled=Boolean(guide.placed);
+  dest.onclick=e=>{if(guide.selected&&!suppressDragClick(e)){guide.keyboard=e.detail===0;move(0,0);}};
+  const ring=framed(el('span','scene-mouth-cue'),frame[0]+frame[2]*Number(dest.dataset.guideX)-11,frame[1]+frame[3]*Number(dest.dataset.guideY)-11,22,22);
+  ring.setAttribute('aria-hidden','true');
+  if(!guide.placed)x.append(ring);
+ }
+ if(s.win||guide?.placed){const heart=framed(el('span','feed-heart','♥'),...(painted?.heart??[257,58,35,33]));x.append(heart);}
+ (guide?['🍊']:m.items.slice(0,-1)).forEach((v,i)=>{
+   if(guide?.placed)return;
    if(s.matched.has(i))return;
-   const n=m.items.length-1,wide=Math.min(47,184/n),b=rectButton(x,v,null,centered(n,i,194,Math.min(67,238/n),wide,168,48),'food '+stateFor(i));
+   const n=guide?1:m.items.length-1,wide=Math.min(47,184/n),b=rectButton(x,v,null,centered(n,i,194,Math.min(67,238/n),wide,168,48),'food '+(guide?(guide.selected?'sel':''):stateFor(i)));
    naming(b,v);if(originalFood.includes(v)){
     const crop=foodArt[v].slice();sprite(b,crop,foodMask[v]);
    }else setFont(b,Math.min(23,wide*.62));
    withDrag(b,i,move);
+   if(guide){
+    b.setAttribute('aria-label','练习用的橘子');
+    b.addEventListener('pointerdown',()=>{guide.keyboard=false;});
+    b.onclick=e=>{if(guide.popping||suppressDragClick(e))return;guide.selected=true;render();if(e.detail===0)$('stage').querySelector('.hippo')?.focus({preventScroll:true});};
+    if(guide.selected)sceneGuideCue(dest,Number(dest.dataset.guideX),Number(dest.dataset.guideY));
+    else sceneGuideCue(b,.58,.46);
+   }
  });return x;
 };
+function sceneGuideCue(target,x=.55,y=.52){
+ const pointer=makeGuideHand();
+ pointer.classList.remove('bubble-guide-hand');pointer.classList.add('scene-guide-hand');
+ pointer.style.left=x*100+'%';pointer.style.top=y*100+'%';
+ target.classList.add('scene-guide-focus');target.append(pointer);
+}
 function stateFor(i){return s.selected===i?'sel':s.glow===i?'bad':''}
 PLAY.find=()=>playFindProfessions();
 PLAY.flip=()=>{
@@ -552,14 +580,19 @@ const seaLink={'🌙':'1fc79','☁️':'ec399','▧':'4f47f','☀️':'70dae'},s
 const forestPairs=[['🎩','hat'],['⚽','ball'],['☕','cup'],['📕','book']];
 function linkPairs(){return faithfulSkin()===1&&isDefaultItems()?forestPairs:m.pairs}
 PLAY.link=()=>{
- const pairs=linkPairs(),n=pairs.length,x=scene('link-shot');
+ const guide=s.guide,pairs=guide?[['★','★'],['',''],['',''],['','']]:linkPairs(),n=pairs.length,x=scene('link-shot');
+ if(guide)x.classList.add('scene-link-guide');
  const ref=['721-1252','721-1164','721-1208'][faithfulSkin()],icons=[seaLink,forestLink,spaceLink][faithfulSkin()];
  const board=framed(el('div','pair-board'),49.7,40.3,321,165.4);x.append(board);
  const ncols=Math.max(2,Math.min(6,n));
  const indicesAll=indices(n*2);
  const template= n===4&&isDefaultItems() ? (faithfulSkin()===1?[2,6,1,4,0,3,5,7]:[0,2,1,4,6,7,5,3]) : indicesAll;
- const layout=s.linkLayout??=(c.shuffle?mix(template):template);
+ const layout=guide?[0,2,4,3,5,6,1,7]:(s.linkLayout??=(c.shuffle?mix(template):template));
  const move=(i,j)=>{
+  if(guide){
+   if(guide.popping||i===j||i>1||j>1)return;
+   guide.matched=true;enterAfterGuide({keyboard:guide.keyboard,delay:500});render();return;
+  }
   if(s.linkError||s.ended||i===j||s.matched.has(Math.floor(i/2))||s.matched.has(Math.floor(j/2)))return;
   if(Math.floor(i/2)!==Math.floor(j/2)||i%2===j%2){linkWrong(i,j);return;}
   s.matched.add(Math.floor(i/2));s.selected=null;s.glow=null;
@@ -568,9 +601,13 @@ PLAY.link=()=>{
  const baseW=Math.min(72,300/ncols-4),baseH=n>4?64:71;
  for(const [k,id] of layout.entries()){
   const p=Math.floor(id/2),v=pairs[p][id%2];
-  const paired=s.matched.has(p);
-  const b=rectButton(x,v,null,centered(ncols,k%ncols,209,Math.min(78,304/ncols),baseW,51+Math.floor(k/ncols)*78,baseH),'pair-card '+(paired?'paired':s.linkError?.has(id)?'wrong-pair':stateFor(id)));
+  const paired=guide?Boolean(guide.matched&&p===0):s.matched.has(p);
+  const b=rectButton(x,v,null,centered(ncols,k%ncols,209,Math.min(78,304/ncols),baseW,51+Math.floor(k/ncols)*78,baseH),'pair-card '+(paired?'paired':guide?(guide.selected===id?'sel':''):s.linkError?.has(id)?'wrong-pair':stateFor(id)));
   naming(b,v);
+  if(guide){
+   if(id>1){b.disabled=true;b.classList.add('scene-link-placeholder');b.setAttribute('aria-hidden','true');continue;}
+   b.classList.add('scene-link-example');b.setAttribute('aria-label',id===0?'第一张示范卡':'第二张示范卡');
+  }
   if(icons[v]){b.replaceChildren();const img=el('img');img.src=siteAsset('assets/'+ref+'-'+icons[v]+'.svg');img.alt='';b.append(img);}
   else setFont(b,v.length===1?31:v.length>5?13:18);
   if(paired){
@@ -581,7 +618,18 @@ PLAY.link=()=>{
   withDrag(b,id,move);
   b.disabled||=Boolean(s.linkError);
   b.dataset.drop=id;
-  b.onclick=e=>{if(s.ended||s.linkError||suppressDragClick(e))return;if(s.selected===null||s.selected===id)selected(id);else move(s.selected,id);};
+  if(guide){
+   const cued=(guide.selected??null)===null?0:1-guide.selected;
+   if(cued===id)sceneGuideCue(b);
+   b.addEventListener('pointerdown',()=>{guide.keyboard=false;});
+   b.onclick=e=>{
+    if(guide.popping||suppressDragClick(e))return;
+    if(guide.selected==null||guide.selected===id){
+     guide.selected=id;render();
+     if(e.detail===0)$('stage').querySelector('.scene-guide-focus')?.focus({preventScroll:true});
+    }else{guide.keyboard=e.detail===0;move(guide.selected,id);}
+   };
+  }else b.onclick=e=>{if(s.ended||s.linkError||suppressDragClick(e))return;if(s.selected===null||s.selected===id)selected(id);else move(s.selected,id);};
  }return x;
 };
 PLAY.single=()=>{
