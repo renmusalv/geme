@@ -8,10 +8,18 @@
   {id:'english',name:'英语',style:'明快配色 · 日常与想象',color:'#7155c7'},
   {id:'general',name:'通用项目',style:'轻松、清楚、易识别',color:'#3b63cd'}
  ];
- const fresh=()=>({projects:seeds.map(p=>({...p})),skins:[],bindings:{}});
+ const fresh=()=>({projects:[],skins:[],bindings:{}});
+ const acceptsBackground=(game,base)=>game==='bubble'||game==='mole'&&['b-shell','b-ocean'].includes(base);
+ function withoutExamples(s){
+  const projects=s.projects.filter(p=>{
+   const example=seeds.find(x=>x.id===p.id);
+   return !example||p.name!==example.name||p.style!==example.style||p.color!==example.color||s.skins.some(x=>x.project===p.id)||Object.keys(s.bindings).some(k=>k.startsWith(p.id+':'));
+  });
+  return {...s,projects};
+ }
  const safeImage=s=>typeof s==='string'&&s.length<610000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
  const list=(g)=>((own(LIST,g)&&LIST[g])||[]).map(([id,name],i)=>({id:'b-'+id,name,game:g,source:'builtin',status:'active',isDefault:!i,version:1}));
- function read(){try {const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.projects)&&Array.isArray(s.skins)&&s.bindings&&typeof s.bindings==='object')return s;}catch{}return fresh();}
+ function read(){try {const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.projects)&&Array.isArray(s.skins)&&s.bindings&&typeof s.bindings==='object')return withoutExamples(s);}catch{}return fresh();}
  const write=s=>localStorage.setItem(KEY,JSON.stringify(s));
  const custom=(s,p,g)=>s.skins.filter(x=>x.project===p&&x.game===g);
  const all=(s,p,g)=>[...list(g),...custom(s,p,g)];
@@ -21,12 +29,14 @@
  const id=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
  function tryView(params,game){
   const p=params.get('skinProject');if(!p||!own(LIST,game.id))return null;
-  const s=read();if(!s.projects.some(x=>x.id===p))return null;
+  const s=read();if(p!=='platform'&&!s.projects.some(x=>x.id===p))return null;
   const explicit=params.get('previewSkin');const candidate=explicit?skin(s,p,game.id,explicit):null;
   const x=candidate||effective(s,p,game.id);
   const base=list(game.id).find(k=>k.id===(x.source==='builtin'?x.id:x.base));
   const index=game.skins.indexOf(base?.name);
-  return {index:index<0?0:index,id:x.id,version:x.version,background:game.id!=='find'&&safeImage(x.image)?x.image:''};
+  const image=safeImage(x.image)?x.image:'';
+  const isBackground=image&&acceptsBackground(game.id,x.base)&&x.placement!=='frame';
+  return {index:index<0?0:index,id:x.id,version:x.version,background:isBackground?image:'',frameArt:!isBackground?image:''};
  }
- globalThis.skinAdminStore={KEY,list,all,read,write,effective,key,id,skin,safeImage,tryView};
+ globalThis.skinAdminStore={KEY,list,all,read,write,effective,key,id,skin,safeImage,acceptsBackground,tryView};
 })();

@@ -155,11 +155,12 @@ function openGame(){
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
  const managed=resolveManagedSkin(d);if(managed)c.skin=managed.index;
+ if($('game-skin-upload'))$('game-skin-upload').href='skin-admin.html?game='+encodeURIComponent(d.id);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
  showEditor();$('editor').scrollTop=0;reset();
  if(managed&&window.parent!==window&&skinPreviewParams.get('skinEmbed')==='1'){
   const ticket=skinPreviewParams.get('previewTicket');const report=ok=>window.parent.postMessage({type:'geme-skin-preview',id:managed.id,version:managed.version,ticket,ok},location.origin);
-  if(managed.background){const im=new Image();im.onload=()=>report(true);im.onerror=()=>report(false);im.src=managed.background;}else requestAnimationFrame(()=>report(true));
+  if(managed.background||managed.frameArt){const im=new Image();im.onload=()=>report(true);im.onerror=()=>report(false);im.src=managed.background||managed.frameArt;}else requestAnimationFrame(()=>report(true));
  }
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
@@ -427,6 +428,8 @@ function render(){
 
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
+ const outerArt=resolveManagedSkin(d)?.frameArt;
+ if(outerArt){const trim=el('div','project-skin-trim');trim.setAttribute('aria-hidden','true');trim.style.backgroundImage='url("'+outerArt+'")';stage.append(trim);}
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
   const plume=bubbleBlow();body.append(plume);
