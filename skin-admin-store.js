@@ -1,0 +1,32 @@
+'use strict';
+(() => {
+ const KEY='geme-skin-library-v1';
+ const LIST= {"bubble":[["space","星际气泡舱"],["cloud","云端气球节"],["snow","阅读 L1 · 雪原"],["camp","阅读 L1 · 营地"],["bath-duck","英语 · 小黄鸭浴室"],["bath-mint","英语 · 薄荷绿浴室"]],"mole":[["coral","海底珊瑚洞"],["cookie","烘焙饼干屋"],["shell","阅读 L1 · 贝壳沙坑"],["ocean","英语 · 海底寻宝"],["grass","欢乐草地"]],"repeat":[["egg","彩蛋孵化屋"],["gift","惊喜礼盒屋"],["stage","阅读 L1 · 彩蛋小剧场"],["farm","英语 · 农场孵化屋"]],"drag":[["tub","玩具浴缸"],["space","星际补给站"],["river","阅读 L1 · 河边喂河马"],["pool","英语 · 河马水池"]],"flip":[["forest","森林叶片卡"],["robot","机器人芯片卡"],["leaves","阅读 L1 · 叶片记忆"],["animal","英语 · 动物图卡"]],"find":[["street","通用界面"]],"bridge":[["oasis","沙漠绿洲"],["lava","熔岩洞窟"],["creek","阅读 L1 · 溪边踏石"],["story","英语 · 故事里的小桥"]],"spell":[["shell","沙滩贝壳拼词"],["snow","雪山营地"],["coast","阅读 L1 · 海岸贝壳"],["craft","英语 · 拼词手作台"]],"order":[["journal","绘本手账排序"],["train","轨道车厢排序"],["flower","阅读 L1 · 花圃成长记"],["seed","英语 · 种子手账"]],"group":[["castle","城堡宝箱分类"],["cargo","太空货舱分类"],["organizer","阅读 L1 · 小小收纳站"],["class","英语 · 教室分类架"]],"trace":[["sand","海底沙画板"],["laser","宇宙激光描画"],["sea","阅读 L1 · 浅海画板"],["paper","英语 · 纸上描画"]],"puzzle":[["pirate","海盗藏宝拼板"],["magnet","太空磁力拼板"],["voyage","阅读 L1 · 航海拼板"],["desk","英语 · 桌边拼图"]],"voice":[["picnic","田园野餐"],["moon","月球早餐站"],["grass","阅读 L1 · 草地野餐"],["breakfast","英语 · 早餐故事"]],"link":[["island","海岛寻宝"],["forest","森林寻物"],["space","星际卡舱"],["coast","阅读 L1 · 海边寻物"],["repair","英语 · 玩具修理台"]],"reading":[["forest","林间绘本"],["island","海岛故事书"],["space","星空阅读舱"],["mobile","阅读 L1 · 流动绘本车"],["tent","英语 · 帐篷故事角"]],"selection":[["forest","林间绘本"],["island","海岛故事书"],["space","星空阅读舱"],["chalk","阅读 L1 · 粉笔游戏场"],["mat","英语 · 教室地垫"]]};
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const seeds=[
+  {id:'reading-l1',name:'阅读 L1',style:'绘本插画 · 自然场景',color:'#357d68'},
+  {id:'english',name:'英语',style:'明快配色 · 日常与想象',color:'#7155c7'},
+  {id:'general',name:'通用项目',style:'轻松、清楚、易识别',color:'#3b63cd'}
+ ];
+ const fresh=()=>({projects:seeds.map(p=>({...p})),skins:[],bindings:{}});
+ const safeImage=s=>typeof s==='string'&&s.length<610000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
+ const list=(g)=>((own(LIST,g)&&LIST[g])||[]).map(([id,name],i)=>({id:'b-'+id,name,game:g,source:'builtin',status:'active',isDefault:!i,version:1}));
+ function read(){try {const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.projects)&&Array.isArray(s.skins)&&s.bindings&&typeof s.bindings==='object')return s;}catch{}return fresh();}
+ const write=s=>localStorage.setItem(KEY,JSON.stringify(s));
+ const custom=(s,p,g)=>s.skins.filter(x=>x.project===p&&x.game===g);
+ const all=(s,p,g)=>[...list(g),...custom(s,p,g)];
+ const skin=(s,p,g,id)=>all(s,p,g).find(x=>x.id===id);
+ const key=(p,g)=>p+':'+g;
+ const effective=(s,p,g)=>{const value=skin(s,p,g,s.bindings[key(p,g)]);return value?.status==='active'?value:list(g)[0];};
+ const id=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
+ function tryView(params,game){
+  const p=params.get('skinProject');if(!p||!own(LIST,game.id))return null;
+  const s=read();if(!s.projects.some(x=>x.id===p))return null;
+  const explicit=params.get('previewSkin');const candidate=explicit?skin(s,p,game.id,explicit):null;
+  const x=candidate||effective(s,p,game.id);
+  const base=list(game.id).find(k=>k.id===(x.source==='builtin'?x.id:x.base));
+  const index=game.skins.indexOf(base?.name);
+  return {index:index<0?0:index,id:x.id,version:x.version,background:game.id!=='find'&&safeImage(x.image)?x.image:''};
+ }
+ globalThis.skinAdminStore={KEY,list,all,read,write,effective,key,id,skin,safeImage,tryView};
+})();

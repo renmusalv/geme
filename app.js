@@ -1,5 +1,9 @@
 'use strict';
 const $=id=>document.getElementById(id);
+const skinPreviewParams=new URLSearchParams(location.search);
+const cachedManagedSkins=new Map();
+const resolveManagedSkin=game=>{if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
+if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
@@ -150,8 +154,13 @@ function openGame(){
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
+ const managed=resolveManagedSkin(d);if(managed)c.skin=managed.index;
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
  showEditor();$('editor').scrollTop=0;reset();
+ if(managed&&window.parent!==window&&skinPreviewParams.get('skinEmbed')==='1'){
+  const ticket=skinPreviewParams.get('previewTicket');const report=ok=>window.parent.postMessage({type:'geme-skin-preview',id:managed.id,version:managed.version,ticket,ok},location.origin);
+  if(managed.background){const im=new Image();im.onload=()=>report(true);im.onerror=()=>report(false);im.src=managed.background;}else requestAnimationFrame(()=>report(true));
+ }
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
 function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type=type;}
@@ -398,7 +407,8 @@ function render(){
  const backdrop=edition?courseSkinBackdrop(d,c.skin,c):
   d.id==='find'?findBackdrop(c):d.id==='mole'?(baseSkin===MOLE_GRASS_SKIN?'mole-grass-board.webp':['mole-coral-clean.webp','mole-cookie-clean.webp'][baseSkin]):
   d.id==='bubble'&&baseSkin===1&&!bubbleVoiceTrial?'bubble-cloud-footing.webp':null, bg=SKINS[d.id]?.[baseSkin];
- const art=backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
+ const uploaded=resolveManagedSkin(d)?.background;
+ const art=uploaded?'url("'+uploaded+'")':backdrop?'url("'+backdrop+'")':bg?'url("'+siteAsset('assets/'+bg+'.webp')+'")':'none';
  stage.style.backgroundImage=art;stage.style.setProperty('--stage-art',art);
  const text=d.id==='bridge'?bridgeQuestion().prompt??c.prompt:d.id==='spell'&&c.prompt===d.prompt?spellDefaultPrompt(d,m):c.prompt;
  const head=el('div','game-top'+(bubbleVoiceTrial?'':' prompt-audio-rail')),prompt=el('div','prompt'),copy=el('span','prompt-copy',text),progress=el('span','progress');

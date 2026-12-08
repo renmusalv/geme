@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8"><title>皮肤管理 · 低段玩法实验室</title><link rel="stylesheet" href="skin-admin.css?v=1"><script defer src="site-assets.js"></script><script defer src="catalog.js?v=35"></script><script defer src="skin-admin-store.js?v=1"></script><script defer src="skin-admin.js?v=1"></script></head>
+<body>
+<header class="mast"><a href="./#bubble" class="return"><span class="brandmark">✦</span><span>低段玩法实验室<small>PLAYGROUND LAB</small></span></a><span class="divider" aria-hidden="true"></span><span class="where">皮肤管理</span><a class="back" href="./#bubble">← 返回实验室</a></header>
+<main>
+<section class="hero"><div><p class="eyebrow"><i></i> 素材与呈现 / SKIN LIBRARY</p><h1>皮肤管理</h1><p>复用平台皮肤，或为项目线做一套自己的视觉风格。换皮肤，不改题目或玩法规则。</p></div><button type="button" class="btn solid" id="new-skin">＋ 新建皮肤</button></section>
+<p class="notice"><span aria-hidden="true">ⓘ</span> 当前为在线试玩后台。素材、发布状态和默认绑定只保存在本浏览器，不会影响其他设备或正式课程。</p>
+<div class="layout">
+ <aside class="sidebar" aria-label="管理范围">
+  <div class="side-top"><span class="label">项目线</span><button class="quiet" type="button" id="new-project">＋ 新建</button></div>
+  <div id="projects" class="projects"></div>
+  <div class="style-card"><div class="label">项目美术风格</div><p id="style-name"></p><button type="button" class="quiet" id="edit-project">编辑风格</button></div>
+  <hr><label for="game" class="label game-label">玩法</label><select id="game"></select>
+  <p class="hint">默认皮肤按「项目线 × 玩法」独立设置。</p>
+ </aside>
+ <section class="content" aria-labelledby="game-title">
+  <div class="section-heading"><div><p id="scope" class="label"></p><h2 id="game-title"></h2></div><span class="quiet-badge" id="count"></span></div>
+  <section class="effective">
+   <div class="star" aria-hidden="true">✦</div><div><p class="label">当前项目线默认</p><h3 id="effective-name"></h3><p id="effective-detail"></p></div><div class="effective-actions"><button type="button" class="btn soft" id="try-default">试玩当前默认</button><button type="button" class="btn soft" id="reset-default" hidden>恢复平台默认</button></div>
+  </section>
+  <div class="filterbar"><div class="tabs" aria-label="皮肤来源"><button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="builtin" aria-pressed="false">平台皮肤</button><button type="button" data-filter="custom" aria-pressed="false">项目皮肤</button></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索皮肤名称" placeholder="搜索皮肤名称"></label></div>
+  <div class="cards" id="cards"></div><p class="empty" id="empty" hidden></p>
+  <div class="flow"><b>发布步骤</b><span>保存草稿</span><i>→</i><span>玩法预览</span><i>→</i><span>确认发布</span><i>→</i><span>选为项目线默认</span></div>
+ </section>
+</div>
+<p id="status" class="toast" role="status" hidden></p>
+</main>
+<dialog id="editor"><form id="edit-form"><div class="dialog-head"><div><p class="eyebrow" id="edit-scope"></p><h2 id="edit-title">新建皮肤</h2></div><button type="button" class="x" data-close="editor" aria-label="关闭">×</button></div>
+ <div class="form-body"><label>皮肤名称<input name="name" maxlength="30" required placeholder="例如：林间萤火"></label><label>风格说明 <small>选填</small><input name="style" maxlength="60" placeholder="例如：低饱和、暖色绘本风"></label><label>复用哪套平台皮肤<select name="base"></select></label>
+ <label class="upload" id="upload-field">自定义场景背景 <small>选填</small><input type="file" id="image-file" accept="image/png,image/jpeg,image/webp"><small>建议 16:9，PNG / JPEG / WebP，最大 8 MB。沿用母版的角色、道具和动效。</small></label><p id="image-state" class="hint"></p><button type="button" id="remove-image" class="quiet" hidden>移除自定义背景</button>
+ <p id="edit-error" class="error" role="alert"></p></div><footer><button type="button" class="btn soft" data-close="editor">取消</button><button type="submit" class="btn solid" id="save-draft">保存草稿并预览</button></footer>
+</form></dialog>
+<dialog id="project-editor"><form id="project-form"><div class="dialog-head"><div><p class="eyebrow">管理范围</p><h2 id="project-title">新建项目线</h2></div><button type="button" class="x" data-close="project-editor" aria-label="关闭">×</button></div><div class="form-body"><label>项目线名称<input name="name" maxlength="24" required></label><label>项目美术风格<input name="style" maxlength="60" placeholder="画风、配色、角色调性"></label><label class="colorfield">项目标识色<input name="color" type="color" value="#357d68"></label><p class="error" id="project-error" role="alert"></p></div><footer><button type="button" class="btn soft" data-close="project-editor">取消</button><button type="submit" class="btn solid">保存项目线</button></footer></form></dialog>
+<dialog id="preview"><div class="dialog-head"><div><p class="eyebrow" id="preview-scope"></p><h2 id="preview-title">玩法预览</h2></div><button type="button" class="x" data-close="preview" aria-label="关闭">×</button></div>
+ <div class="preview-pane"><iframe id="preview-frame" title="皮肤实际玩法试玩" src="about:blank"></iframe></div><p class="preview-note" id="preview-status" role="status"></p>
+ <footer><button type="button" class="btn soft" id="preview-edit" hidden>回去修改</button><button type="button" class="btn soft" data-close="preview">关闭预览</button><button type="button" class="btn solid" id="publish" disabled hidden>确认发布</button></footer>
+</dialog>
+</body></html>
