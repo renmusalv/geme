@@ -8,35 +8,56 @@
   {id:'english',name:'英语',style:'明快配色 · 日常与想象',color:'#7155c7'},
   {id:'general',name:'通用项目',style:'轻松、清楚、易识别',color:'#3b63cd'}
  ];
- const fresh=()=>({projects:[],skins:[],bindings:{}});
+ const fresh=()=>({projects:[],skins:[],bindings:{},usage:{}});
  const acceptsBackground=(game,base)=>game==='bubble'||game==='mole'&&['b-shell','b-ocean'].includes(base);
  function withoutExamples(s){
   const projects=s.projects.filter(p=>{
    const example=seeds.find(x=>x.id===p.id);
-   return !example||p.name!==example.name||p.style!==example.style||p.color!==example.color||s.skins.some(x=>x.project===p.id)||Object.keys(s.bindings).some(k=>k.startsWith(p.id+':'));
-  });
-  return {...s,projects};
+   return !example||p.legacyRetained||p.name!==example.name||p.style!==example.style||p.color!==example.color||s.skins.some(x=>x.project===p.id)||Object.keys(s.bindings).some(k=>k.startsWith(p.id+':'))||Object.keys(s.usage||{}).some(k=>k.startsWith(p.id+':'));
+  }).map(p=>seeds.some(x=>x.id===p.id)?{...p,legacyRetained:true}:p);
+  const usage={...s.usage};
+  const order=Object.keys(LIST);
+  for(const p of projects)for(const g of order){
+   const k=p.id+':'+g;const existing=s.bindings[k];
+   if(typeof existing==='string'&&!own(usage,k))usage[k]={enabled:true,ids:[existing]};
+  }
+  return {...s,projects,usage,skins:s.skins.map(({project,...skin})=>skin)};
  }
  const safeImage=s=>typeof s==='string'&&s.length<610000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
  const list=(g)=>((own(LIST,g)&&LIST[g])||[]).map(([id,name],i)=>({id:'b-'+id,name,game:g,source:'builtin',status:'active',isDefault:!i,version:1}));
  function read(){try {const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.projects)&&Array.isArray(s.skins)&&s.bindings&&typeof s.bindings==='object')return withoutExamples(s);}catch{}return fresh();}
  const write=s=>localStorage.setItem(KEY,JSON.stringify(s));
- const custom=(s,p,g)=>s.skins.filter(x=>x.project===p&&x.game===g);
- const all=(s,p,g)=>[...list(g),...custom(s,p,g)];
+ const custom=(s,g)=>s.skins.filter(x=>x.game===g);
+ const all=(s,p,g)=>[...list(g),...custom(s,g)];
  const skin=(s,p,g,id)=>all(s,p,g).find(x=>x.id===id);
  const key=(p,g)=>p+':'+g;
- const effective=(s,p,g)=>{const value=skin(s,p,g,s.bindings[key(p,g)]);return value?.status==='active'?value:list(g)[0];};
+ const config=(s,p,g)=>{
+  const cfg=s.usage?.[key(p,g)];
+  const available=all(s,p,g).filter(x=>x.status==='active');
+  const ids=Array.isArray(cfg?.ids)?[...new Set(cfg.ids)]:[];
+  return {enabled:cfg?.enabled===true,ids,selected:ids.map(id=>available.find(x=>x.id===id)).filter(Boolean)};
+ };
+ const effective=(s,p,g)=>{
+  const {enabled,selected}=config(s,p,g);
+  return enabled?(selected.find(x=>x.id===s.bindings[key(p,g)])||selected[0]||list(g)[0]):list(g)[0];
+ };
+ function setUsage(s,p,g,cfg){
+  if(!s.projects.some(x=>x.id===p)||!own(LIST,g))return;
+  const k=key(p,g);s.usage??={};s.usage[k]={enabled:cfg.enabled===true,ids:[...new Set(cfg.ids)]};
+  const valid=config(s,p,g).selected;
+  if(!valid.some(x=>x.id===s.bindings[k]))delete s.bindings[k];
+ }
  const id=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
  function tryView(params,game){
   const p=params.get('skinProject');if(!p||!own(LIST,game.id))return null;
   const s=read();if(p!=='platform'&&!s.projects.some(x=>x.id===p))return null;
   const explicit=params.get('previewSkin');const candidate=explicit?skin(s,p,game.id,explicit):null;
-  const x=candidate||effective(s,p,game.id);
+  const x=p==='platform'?(candidate||list(game.id)[0]):(candidate?.status==='active'&&config(s,p,game.id).selected.some(k=>k.id===candidate.id)?candidate:effective(s,p,game.id));
   const base=list(game.id).find(k=>k.id===(x.source==='builtin'?x.id:x.base));
   const index=game.skins.indexOf(base?.name);
   const image=safeImage(x.image)?x.image:'';
   const isBackground=image&&acceptsBackground(game.id,x.base)&&x.placement!=='frame';
   return {index:index<0?0:index,id:x.id,version:x.version,background:isBackground?image:'',frameArt:!isBackground?image:''};
  }
- globalThis.skinAdminStore={KEY,list,all,read,write,effective,key,id,skin,safeImage,acceptsBackground,tryView};
+ globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView};
 })();
