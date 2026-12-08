@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8"><title>皮肤管理 · 低段玩法实验室</title><link rel="stylesheet" href="skin-admin.css?v=3"><script defer src="site-assets.js"></script><script defer src="catalog.js?v=35"></script><script defer src="skin-admin-store.js?v=3"></script><script defer src="skin-admin.js?v=3"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f4f6f8"><title>皮肤管理 · 低段玩法实验室</title><link rel="stylesheet" href="skin-admin.css?v=4"><script defer src="site-assets.js"></script><script defer src="catalog.js?v=35"></script><script defer src="skin-admin-store.js?v=3"></script><script defer src="skin-admin.js?v=4"></script></head>
 <body>
 <header class="mast"><a href="./#bubble" class="return"><span class="brandmark">✦</span><span>低段玩法实验室<small>PLAYGROUND LAB</small></span></a><span class="divider" aria-hidden="true"></span><span class="where">皮肤管理</span><a class="back" href="./#bubble">← 返回实验室</a></header>
 <main>
@@ -13,20 +13,20 @@
   <section id="project-tools" hidden><div class="side-top"><span class="label">项目线</span><button class="quiet" type="button" id="new-project">＋ 新建</button></div>
   <div id="projects" class="projects"></div>
   <div class="style-card"><div class="label">项目美术风格</div><p id="style-name"></p><button type="button" class="quiet" id="edit-project">编辑风格</button></div>
-  <hr></section><label for="game" class="label game-label">切换玩法</label><select id="game"></select>
+  <hr></section><p id="game-picker-title" class="label game-label">玩法</p><div id="game-picker" class="game-picker" role="group" aria-labelledby="game-picker-title"></div>
   <p class="hint" id="scope-help">上传、预览和发布到当前玩法的皮肤库。</p><div id="enabled-games" class="enabled-games" hidden></div>
  </aside>
  <section class="content" aria-labelledby="game-title">
   <div class="section-heading"><div><p id="scope" class="label"></p><h2 id="game-title"></h2></div><span class="quiet-badge" id="count"></span></div>
   <section id="project-controls" hidden><section class="enable">
- <div><b>在本项目启用此玩法</b><p>启用后才能勾选皮肤。关闭时保留上次选择。</p></div>
+ <div><b>在本项目启用此玩法</b><p>也可以直接点下方皮肤启用；关闭时保留上次选择。</p></div>
  <label><input type="checkbox" id="enable-game"> 启用玩法</label>
  </section>
  <section class="effective">
    <div class="star" aria-hidden="true">✦</div><div><p class="label">当前项目线默认</p><h3 id="effective-name"></h3><p id="effective-detail"></p></div><div class="effective-actions"><button type="button" class="btn soft" id="try-default">试玩当前默认</button></div>
   </section>
  <p id="project-summary" class="usage-copy"></p></section>
- <div id="no-project" class="empty" hidden>还没有项目线。先新建项目线，再启用玩法并选择皮肤。</div>
+ <div id="no-project" class="empty project-empty" hidden><h3>还没有项目线</h3><p>新建后，点任一皮肤即可选用。</p><button id="new-project-empty" class="btn solid" type="button">＋ 新建项目线</button></div>
   <div class="filterbar" id="library-controls"><div class="tabs" aria-label="皮肤来源"><button type="button" data-filter="all" aria-pressed="true">全部</button><button type="button" data-filter="builtin" aria-pressed="false">平台皮肤</button><button type="button" data-filter="custom" aria-pressed="false">自定义皮肤</button></div><label class="search"><span aria-hidden="true">⌕</span><input id="search" type="search" aria-label="搜索皮肤名称" placeholder="搜索皮肤名称"></label></div>
   <div class="cards" id="cards"></div><p class="empty" id="empty" hidden></p>
   <div class="flow" id="library-flow"><b>发布步骤</b><span>保存草稿</span><i>→</i><span>玩法预览</span><i>→</i><span>确认发布</span><i>→</i><span>供项目线选用</span></div>

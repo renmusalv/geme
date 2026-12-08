@@ -28,7 +28,7 @@ function commit(change,onError){
  try{api.write(next);state=next;render();return true;}catch{(onError||toast)('保存失败：浏览器存储不可用或空间不足。请移除较大的背景后重试。');return false;}
 }
 const opts=(node,arr)=>node.replaceChildren(...arr.map(([id,name])=>new Option(name,id)));
-opts($('game'),games.map(g=>[g.id,g.name]));
+
  function navigation(){
   $('go-library').href='skin-admin.html?game='+game;
   $('go-projects').href='skin-admin.html?view=projects&game='+game;
@@ -40,18 +40,34 @@ function poster(s){
  const source=arr[idx]||(idx===arr.length?'skin-'+game+'-l1.webp':idx===arr.length+1?'skin-'+game+'-en.webp':'');
  return source?(typeof siteAsset==='function'?siteAsset(source):source):'';
 }
+function pickGame(id){
+ if(game===id)return;game=id;filter='all';$('search').value='';render();
+ const u=new URL(location.href);u.searchParams.set('game',id);history.replaceState(history.state,'',u);
+ $('game-picker').querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});
+ if(matchMedia('(max-width:640px)').matches)$('game-title').scrollIntoView({block:'start'});
+}
+function showGamePicker(p){
+ $('game-picker').replaceChildren(...games.map(item=>{
+  const name=item.id==='selection'?'纯选择':item.name;
+  const b=button(name,'game-choice',()=>pickGame(item.id));
+  b.setAttribute('aria-pressed',String(item.id===game));
+  const enabled=Boolean(inProject&&p&&api.config(state,p.id,item.id).enabled);
+  if(enabled){const marker=tag('span','game-enabled-dot');marker.setAttribute('aria-hidden','true');b.prepend(marker);b.setAttribute('aria-label',name+'，已启用');}
+  return b;
+ }));
+}
 function pickProject(id){project=id;filter='all';$('search').value='';render();}
 function render(){
  const p=selected(),g=currentGame(),cfg=api.config(state,project,game),active=api.effective(state,project,game),enabled=inProject&&!!p&&cfg.enabled;
- navigation();$('game').value=game;$('project-tools').hidden=!inProject;$('project-controls').hidden=!inProject||!p;
+ navigation();showGamePicker(p);$('project-tools').hidden=!inProject;$('project-controls').hidden=!inProject||!p;
  $('no-project').hidden=!inProject||!!p;$('new-skin').hidden=inProject;$('library-controls').hidden=inProject;$('library-flow').hidden=inProject;
  $('scope-help').textContent=inProject?'选择玩法，再设定本项目可用的皮肤。':'上传、预览和发布到当前玩法的皮肤库。';
  $('style-name').textContent=p?.style||(p?'未设置':'还没有项目线');$('edit-project').hidden=!p;
  $('scope').textContent=inProject?(p?.name||'项目线配置')+' / 玩法与皮肤':'玩法皮肤库 / 独立管理';
  $('game-title').textContent=g.name;$('enable-game').checked=cfg.enabled;$('try-default').disabled=!enabled;
  $('effective-name').textContent=enabled?active.name:'未启用';
- $('effective-detail').textContent=enabled?(cfg.selected.length?'由本项目从玩法皮肤库选用':'未选皮肤时，试玩暂用平台默认'):'启用后可勾选多套已发布皮肤';
- $('project-summary').textContent=enabled?'已选 '+cfg.selected.length+' 套。第一套自动成为默认，也可以手动指定。':'请先启用玩法，再选择皮肤。';
+ $('effective-detail').textContent=enabled?(cfg.selected.length?'由本项目从玩法皮肤库选用':'未选皮肤时，试玩暂用平台默认'):'直接点下方皮肤，即可启用并选用';
+ $('project-summary').textContent=enabled?'已选 '+cfg.selected.length+' 套。可继续选，或把其中一套设为默认。':'点一套皮肤即可选用，玩法会同时启用。';
  $('projects').replaceChildren(...(!p?[tag('span','hint','从空白开始，建立自己的项目线。')]:[]),...state.projects.map(x=>{
   const b=button('','project',()=>pickProject(x.id));b.setAttribute('aria-pressed',String(x.id===project));
   const d=tag('i','dot');if(/^#[0-9a-f]{6}$/i.test(x.color))d.style.setProperty('--project-color',x.color);
@@ -68,31 +84,40 @@ function render(){
  $('empty').hidden=inProject||found.length>0;$('empty').textContent=term?'没有符合搜索条件的皮肤。':'这个玩法还没有自定义皮肤。点「上传皮肤」开始。';
 }
 function card(s,active,cfg){
- const isSelected=inProject&&cfg.ids.includes(s.id);
- const isCurrent=inProject&&cfg.enabled&&isSelected&&s.id===active.id;
- const a=tag('article','card');a.dataset.current=String(isCurrent);a.dataset.skinId=s.id;
- const scene=tag('div','scene'),src=poster(s),fallback=tag('div','fallback',currentGame().icon);
+ const isSelected=inProject&&cfg.enabled&&cfg.ids.includes(s.id);
+ const isCurrent=isSelected&&s.id===active.id;
+ const a=tag('article','card');a.dataset.current=String(isCurrent);a.dataset.selected=String(isSelected);a.dataset.skinId=s.id;
+ const scene=tag(inProject?'span':'div','scene'),src=poster(s),fallback=tag(inProject?'span':'div','fallback',currentGame().icon);
  if(src){const im=tag('img');im.alt='';im.loading='lazy';im.onerror=()=>im.replaceWith(fallback);im.src=src;scene.append(im);}else scene.append(fallback);
  const badge=s.source==='builtin'?(s.isDefault?'平台默认':'平台皮肤'):labels[s.status];scene.append(tag('span','tag '+(s.source==='builtin'?'':s.status),badge));
- const body=tag('div','card-body');body.append(tag('h3','',s.name),tag('p','',s.source==='builtin'?(isCurrent?'本项目默认':'平台资源'):'v'+s.version+' · '+(s.style||'沿用玩法母版')+(isCurrent?' · 本项目默认':'')));
+ const body=tag(inProject?'span':'div','card-body');
+ const subtitle=s.source==='builtin'?'平台资源':'v'+s.version+' · '+(s.style||'沿用玩法母版');
+ body.append(tag(inProject?'span':'h3','skin-name',s.name),tag(inProject?'span':'p','skin-meta',subtitle));
  const actions=tag('div','card-actions');
  if(inProject){
-   const check=tag('input');check.type='checkbox';check.checked=isSelected;check.disabled=!cfg.enabled;
-   const label=tag('label','skin-check');label.append(check,tag('span','','选用「'+s.name+'」'));check.onchange=()=>toggleSkin(s,check.checked);actions.append(label);
-   if(cfg.enabled&&isSelected&&!isCurrent)actions.append(button('设为默认','btn soft',()=>assign(s)));
- }
+    const pick=button('','project-pick',()=>toggleSkin(s,!isSelected));
+    pick.setAttribute('aria-label','选用「'+s.name+'」');pick.setAttribute('aria-pressed',String(isSelected));
+    const previewPhoto=tag('span','pick-image');previewPhoto.append(scene);pick.append(previewPhoto,body);
+    const row=tag('span','pick-status');row.append(tag('span','pick-mark',isSelected?'✓':'+'),tag('span','',isCurrent?'本项目默认':isSelected?'已选用':'选用皮肤'));body.append(row);
+    a.append(pick);
+    if(isSelected&&!isCurrent)actions.append(button('设为默认','btn soft',()=>assign(s)));
+ }else a.append(scene,body);
  actions.append(button('预览','btn soft',()=>openPreview(s)));
  if(!inProject&&s.source==='custom'){
   actions.append(button(s.status==='draft'?'编辑':'新版本','btn soft',()=>openEditor(s)));
   if(s.status==='active')actions.append(button('停用','btn soft',()=>disable(s)));
   if(s.status==='inactive')actions.append(button('重新启用','btn soft',()=>{if(commit(next=>{const x=next.skins.find(x=>x.id===s.id&&x.game===game);if(x&&x.status==='inactive')x.status='active';}))toast('已重新启用，可在项目配置中选用。');}));
  }
- a.append(scene,body,actions);return a;
+ a.append(actions);return a;
 }
 function toggleSkin(s,on){
- const p=project,g=game;
- commit(n=>{const cfg=api.config(n,p,g);if(!cfg.enabled||api.skin(n,p,g,s.id)?.status!=='active')return;
- api.setUsage(n,p,g,{enabled:true,ids:on?[...cfg.ids,s.id]:cfg.ids.filter(id=>id!==s.id)});});
+ const p=project,g=game,n0=api.read(),before=api.config(n0,p,g);
+ if(!n0.projects.some(x=>x.id===p)||api.skin(n0,p,g,s.id)?.status!=='active'){state=n0;render();toast('这套皮肤暂不可选。');return;}
+ if(commit(n=>{const cfg=api.config(n,p,g);if(api.skin(n,p,g,s.id)?.status!=='active')return;
+ api.setUsage(n,p,g,{enabled:on||cfg.enabled,ids:on?[...cfg.ids,s.id]:cfg.ids.filter(id=>id!==s.id)});})){
+  const k=[...$('cards').querySelectorAll('.card')].find(a=>a.dataset.skinId===s.id);k?.querySelector('.project-pick')?.focus({preventScroll:true});
+  if(!before.enabled&&on)toast('已启用「'+currentGame().name+'」并选用该皮肤。');
+ }
 }
 function assign(s){
  const p=project,g=game;
@@ -193,10 +218,10 @@ $('publish').onclick=()=>{
 for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>$(b.dataset.close).close();
 for(const b of document.querySelectorAll('[data-filter]'))b.onclick=()=>{filter=b.dataset.filter;render();};
 $('search').oninput=render;
-$('game').onchange=e=>{game=e.target.value;filter='all';$('search').value='';render();};
+
 $('try-default').onclick=()=>{state=api.read();openPreview(api.effective(state,project,game),true);};
 $('enable-game').onchange=e=>{const next=e.target.checked;commit(n=>{const cfg=api.config(n,project,game);api.setUsage(n,project,game,{enabled:next,ids:cfg.ids});});};
-$('new-skin').onclick=()=>openEditor();$('new-project').onclick=()=>openProject();$('edit-project').onclick=()=>openProject(selected());
+$('new-skin').onclick=()=>openEditor();$('new-project').onclick=$('new-project-empty').onclick=()=>openProject();$('edit-project').onclick=()=>openProject(selected());
 window.addEventListener('storage',e=>{if(e.key===api.KEY){state=api.read();if(!selected())project=state.projects[0]?.id||'';render();}});
 render();
 })();
