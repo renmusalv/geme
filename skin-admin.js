@@ -17,7 +17,7 @@ const thumbs={
 };
 const searchParams=new URLSearchParams(location.search),requestedGame=searchParams.get('game');
 const inProject=searchParams.get('view')==='projects';
-let state=api.read(),project=state.projects[0]?.id||'',game=games.some(g=>g.id===requestedGame)?requestedGame:'bubble',filter='all',editing=null,projectEditing=null,upload='',uploadEpoch=0,preview=null,toastTimer,previewTimer;
+let state=api.read(),project=state.projects[0]?.id||'',game=games.some(g=>g.id===requestedGame)?requestedGame:'bubble',filter='all',editing=null,projectEditing=null,upload='',uploadedPack=null,uploadEpoch=0,preview=null,toastTimer,previewTimer;
 const selected=()=>state.projects.find(x=>x.id===project);
 const currentGame=()=>games.find(x=>x.id===game);
 const allowBackground=api.acceptsBackground;
@@ -35,6 +35,7 @@ const opts=(node,arr)=>node.replaceChildren(...arr.map(([id,name])=>new Option(n
   for(const [id,on] of [['go-library',!inProject],['go-projects',inProject]]){if(on)$(id).setAttribute('aria-current','page');else $(id).removeAttribute('aria-current');}
  }
 function poster(s){
+ if(api.safeImage(s.pack?.assets?.scene))return s.pack.assets.scene;
  if(api.safeImage(s.image))return s.image;
  const catalog=api.list(game),base=s.source==='builtin'?s.id:s.base,idx=catalog.findIndex(x=>x.id===base),arr=thumbs[game]||[];
  const source=arr[idx]||(idx===arr.length?'skin-'+game+'-l1.webp':idx===arr.length+1?'skin-'+game+'-en.webp':'');
@@ -78,7 +79,7 @@ function render(){
  $('enabled-games').replaceChildren(tag('p','label','已启用玩法 · '+projectGames.length),...projectGames.map(item=>button(item.name,'quiet',()=>{game=item.id;render();})));
  for(const b of document.querySelectorAll('[data-filter]'))b.setAttribute('aria-pressed',String(b.dataset.filter===filter));
  const term=$('search').value.trim().toLocaleLowerCase(), all=api.all(state,project,game);
- const found=inProject?(p?all.filter(s=>s.status==='active'):[]):all.filter(s=>(filter==='all'||s.source===filter)&&(s.name+' '+(s.style||'')).toLocaleLowerCase().includes(term));
+ const found=inProject?(p?all.filter(s=>s.status==='active'):[]):all.filter(s=>(filter==='all'||s.source===filter)&&s.name.toLocaleLowerCase().includes(term));
  $('count').textContent=inProject?(p?cfg.selected.length+' 套已选':''):(term||filter!=='all'?found.length+' / '+all.length+' 套皮肤':all.length+' 套皮肤');
  $('cards').replaceChildren(...found.map(s=>card(s,active,cfg)));
  $('empty').hidden=inProject||found.length>0;$('empty').textContent=term?'没有符合搜索条件的皮肤。':'这个玩法还没有自定义皮肤。点「上传皮肤」开始。';
@@ -91,7 +92,7 @@ function card(s,active,cfg){
  if(src){const im=tag('img');im.alt='';im.loading='lazy';im.onerror=()=>im.replaceWith(fallback);im.src=src;scene.append(im);}else scene.append(fallback);
  const badge=s.source==='builtin'?(s.isDefault?'平台默认':'平台皮肤'):labels[s.status];scene.append(tag('span','tag '+(s.source==='builtin'?'':s.status),badge));
  const body=tag(inProject?'span':'div','card-body');
- const subtitle=s.source==='builtin'?'平台资源':'v'+s.version+' · '+(s.style||'沿用玩法母版');
+ const subtitle=s.source==='builtin'?'平台资源':'v'+s.version+(s.pack?' · ZIP '+s.pack.version:'');
  body.append(tag(inProject?'span':'h3','skin-name',s.name),tag(inProject?'span':'p','skin-meta',subtitle));
  const actions=tag('div','card-actions');
  if(inProject){
@@ -132,26 +133,38 @@ function disable(s){
  }}))toast('已停用。玩法库保留原皮肤。');
 }
 const editor=$('editor'), form=$('edit-form'), projectForm=$('project-form'), dialog=$('preview'), frame=$('preview-frame'), baseField=form.elements.base;
+const isZipEditor=()=>game==='bubble'&&(!editing||Boolean(editing.pack));
 function uploadState(){
- const background=allowBackground(game,baseField.value);
- $('upload-mode').textContent=background?'应用为场景底图':'应用为外框装饰';
- $('remove-image').hidden=!upload;
- $('image-state').textContent=upload?'图片已就绪，保存草稿后可立即试玩。':background?'建议使用 16:9 的场景底图。':'为了保留题目场景和操作区，图片只显示在画面外框，不挡住题目。';
+ const background=allowBackground(game,baseField.value),zip=isZipEditor();
+ $('upload-label').textContent=zip?'上传 ZIP 资源包':'上传皮肤图片';
+ $('upload-mode').textContent=zip?'搓泡泡 v1':background?'应用为场景底图':'应用为外框装饰';
+ $('base-row').hidden=zip;
+ $('image-file').accept=zip?'.zip,application/zip,application/x-zip-compressed':'image/png,image/jpeg,image/webp';
+ $('upload-help').textContent=zip?'选 ZIP 即可，不用解压；最大 8 MB。':'PNG / JPEG / WebP，最大 8 MB。角色、道具和题目内容沿用母版。';
+ $('remove-image').hidden=zip?!uploadedPack:!upload;
+ $('image-state').textContent=zip?(uploadedPack?'校验通过：'+Object.keys(uploadedPack.assets).length+' 项资源，保存草稿后试玩预览。':'包含 manifest.json、场景、两态角色、泡泡和答对／答错动效。'):upload?'图片已就绪，保存草稿后可立即试玩。':background?'建议使用 16:9 的场景底图。':'图片只显示在画面外框，不挡住题目。';
 }
 function openEditor(s){
  const isDraft=s?.status==='draft';
- editing=s?{...s}:null;++uploadEpoch;form.reset();$('save-draft').disabled=false;upload=api.safeImage(s?.image)?s.image:'';
+ editing=s?{...s}:null;++uploadEpoch;form.reset();$('save-draft').disabled=false;upload=api.safeImage(s?.image)?s.image:'';uploadedPack=s?.pack??null;
  $('edit-scope').textContent='玩法皮肤库 / '+currentGame().name;$('edit-title').textContent=!s?'上传皮肤资源':isDraft?'编辑草稿':'创建新版本';
- form.elements.name.value=s?.name??'';form.elements.style.value=s?.style??'';$('save-draft').textContent=s?'保存草稿并预览':'新建草稿并预览';
+ form.elements.name.value=s?.name??'';$('save-draft').textContent=s?'保存草稿并预览':'新建草稿并预览';
  opts(baseField,api.list(game).map(x=>[x.id,x.name]));baseField.value=s?.base||api.list(game)[0].id;
  $('edit-error').textContent='';uploadState();editor.showModal();
 }
 baseField.onchange=()=>{++uploadEpoch;$('save-draft').disabled=false;$('image-file').value='';uploadState();};
-$('remove-image').onclick=()=>{++uploadEpoch;upload='';$('save-draft').disabled=false;$('image-file').value='';uploadState();};
+$('remove-image').onclick=()=>{++uploadEpoch;upload='';uploadedPack=null;$('save-draft').disabled=false;$('image-file').value='';uploadState();};
 $('image-file').onchange=async()=>{
  const file=$('image-file').files[0];if(!file)return;const epoch=++uploadEpoch;
+ if(isZipEditor())uploadedPack=null;
  $('edit-error').textContent='';$('save-draft').disabled=true;
  try{
+  if(isZipEditor()){
+   if(!/\.zip$/i.test(file.name))throw Error('请选择 .zip 资源包。');
+   const p=await globalThis.bubbleSkinPack.read(file);
+   if(epoch===uploadEpoch&&editor.open){uploadedPack=p;if(!form.elements.name.value.trim())form.elements.name.value=p.name;}
+   return;
+  }
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('请选择 8 MB 以内的 PNG、JPEG 或 WebP。');
   const url=URL.createObjectURL(file);
   try{
@@ -170,14 +183,15 @@ $('image-file').onchange=async()=>{
 editor.addEventListener('close',()=>++uploadEpoch);
 form.onsubmit=e=>{
  e.preventDefault();
- const error=text=>$('edit-error').textContent=text,name=form.elements.name.value.trim(),style=form.elements.style.value.trim(),base=baseField.value;
+ const error=text=>$('edit-error').textContent=text,name=form.elements.name.value.trim(),base=baseField.value;
  if(!name)return error('请输入皮肤名称。');
- if(!editing&&!api.safeImage(upload))return error('请先上传一张皮肤图片。');
+ if(isZipEditor()&&!uploadedPack)return error('请先上传并校验一个搓泡泡 ZIP 资源包。');
+ if(!isZipEditor()&&!editing&&!api.safeImage(upload))return error('请先上传一张皮肤图片。');
  const recent=api.read();
  if(editing?.status==='draft'&&!recent.skins.some(s=>s.id===editing.id&&s.status==='draft'))return error('草稿状态已更新，请关闭窗口后重新打开。');
  const lineage=editing?.lineage||api.id('family');
  const version=editing?.status==='draft'?editing.version:editing?Math.max(editing.version,...recent.skins.filter(s=>s.lineage===lineage).map(s=>s.version))+1:1;
- const s={id:editing?.status==='draft'?editing.id:api.id('skin'),lineage,version,rev:(editing?.status==='draft'?editing.rev||0:0)+1,game,name,style,base,source:'custom',status:'draft',placement:allowBackground(game,base)?'background':'frame',image:api.safeImage(upload)?upload:''};
+ const s={id:editing?.status==='draft'?editing.id:api.id('skin'),lineage,version,rev:(editing?.status==='draft'?editing.rev||0:0)+1,game,name,base,source:'custom',status:'draft',placement:allowBackground(game,base)?'background':'frame',image:api.safeImage(upload)?upload:'',...(isZipEditor()?{pack:uploadedPack}:{})};
  if(commit(n=>{const i=n.skins.findIndex(x=>x.id===s.id);if(i>=0)n.skins.splice(i,1,s);else n.skins.push(s);},error)){
    editor.close();$('search').value='';filter='all';render();openPreview(s);
  }

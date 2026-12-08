@@ -57,7 +57,15 @@
   const index=game.skins.indexOf(base?.name);
   const image=safeImage(x.image)?x.image:'';
   const isBackground=image&&acceptsBackground(game.id,x.base)&&x.placement!=='frame';
-  return {index:index<0?0:index,id:x.id,version:x.version,background:isBackground?image:'',frameArt:!isBackground?image:''};
+  const pck=x.pack, keys=['scene','foreground','characterIdle','characterBlow','bubble','hitEffect','missEffect'];
+  let pack=null;
+  if(game.id==='bubble'&&pck&&keys.filter(k=>k!=='foreground').every(k=>safeImage(pck.assets?.[k]))){
+   const assets=Object.fromEntries(keys.filter(k=>safeImage(pck.assets[k])).map(k=>[k,pck.assets[k]]));
+   const bound=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>typeof v==='number'&&v>=0&&v<=1);
+   const num=(n,min,max,backup)=>typeof n==='number'&&Number.isFinite(n)?Math.min(max,Math.max(n,min)):backup;
+   pack={assets,characterRect:bound(pck.layout?.characterRect,4)?pck.layout.characterRect:[.03,.60,.21,.35],origin:bound(pck.layout?.bubbleOrigin,2)?pck.layout.bubbleOrigin:[.219,.785],motions:{launch:num(pck.motions?.launch,330,700,530),blow:num(pck.motions?.blow,220,850,520),hit:num(pck.motions?.hit,200,500,350),miss:num(pck.motions?.miss,160,500,280)}};
+  }
+  return {index:index<0?0:index,id:x.id,version:x.version,background:pack?.assets.scene||(isBackground?image:''),frameArt:!pack&&!isBackground?image:'',pack};
  }
  globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView};
 })();

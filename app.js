@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const skinPreviewParams=new URLSearchParams(location.search);
 const cachedManagedSkins=new Map();
+const currentBubblePack=()=>d?.id==='bubble'?resolveManagedSkin(d)?.pack:null;
 const resolveManagedSkin=game=>{if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
@@ -160,7 +161,8 @@ function openGame(){
  showEditor();$('editor').scrollTop=0;reset();
  if(managed&&window.parent!==window&&skinPreviewParams.get('skinEmbed')==='1'){
   const ticket=skinPreviewParams.get('previewTicket');const report=ok=>window.parent.postMessage({type:'geme-skin-preview',id:managed.id,version:managed.version,ticket,ok},location.origin);
-  if(managed.background||managed.frameArt){const im=new Image();im.onload=()=>report(true);im.onerror=()=>report(false);im.src=managed.background||managed.frameArt;}else requestAnimationFrame(()=>report(true));
+  const srcs=managed.pack?Object.values(managed.pack.assets):[managed.background||managed.frameArt].filter(Boolean);
+  if(srcs.length)Promise.all(srcs.map(src=>{const im=new Image();im.src=src;return im.decode();})).then(()=>report(true),()=>report(false));else requestAnimationFrame(()=>report(true));
  }
 }
 function decodeURIComponentSafe(x){try{return decodeURIComponent(x)}catch{return x}}
@@ -430,7 +432,10 @@ function render(){
  if(edition)decorateCourseSkin(stage,edition,art,d);
  const outerArt=resolveManagedSkin(d)?.frameArt;
  if(outerArt){const trim=el('div','project-skin-trim');trim.setAttribute('aria-hidden','true');trim.style.backgroundImage='url("'+outerArt+'")';stage.append(trim);}
- if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial)body.prepend(campBreeze());
+ const bubblePack=currentBubblePack();
+ stage.classList.toggle('has-bubble-pack',Boolean(bubblePack));
+ if(bubblePack)renderBubbleSkinLayers(body,bubblePack);
+ if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial&&!bubblePack)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
   const plume=bubbleBlow();body.append(plume);
   if(!bubbleVoiceTrial)launchContentBubbles(body,plume);
@@ -568,7 +573,16 @@ function bubbleSprite(b,label){
 // the burst over their exact scene positions rather than drawing a second character.
 const BUBBLE_SCENE_SOURCES={2:[280,598],3:[330,539],4:[310,535],5:[312,509]};
 // Only Reading L1 campsite: a clean plate with independently moving cloud and plant layers.
+function renderBubbleSkinLayers(body,pack){
+ const image=(src,cls)=>{const im=el('img',cls);im.alt='';im.src=src;im.setAttribute('aria-hidden','true');return im;};
+ if(pack.assets.foreground)body.prepend(image(pack.assets.foreground,'bubble-pack-foreground'));
+ const [x,y,w,h]=pack.characterRect,pawn=image(pack.assets.characterIdle,'bubble-pack-character');
+ Object.assign(pawn.style,{left:x*100+'%',top:y*100+'%',width:w*100+'%',height:h*100+'%'});
+ if(!s.guide&&!s.ended&&s.bubbleWave?.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches){pawn.src=pack.assets.characterBlow;after(()=>{if(pawn.isConnected)pawn.src=pack.assets.characterIdle;},pack.motions.blow);}
+ body.prepend(pawn);
+}
 function bubbleNozzle(){
+ const pack=currentBubblePack();if(pack)return [pack.origin[0]*1439,pack.origin[1]*810];
  return BUBBLE_SCENE_SOURCES[c.skin]??(c.skin===1?[325,541]:[321,546]);
 }
 function launchContentBubbles(body,puff){
@@ -588,7 +602,7 @@ function launchContentBubbles(body,puff){
  let lastLaneEnd=0;
  for(const [i,{l,x,y,bottomRoom,diameter}] of positions.entries()){
   // Equal perceived speed across sizes: distance is relative to the game width.
-  const dist=Math.hypot(x,y)/r.width, flight=Math.round(360+Math.min(220,dist*345));
+  const dist=Math.hypot(x,y)/r.width, flight=currentBubblePack()?.motions.launch??Math.round(360+Math.min(220,dist*345));
   const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
   const at=(point)=>(flight+drift*point)/duration;
   // The small bubble dips from the nozzle, then rises from below its slot.
@@ -647,7 +661,7 @@ function bubbleBlow(){
  const fx=ns('svg',{viewBox:'0 0 1439 810',preserveAspectRatio:'xMidYMid slice','aria-hidden':'true',focusable:'false',class:'bubble-blow'});
  const cloud=c.skin===1, face=ns('g',{class:'bubble-pig-exhale'});
  const sceneSource=BUBBLE_SCENE_SOURCES[c.skin], sceneInk=BUBBLE_SCENE_INK[c.skin];
- if(!sceneSource){
+ if(!sceneSource&&!currentBubblePack()){
  for(const [x,y,angle] of cloud?[[189,468,-9],[253,450,-11]]:[[188,476,-9],[250,458,-11]]){
   const eye=ns('g',{transform:'translate('+x+' '+y+') rotate('+angle+')'});
   eye.append(ns('ellipse',{rx:7.4,ry:11.5,fill:'#ffc5a2'}),
@@ -726,10 +740,16 @@ function animateBubbleBurst(b){
  lane.getAnimations?.().find(a=>a.id==='bubble-nozzle-flight')?.pause();
  const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!motion)return;
- s.lastBubbleBurst=performance.now()+BUBBLE_BURST_MS;
+ const pack=currentBubblePack(), duration=pack?.motions.hit??BUBBLE_BURST_MS;
+ s.lastBubbleBurst=performance.now()+duration;
  b.classList.add('bursting');
  const effect=el('span','bubble-burst');
  effect.setAttribute('aria-hidden','true');
+ if(pack){
+  const im=el('img','bubble-pack-hit');im.alt='';im.src=pack.assets.hitEffect;effect.append(im);b.append(effect);
+  im.animate([{transform:'scale(.62)',opacity:1},{transform:'scale(1.28)',opacity:0}],{duration,fill:'forwards'});
+  after(()=>{effect.remove();b.classList.remove('bursting');},duration);return;
+ }
  effect.append(el('i','bubble-rupture'));
  for(const [x,y,size] of [[-.57,-.3,.075],[-.28,-.58,.054],[.14,-.62,.083],[.48,-.42,.047],[.62,-.06,.071],[.53,.33,.051],[.2,.57,.076],[-.19,.61,.043],[-.55,.35,.086],[-.63,.03,.053]]){
    const drop=el('i','bubble-droplet');
@@ -745,6 +765,8 @@ function wobbleWrongBubble(b){
  const orb=b.querySelector('.bubble-glass-orb');
  if(!orb?.animate)return;
  bubbleWrongAnimations.get(orb)?.cancel();
+ const pack=currentBubblePack(),duration=pack?.motions.miss??280;
+ if(pack){orb.querySelector('.bubble-pack-miss')?.remove();const im=el('img','bubble-pack-miss');im.alt='';im.src=pack.assets.missEffect;orb.append(im);after(()=>im.remove(),duration);}
  bubbleWrongAnimations.set(orb,orb.animate([
   {transform:'none'},
   {transform:'translateX(-4px) rotate(-2deg)',offset:.20},
@@ -752,7 +774,7 @@ function wobbleWrongBubble(b){
   {transform:'translateX(-2px) rotate(-1deg)',offset:.68},
   {transform:'translateX(1px)',offset:.84},
   {transform:'none'}
- ],{duration:280,easing:'ease-out',id:'bubble-wrong-wobble'}));
+ ],{duration,easing:'ease-out',id:'bubble-wrong-wobble'}));
 }
 function tapBubble(i,b){
  if(s.ended||b.disabled||b.parentElement?.classList.contains('taking-flight')||s.bubblePopped.has(i)||s.matched.has(i))return;
@@ -798,6 +820,7 @@ function paintBubbleContent(b,label){
  if(!bubbleVoiceTrial){
   b.classList.add('glass-bubble');
   const orb=el('span','bubble-glass-orb');
+  const pack=currentBubblePack();if(pack)orb.style.backgroundImage='url("'+pack.assets.bubble+'")';
   orb.append(...b.childNodes);
   b.append(orb);
  }
