@@ -342,6 +342,7 @@ function reset(replayGuide=false){
  globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();
  $('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;
  const practice=$('replay-bubble-guide');
+ if(d.id==='bubble')prepareBubbleCorrectSound();
  const cue=d.id==='bubble'?'跟着小手，点一下！':globalThis.operationGuide?.scripts[d.id];
  if(practice)practice.hidden=bubbleVoiceTrial||!cue||isLearning();
  const mode=isLearning()?'lesson':'preview';
@@ -350,7 +351,7 @@ function reset(replayGuide=false){
   say('跟着小手试一下，练习不计分。');render();playGuideVoice(cue);return;
  }
  if(d.id==='bubble'){
-  prepareBubbleCorrectSound();say(hints[d.id]);
+  say(hints[d.id]);
   render();if(!isLearning())readQuestionPrompt({automatic:true});return;
  }
  say(hints[d.id]);
@@ -964,6 +965,7 @@ function renderBubbleGuide(){
   if(!s.guide||s.guide.popping)return;
   animateBubbleBurst(b);lane.classList.add('guide-popped');
   enterAfterGuide({keyboard:event.detail===0,delay:600});
+  playBubbleCorrectSound();
  });
  const label=m.items[m.answer[0]];
  paintBubbleContent(b,label);
