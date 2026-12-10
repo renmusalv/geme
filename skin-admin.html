@@ -23,6 +23,14 @@
 dialog .solid{background:var(--accent,#7042a0)}
 #preview .preview-pane iframe{height:min(62vh,580px)}
 @media(max-width:640px){#workbench-header .bar nav button{padding:8px 2px;font-size:13px}#workbench-header .env{display:inline;font-size:12px}#workbench-main .filters input{width:0}#workbench-main .skin-row .swatch{width:48px}}
+
+.wb-game-choices{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;align-items:center}
+.wb-game-button{border:1px solid var(--line);background:#fff;min-height:42px;padding:6px 13px;border-radius:9px;font-weight:650;display:inline-flex;align-items:center;gap:6px;justify-content:center}
+.wb-game-button:hover{border-color:#9e7cba;background:#f5eefb}
+.wb-game-button[aria-pressed=true]{border-color:#7042a0;color:#58317f;background:#f0e4fa}
+.wb-game-enabled{display:inline-block;width:7px;height:7px;border-radius:50%;background:#2e795d}
+#wb-upload-body .wb-game-choices{margin:0}
+@media(max-width:640px){.wb-game-choices{gap:6px}.wb-game-button{font-size:13px;min-height:44px;padding:6px 9px}}
 </style></head><body><header id="workbench-header"><div class="bar"><div class="brand"><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>游艺工作台</div><nav aria-label="工作台"><button type="button" data-w-view="library">玩法与皮肤库</button><button type="button" data-w-view="config">课程线配置</button></nav><a class="env" href="./">返回实验室 ↗</a></div></header><main id="workbench-main"><div id="wb-app"></div><div class="bottom"><span>在线试玩后台 · 上传、发布与课程线配置仅保存在当前浏览器，不影响其他设备或正式课程。</span></div></main><div class="pop" id="notice" role="status"></div><div hidden>
 <header class="mast"><a href="./#bubble" class="return"><span class="brandmark">✦</span><span>低段玩法实验室<small>PLAYGROUND LAB</small></span></a><span class="divider" aria-hidden="true"></span><span class="where">皮肤管理</span><a class="back" href="./#bubble">← 返回实验室</a></header>
 <main>
@@ -336,7 +344,7 @@ const gname=id=>games.find(g=>g.id===id)?.name||id;
 const all=(s,g)=>api.all(s,'platform',g), ready=(s,g)=>all(s,g).filter(x=>x.status==='active');
 const find=(s,g,id)=>api.skin(s,'platform',g,id);
 let state=api.read(),view=['projects','lessons'].includes(qs.get('view'))?'config':'library';
-let gameFilter=games.some(g=>g.id===qs.get('game'))?qs.get('game'):'', statusFilter='', query='', stage='', draft={}, baseline='';
+let gameFilter=games.some(g=>g.id===qs.get('game'))?qs.get('game'):'', statusFilter='', query='', stage='', draft={}, baseline='', configGame=gameFilter||games[0].id, uploadGame='';
 const builtInStages=()=>stages.map((name,i)=>state.projects.find(p=>p.name.trim()===name)||{id:'stage-'+i,name,virtual:true});
 const projects=()=>[...builtInStages(),...state.projects.filter(p=>!builtInStages().some(x=>x.id===p.id))];
 const current=()=>projects().find(p=>p.id===stage)||projects()[0];
@@ -352,7 +360,7 @@ function save(fn,msg){
  catch{toast('保存失败：浏览器存储不可用或空间不足。');return false;}
 }
 function confirmLeave(){return view!=='config'||JSON.stringify(draft)===baseline||confirm('课程线配置尚未保存。放弃本次修改吗？');}
-function go(v,p=stage){state=api.read();view=v;stage=projects().some(x=>x.id===p)?p:projects()[0].id;configure();render();const u=new URL(location.href);if(v==='library')u.searchParams.delete('view');else u.searchParams.set('view','projects');history.replaceState(null,'',u);}
+function go(v,p=stage){state=api.read();view=v;stage=projects().some(x=>x.id===p)?p:projects()[0].id;configure();render();const u=new URL(location.href);if(v==='library')u.searchParams.delete('view');else u.searchParams.set('view','projects');history.replaceState(null,'',u);writeGameParam();}
 const assets={"bubble:b-space": "assets/bubble-clean-space.webp", "bubble:b-cloud": "bubble-cloud-footing.webp", "bubble:b-snow": "bubble-scene-snow.webp", "bubble:b-camp": "bubble-camp-tree.webp", "bubble:b-bath-duck": "bubble-bath-1.webp", "bubble:b-bath-mint": "bubble-bath-2.webp", "mole:b-coral": "mole-coral-clean.webp", "mole:b-cookie": "mole-cookie-clean.webp", "mole:b-shell": "skin-mole-l1.webp", "mole:b-ocean": "skin-mole-en-ocean.webp", "mole:b-grass": "mole-grass-board.webp", "repeat:b-egg": "assets/492-1206.webp", "repeat:b-gift": "assets/492-1222.webp", "repeat:b-stage": "skin-repeat-l1.webp", "repeat:b-farm": "skin-repeat-en.webp", "drag:b-tub": "assets/492-1239.webp", "drag:b-space": "assets/492-1255.webp", "drag:b-river": "skin-drag-l1.webp", "drag:b-pool": "skin-drag-en.webp", "flip:b-forest": "assets/492-1305.webp", "flip:b-robot": "assets/492-1321.webp", "flip:b-leaves": "skin-flip-l1.webp", "flip:b-animal": "skin-flip-en.webp", "find:b-street": "find-profession-street.webp", "bridge:b-oasis": "assets/547-440.webp", "bridge:b-lava": "assets/547-456.webp", "bridge:b-creek": "skin-bridge-l1.webp", "bridge:b-story": "skin-bridge-en.webp", "spell:b-shell": "assets/492-1338.webp", "spell:b-snow": "assets/492-1354.webp", "spell:b-coast": "skin-spell-l1.webp", "spell:b-craft": "skin-spell-en.webp", "order:b-journal": "assets/492-1404.webp", "order:b-train": "assets/492-1420.webp", "order:b-flower": "skin-order-l1.webp", "order:b-seed": "skin-order-en.webp", "group:b-castle": "assets/492-1371.webp", "group:b-cargo": "assets/492-1387.webp", "group:b-organizer": "skin-group-l1.webp", "group:b-class": "skin-group-en.webp", "trace:b-sand": "assets/492-1470.webp", "trace:b-laser": "assets/492-1486.webp", "trace:b-sea": "skin-trace-l1.webp", "trace:b-paper": "skin-trace-en.webp", "puzzle:b-pirate": "assets/492-1272.webp", "puzzle:b-magnet": "assets/492-1288.webp", "puzzle:b-voyage": "skin-puzzle-l1.webp", "puzzle:b-desk": "skin-puzzle-en.webp", "voice:b-picnic": "assets/492-1503.webp", "voice:b-moon": "assets/492-1519.webp", "voice:b-grass": "skin-voice-l1.webp", "voice:b-breakfast": "skin-voice-en.webp", "link:b-island": "assets/721-1252.webp", "link:b-forest": "assets/721-1164.webp", "link:b-space": "assets/721-1208.webp", "link:b-coast": "skin-link-l1.webp", "link:b-repair": "skin-link-en.webp", "reading:b-forest": "assets/reading-select/forest.webp", "reading:b-island": "assets/reading-select/island.webp", "reading:b-space": "assets/reading-select/space.webp", "reading:b-mobile": "skin-reading-l1.webp", "reading:b-tent": "skin-reading-en.webp", "selection:b-forest": "assets/reading-select/forest.webp", "selection:b-island": "assets/reading-select/island.webp", "selection:b-space": "assets/reading-select/space.webp", "selection:b-chalk": "skin-selection-l1.webp", "selection:b-mat": "skin-selection-en.webp"};
 function art(s){
  const source=s.pack?.assets?.scene?.data||s.pack?.assets?.scene||s.image;
@@ -374,16 +382,28 @@ function cards(){
  $('wb-cards').innerHTML=found.length?found.map(card).join(''):'<div class="empty">没有符合条件的皮肤</div>';
  $('wb-count').textContent=found.length+' 套皮肤';
 }
+function gameChoices(mode,selected,allGames=false){
+ const list=allGames?[{id:'',name:'全部玩法'},...games]:games;
+ return '<div class="wb-game-choices" role="group" aria-label="'+(mode==='upload'?'所属玩法':'选择玩法')+'">'+list.map(g=>{
+   const label=g.id==='selection'?'纯选择':g.name, enabled=mode==='config'&&Boolean(draft[g.id]?.enabled);
+   return '<button type="button" class="wb-game-button" data-w-act="pick-game" data-mode="'+mode+'" data-g="'+esc(g.id)+'" aria-pressed="'+(selected===g.id)+'">'+esc(label)+(enabled?'<i class="wb-game-enabled" aria-label="已启用"></i>':'')+'</button>';
+ }).join('')+'</div>';
+}
+function writeGameParam(){
+ const u=new URL(location.href),g=view==='config'?configGame:gameFilter;
+ if(g)u.searchParams.set('game',g);else u.searchParams.delete('game');
+ history.replaceState(null,'',u);
+}
 function library(){
  const n=games.reduce((total,g)=>total+api.list(g.id).length,0);
  return heading('玩法与皮肤库','低段玩法实验室 · '+games.length+' 个玩法 · '+n+' 套内置皮肤',act('upload','＋ 上传皮肤',true))+
- '<div class="toolbar"><div class="flex"><select id="wb-game" aria-label="按玩法筛选">'+opt('','全部玩法',gameFilter)+games.map(g=>opt(g.id,g.name,gameFilter)).join('')+'</select><span class="small" id="wb-count"></span></div><div class="filters"><input id="wb-search" type="search" aria-label="搜索皮肤名称" value="'+esc(query)+'" placeholder="搜索皮肤名称"><select id="wb-state" aria-label="发布状态">'+opt('','全部状态',statusFilter)+Object.entries(statusName).map(([v,t])=>opt(v,t,statusFilter)).join('')+'</select></div></div><div class="cards" id="wb-cards"></div>';
+ gameChoices('library',gameFilter,true)+'<div class="toolbar"><span class="small" id="wb-count"></span><div class="filters"><input id="wb-search" type="search" aria-label="搜索皮肤名称" value="'+esc(query)+'" placeholder="搜索皮肤名称"><select id="wb-state" aria-label="发布状态">'+opt('','全部状态',statusFilter)+Object.entries(statusName).map(([v,t])=>opt(v,t,statusFilter)).join('')+'</select></div></div><div class="cards" id="wb-cards"></div>';
 }
 function stagebar(create=false){
  return '<div class="linebar"><label for="wb-stage">课程线阶段</label><select id="wb-stage">'+projects().map(p=>opt(p.id,p.name,stage)).join('')+'</select>'+(create?act('new-stage','＋ 新建项目线'):'')+'</div>';
 }
 function config(){
- return heading('课程线配置','在课程线阶段按玩法统一配置；课时继承阶段默认，不单独选择皮肤。',act('save-config','保存配置',true))+stagebar(true)+'<p class="wb-note">可勾选多套已发布皮肤，并设一套为阶段默认。未选时，试玩使用平台默认皮肤。</p>'+games.map(g=>{
+ return heading('课程线配置','在课程线阶段按玩法统一配置；课时继承阶段默认，不单独选择皮肤。',act('save-config','保存配置',true))+stagebar(true)+gameChoices('config',configGame)+'<p class="wb-note">可勾选多套已发布皮肤，并设一套为阶段默认。未选时，试玩使用平台默认皮肤。</p>'+games.filter(g=>g.id===configGame).map(g=>{
   const c=draft[g.id], options=ready(state,g.id);
   return '<section class="panel"><div class="grouphead"><h2>'+esc(g.name)+'</h2><label class="wb-check"><input type="checkbox" data-w-enable="'+g.id+'" '+(c.enabled?'checked':'')+'>启用玩法</label></div>'+
   (c.enabled?options.map(s=>'<div class="row skin-row"><div class="swatch">'+art(s)+'</div><div class="grow"><strong>'+esc(s.name)+'</strong>'+(c.ids.includes(s.id)&&c.defaultId===s.id?'<div class="small">本阶段默认</div>':'')+'</div><label class="wb-check" title="'+esc(s.name)+'"><input aria-label="'+esc(s.name)+' 本阶段可选" type="checkbox" data-w-allow="'+esc(s.id)+'" data-g="'+g.id+'" '+(c.ids.includes(s.id)?'checked':'')+'>本阶段可选</label>'+
@@ -398,10 +418,10 @@ function refresh(){
  state=api.read();
  if(view==='library')cards();
 }
-function choose(g, fallback=''){return '<select id="wb-upload-game" aria-label="所属玩法">'+opt('','请选择玩法',g)+games.map(x=>opt(x.id,x.name,g)).join('')+'</select>'+fallback;}
 function upload(){
- $('wb-upload-body').innerHTML='<label>所属玩法 '+choose(gameFilter)+'</label>';
- $('wb-upload-next').disabled=!gameFilter;$('wb-upload').showModal();
+ uploadGame=gameFilter||'';
+ $('wb-upload-body').innerHTML=gameChoices('upload',uploadGame);
+ $('wb-upload-next').disabled=!uploadGame;$('wb-upload').showModal();
 }
 function modified(g){
  const c=draft[g];if(!c.ids.includes(c.defaultId))c.defaultId=c.ids[0]||'';
@@ -413,9 +433,7 @@ function renderConfigAndFocus(type,val){
 document.addEventListener('input',e=>{if(e.target.id==='wb-search'){query=e.target.value;cards();}});
 document.addEventListener('change',e=>{
  const el=e.target,id=el.id;
- if(id==='wb-game'){gameFilter=el.value;cards();return;}
  if(id==='wb-state'){statusFilter=el.value;cards();return;}
- if(id==='wb-upload-game'){$('wb-upload-next').disabled=!el.value;return;}
  if(id==='wb-stage'){if(confirmLeave())go(view,el.value);else el.value=stage;return;}
  if(el.dataset.wEnable){draft[el.dataset.wEnable].enabled=el.checked;renderConfigAndFocus('enable',el.dataset.wEnable);return;}
  if(el.dataset.wAllow){const g=el.dataset.g,c=draft[g],s=el.dataset.wAllow;c.ids=el.checked?[...new Set([...c.ids,s])]:c.ids.filter(x=>x!==s);modified(g);renderConfigAndFocus('allow',s);return;}
@@ -426,7 +444,21 @@ document.addEventListener('click',e=>{
  switch(d.wAct){
  case 'upload':upload();break;
  case 'upload-close':$('wb-upload').close();break;
- case 'upload-next':{const g=$('wb-upload-game').value;if(g){$('wb-upload').close();engine.open('upload',g);}break;}
+ case 'pick-game':{
+  if(d.mode==='upload'){
+   uploadGame=d.g;
+   $('wb-upload-body').querySelectorAll('[data-w-act="pick-game"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.g===d.g)));
+   $('wb-upload-next').disabled=false;
+  }else if(d.mode==='config'){
+   configGame=d.g;writeGameParam();render();
+   [...$('wb-app').querySelectorAll('[data-w-act="pick-game"]')].find(x=>x.dataset.g===d.g)?.focus({preventScroll:true});
+  }else if(d.mode==='library'){
+   gameFilter=d.g;writeGameParam();
+   $('wb-app').querySelectorAll('[data-w-act="pick-game"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.g===d.g)));
+   cards();
+  }
+  break;}
+ case 'upload-next':{if(uploadGame){$('wb-upload').close();engine.open('upload',uploadGame);}break;}
  case 'preview':engine.open('preview',d.g,d.s);break;
  case 'manage':{
   const s=find(state,d.g,d.s);if(!s)break;
