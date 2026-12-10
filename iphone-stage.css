@@ -175,9 +175,22 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
  #stage.stage.faithful[data-game]:not(.chick-forest)::before{
   display:none;
  }
+ /* Backdrop, sprite crops, and hit areas share the original 400 × 225
+    coordinate system. Crop the outer stage, not one axis of the scene. */
  #stage.stage.faithful[data-game]:not(.chick-forest) > .game-body{
-  inset:0;translate:none;width:100%;height:100%;aspect-ratio:auto;
+  inset:var(--scene-anchor,50%) 0 auto;translate:0 calc(0% - var(--scene-anchor,50%));
+  width:100%;height:auto;aspect-ratio:16 / 9;
   background-position:center;background-size:100% 100%;
+ }
+ /* Leave the bottom-row controls and subjects within the visible canvas. */
+ #stage.stage.faithful:is([data-game=repeat],[data-game=voice]){
+  --scene-anchor:100%;
+ }
+ #stage.stage.faithful[data-game=repeat][data-skin="1"]{--scene-anchor:57%}
+ #stage.stage.faithful:is([data-game=group],[data-game=drag]){--scene-anchor:88%}
+ #stage.stage.faithful[data-game=mole]{--scene-anchor:71%}
+ #stage.stage.faithful:is([data-game=spell],[data-game=order],[data-game=puzzle]){
+  --scene-anchor:82%;
  }
 }
 /* Portrait keeps the original scene intact rather than magnifying a
