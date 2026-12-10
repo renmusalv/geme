@@ -50,21 +50,28 @@
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';
   const title={correct:'回答正确！',wrong:'再想一想！',corrected:'订正答对！',done:'任务完成！'}[outcome.tone];
   overlay=el('section','whole-verdict');overlay.dataset.tone=outcome.tone;overlay.setAttribute('aria-label','整题反馈');stage.classList.add('has-verdict');
-  const bar=el('div','verdict-inner figma-feedback-rail'),panel=el('div','verdict-panel');
+  const chick=stage.classList.contains('chick-forest');
+  const bar=el('div',chick?'verdict-inner chick-feedback-rail':'verdict-inner figma-feedback-rail'),panel=el('div','verdict-panel');
   const message=el('strong','verdict-title',graded?'':title);message.setAttribute('role','status');
-  if(graded)message.append(el('span','figma-feedback-sr',title),sourceArt('title','figma-correct-title'));
+  if(chick)message.textContent=title.replace(/！$/,'');
+  else if(graded)message.append(el('span','figma-feedback-sr',title),sourceArt('title','figma-correct-title'));
   panel.append(message);
   const explain=button('verdict-explain'+(graded?' figma-source-control':''),'',()=>showReview(outcome,explain));explain.setAttribute('aria-expanded','false');explain.setAttribute('aria-label','查看解析');
-  if(graded)explain.append(sourceArt('explain'));
+  if(chick)explain.append(el('i','chick-explain-glyph'),el('span','','解析'));
+  else if(graded)explain.append(sourceArt('explain'));
   else explain.append(art('regular-imgLightBulb.svg'),el('span','','查看解析'));
   if(c.explanation.trim())panel.append(explain);
   const action=button('verdict-next','',()=>run?continueLesson():reset());
   const actionText=run?(run.index+1===run.deck.length?'完成':'继续'):'重玩';
   action.setAttribute('aria-label',actionText);
-  if(actionText==='继续'||actionText==='重玩'){action.classList.add('figma-source-control');action.append(sourceArt(actionText==='重玩'?'replay':'continue'));}
+  if(chick)action.append(el('span','',actionText),el('i','chick-next-glyph'));
+  else if(actionText==='继续'||actionText==='重玩'){action.classList.add('figma-source-control');action.append(sourceArt(actionText==='重玩'?'replay':'continue'));}
   else action.append(el('span','',actionText),art('regular-imgFeatherChevronRight.svg'));
-  bar.append(panel,action,character(outcome.showStreak,warm));
-  if(graded){const extra=badge(outcome);if(extra)bar.append(extra);}
+  if(chick){
+   const ip=el('div','chick-feedback-ip');ip.setAttribute('aria-hidden','true');bar.append(panel,action,ip);
+   if(graded){const gem=el('span','chick-reward','+5');gem.setAttribute('aria-hidden','true');panel.prepend(gem);}
+  }else bar.append(panel,action,character(outcome.showStreak,warm));
+  if(graded&&(!chick||outcome.showStreak)){const extra=badge(outcome);if(extra)bar.append(extra);}
   overlay.append(bar);stage.append(overlay);action.focus({preventScroll:true});
  }
  function addStageSkip(){

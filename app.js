@@ -2,6 +2,7 @@
 const $=id=>document.getElementById(id);
 const skinPreviewParams=new URLSearchParams(location.search);
 const cachedManagedSkins=new Map();
+const chickForest=()=>d?.id==='bubble'&&c?.skin===6&&!bubbleVoiceTrial&&!currentBubblePack();
 const currentBubblePack=()=>d?.id==='bubble'?resolveManagedSkin(d)?.pack:null;
 const resolveManagedSkin=game=>{if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
@@ -405,7 +406,7 @@ function render(){
  stage.classList.toggle('scene-guide-mode',nativeGuide);
  stage.classList.toggle('operation-guide-mode',Boolean(s.guide&&d.id!=='bubble'&&!nativeGuide));
  const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
- stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&!s.guide?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ stage.classList.toggle('chick-forest',chickForest());stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&!s.guide?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
  const backdrop=edition?courseSkinBackdrop(d,c.skin,c):
   d.id==='find'?findBackdrop(c):d.id==='mole'?(baseSkin===MOLE_GRASS_SKIN?'mole-grass-board.webp':['mole-coral-clean.webp','mole-cookie-clean.webp'][baseSkin]):
@@ -424,7 +425,11 @@ function render(){
    const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=!bubbleVoiceTrial&&control===listen?73:48;icon.height=icon.width;
    control.append(icon);control.title=label;control.setAttribute('aria-label',label);
  }
- if(s.guide)head.append(back,progress);
+ if(chickForest()){
+  back.firstChild.remove(); listen.firstChild.remove();
+  listen.append(el('i','chick-speaker-body'),el('i','chick-speaker-wave'));
+  head.append(back,progress);if(!s.guide){prompt.prepend(listen);head.append(prompt);}
+ }else if(s.guide)head.append(back,progress);
  else if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
  else{prompt.prepend(listen);head.append(back,prompt,progress);}
 
@@ -435,9 +440,14 @@ function render(){
  const bubblePack=currentBubblePack();
  stage.classList.toggle('has-bubble-pack',Boolean(bubblePack));
  if(bubblePack)renderBubbleSkinLayers(body,bubblePack);
+ if(chickForest()){
+  const scenic=el('div','chick-scenery');scenic.setAttribute('aria-hidden','true');
+  const chick=el('i','chick-npc');scenic.append(el('i','chick-backdrop'),chick,el('i','chick-foreground'));body.prepend(scenic);
+  if(!s.guide&&!s.ended&&s.bubbleWave?.length){chick.dataset.pose='blow';after(()=>{if(chick.isConnected)delete chick.dataset.pose;},650);}
+ }
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial&&!bubblePack)body.prepend(campBreeze());
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
-  const plume=bubbleBlow();body.append(plume);
+  const plume=chickForest()?body.querySelector('.chick-scenery'):bubbleBlow();if(!chickForest())body.append(plume);
   if(!bubbleVoiceTrial)launchContentBubbles(body,plume);
  }
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
@@ -593,7 +603,8 @@ function launchContentBubbles(body,puff){
  field.classList.add('from-nozzle');
  const r=puff.getBoundingClientRect(), [nx,ny]=bubbleNozzle(), scale=Math.max(r.width/1439,r.height/810);
  if(!scale){field.classList.remove('from-nozzle');return;}
- const origin=[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
+ const portrait=chickForest()&&matchMedia('(max-width:570px) and (orientation:portrait)').matches;
+ const origin=chickForest()?[r.left+r.width*(portrait?436.614/800:516.614/1756),r.top+r.height*(portrait?757/980:622/810)]:[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
  const positions=lanes.map(l=>{
   const box=l.querySelector('.float-bubble').getBoundingClientRect();
   return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2, bottomRoom:Math.max(0,r.bottom-box.bottom-4), diameter:box.height};
@@ -603,8 +614,9 @@ function launchContentBubbles(body,puff){
  for(const [i,{l,x,y,bottomRoom,diameter}] of positions.entries()){
   // Equal perceived speed across sizes: distance is relative to the game width.
   const dist=Math.hypot(x,y)/r.width, flight=currentBubblePack()?.motions.launch??Math.round(360+Math.min(220,dist*345));
-  const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
-  const at=(point)=>(flight+drift*point)/duration;
+  const drift=chickForest()?6500:Number(s.bubbleDrift[i])||2900,duration=(chickForest()?900:flight)+drift,delay=chickForest()?i*135:36+i*BUBBLE_FLIGHT_STAGGER;
+  const launch=duration-drift;
+  const at=(point)=>(launch+drift*point)/duration;
   // The small bubble dips from the nozzle, then rises from below its slot.
   // Both legs have a level tangent at the join; keep the dip inside the art.
   const dipTime=.25,smooth=t=>t*t*(3-2*t);
@@ -614,7 +626,7 @@ function launchContentBubbles(body,puff){
    const t=j/14, u=t+t*(1-t)*(.62+.38*t), v=1-u;
    const xx=v*v*v*x+3*v*v*u*.69*x+3*v*u*u*.16*x;
    const yy=t<dipTime?y+(dip-y)*smooth(t/dipTime):dip*(1-smooth((t-dipTime)/(1-dipTime)));
-   return {offset:flight*t/duration,transform:A(xx,yy,.22+.78*Math.sin(t*Math.PI/2)),opacity:Math.min(1,t*3.3),
+   return {offset:launch*t/duration,transform:A(xx,yy,.22+.78*Math.sin(t*Math.PI/2)),opacity:Math.min(1,t*3.3),
     ...(!v?{easing:'cubic-bezier(.39,0,.63,1)'}:{})};
   });
   l.classList.add('taking-flight');
@@ -625,7 +637,7 @@ function launchContentBubbles(body,puff){
    {offset:at(.93),opacity:1},
    {offset:1,transform:'translate(0,calc(var(--drift)*-1))',opacity:0}
   ],{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
-  after(()=>l.classList.remove('taking-flight'),delay+flight);
+  after(()=>l.classList.remove('taking-flight'),delay+launch);
   a.onfinish=()=>{l.classList.add('drifted');const b=l.querySelector('.float-bubble');if(b)b.disabled=true;};
   lastLaneEnd=Math.max(lastLaneEnd,duration+delay);
  }
@@ -745,6 +757,7 @@ function animateBubbleBurst(b){
  b.classList.add('bursting');
  const effect=el('span','bubble-burst');
  effect.setAttribute('aria-hidden','true');
+ if(chickForest()){effect.append(el('i','chick-burst'));b.append(effect);after(()=>{effect.remove();b.classList.remove('bursting');},duration);return;}
  if(pack){
   const im=el('img','bubble-pack-hit');im.alt='';im.src=pack.assets.hitEffect;effect.append(im);b.append(effect);
   im.animate([{transform:'scale(.62)',opacity:1},{transform:'scale(1.28)',opacity:0}],{duration,fill:'forwards'});
@@ -863,18 +876,24 @@ function renderBubbleGuide(){
  paintBubbleContent(b,label);
  b.setAttribute('aria-label','练习，点一下：'+(Object.hasOwn(ANIMAL_TOKEN,label)?ANIMAL_LABEL[ANIMAL_TOKEN[label]]:label));
  const halo=el('span','bubble-guide-halo');halo.setAttribute('aria-hidden','true');
- const hand=makeGuideHand();
+ const hand=chickForest()?el('span','chick-guide-hand'):makeGuideHand();
+ if(chickForest())for(const part of ['halo','ring','core','pointer'])hand.append(el('i','chick-hand-'+part));
  lane.append(b,halo,hand);field.append(lane);return field;
 }
 PLAY.bubble=()=>{
  if(s.guide)return renderBubbleGuide();
  const x=el('div','bubble-field'),layout=s.bubbleLayout??[];
  x.style.setProperty('--bubble-lead',BUBBLE_BLOW_LEAD+'ms');
- x.style.setProperty('--cols',layout.length===1?3:Math.min(4,layout.length||1));
+ x.style.setProperty('--cols',layout.length===1?3:Math.min(4,layout.length||1));x.dataset.waveSize=String(layout.length);
  x.style.setProperty('--rows',layout.length>4?2:1);x.classList.toggle('two-rows',layout.length>4);
  x.classList.toggle('dense',layout.length>=4);
  for(const [index,{lane,item:i}] of layout.entries()){
    const slot=el('div','bubble-lane');slot.dataset.lane=String(lane);
+   if(chickForest()){
+    const n=layout.length,desktop=n===1?[[55,65],[65,65],[75,65]][lane]:n<=3?[(512+1046*(index+.5)/n)/17.56,65.7+((index%3)-1)*1.6]:[n===4?(index%2?64:39):25+((index%4)*19),index<(n===4?2:4)?37:66];
+    const phone=n<=3?[(60+680*((n===1?lane:index)+.5)/(n===1?3:n))/8,59+((index%3)-1)*1.7]:[17+((index%4)*22),index<4?40:63];
+    for(const [key,v] of Object.entries({x:desktop[0],y:desktop[1],px:phone[0],py:phone[1]}))slot.style.setProperty('--chick-'+key,v+'%');
+   }
    if(layout.length===1)slot.style.gridColumnStart=String(lane+1);
    slot.style.setProperty('--sway',(lane%2===0?'1':'-1'));
    slot.style.setProperty('--skew',((lane%4)*13-17)+'px');
