@@ -961,56 +961,87 @@ function bubbleNozzle(){
  const pack=currentBubblePack();if(pack)return [pack.origin[0]*1439,pack.origin[1]*810];
  return BUBBLE_SCENE_SOURCES[c.skin]??(c.skin===1?[325,541]:[321,546]);
 }
+// Keep the lane's CSS center translate intact. Put take-off, drift and lift
+// on one transform timeline, with the same position and velocity at the join.
+const bubbleEase=(t)=>t*t*(3-2*t);
+const bubbleCubic=(a,b,c,d,t)=>{
+ const u=1-t;return u*u*u*a+3*u*u*t*b+3*u*t*t*c+t*t*t*d;
+};
+function bubbleLift(p){
+ // Same acceleration profile as the authored rise curve.
+ let lo=0,hi=1;
+ for(let i=0;i<14;i++){
+  const t=(lo+hi)*.5;
+  if(bubbleCubic(0,.32,.63,1,t)<p)lo=t;else hi=t;
+ }
+ return bubbleCubic(0,.16,.53,1,(lo+hi)*.5);
+}
+function bubbleArcFrames({x,y,gx=0,gy=0,initialLift=0,part=1,unit=1}){
+ const dip=Math.max(5,Math.min(20,5+Math.abs(gx-x)*.035));
+ const c1x=x+(gx-x)*.29,c2x=gx;
+ const c2y=gy+initialLift;
+ return Array.from({length:25},(_,i)=>{
+  const t=i/24;
+  const xx=bubbleCubic(x,c1x,c2x,gx,t),yy=bubbleCubic(y,y+dip,c2y,gy,t);
+  const z=.04+.96*bubbleEase(t);
+  return {offset:t*part,transform:'translate('+xx*unit+'px,'+yy*unit+'px) scale('+z+')',
+   opacity:bubbleEase(Math.min(1,t/.19))};
+ });
+}
+function referenceSway(x,motion,ms){
+ const stops=[[0,x],[.12,0],[.34,motion.sway],[.67,-.65*motion.sway],[1,.35*motion.sway]];
+ const t=Math.min(1,ms/motion.swayMs);
+ for(let i=1;i<stops.length;i++){
+  const [b,y]=stops[i], [a,z]=stops[i-1];
+  if(t<=b)return z+(y-z)*bubbleEase((t-a)/(b-a));
+ }
+ return stops.at(-1)[1];
+}
 function flyReferenceBubbles(body,field){
  const scene=body.getBoundingClientRect();
  if(!scene.width||!scene.height)return 0;
  const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
  const unit=scene.width/(portrait?800:1756);
  const ox=portrait?436.614:516.614,oy=portrait?757:622;
- const cssTransition='ease-out',windup=150,flight=900,exit=500;
+ const windup=150,flight=900,exit=500;
  let time=0;
  field.classList.add('from-nozzle');
  for(const lane of field.querySelectorAll('.bubble-lane:not(.popped)')){
   const motion=s.referenceMotion[Number(lane.dataset.motionSlot)],pos=portrait?motion.phone:motion.wide;
   const b=lane.querySelector('.float-bubble'),x=ox-pos.x-pos.size/2,y=oy-pos.y-pos.size/2;
-  const tx=(x,y,scale=1)=>'translate('+x*unit+'px,'+y*unit+'px) scale('+scale+')';
   const delay=windup+motion.rank*135;
-  const riseMs=Math.max(2500,1000*(pos.y+pos.clusterY+2)/pos.riseSpeed);
-  lane.classList.add('taking-flight');
-  const launch=lane.animate([
-   {offset:0,transform:tx(x,y,.04),opacity:0,easing:cssTransition},
-   {offset:.17,transform:tx(x+50.386,Math.max(pos.clusterY+7,y-Math.max(0,Math.min(y-10,26))),.26),opacity:.9,easing:cssTransition},
-   {offset:.55,transform:tx(x+163.386,Math.max(pos.clusterY+4,y*.15,y-147),.45),opacity:1,easing:cssTransition},
-   {offset:1,transform:tx(pos.clusterX,pos.clusterY),opacity:1}
-  ],{duration:flight,delay,fill:'both',id:'bubble-nozzle-flight'});
-  const h=(x)=>x*unit+'px 0px';
-  lane.animate([{translate:h(pos.clusterX)},{offset:.12,translate:h(0)},{offset:.34,translate:h(motion.sway)},{offset:.67,translate:h(-.65*motion.sway)},{translate:h(.35*motion.sway)}],
-   {duration:motion.swayMs,delay:flight+delay,fill:'forwards',easing:'ease-in-out',id:'bubble-reference-sway'});
-  const rise=lane.animate([{transform:tx(0,pos.clusterY)},{transform:tx(0,-pos.y-2)}],
-   {duration:riseMs,delay:flight+delay,fill:'forwards',easing:'cubic-bezier(.32,.16,.63,.53)',id:'bubble-reference-rise'});
+  const travel=pos.y+pos.clusterY+2;
+  const riseMs=Math.max(2500,1000*travel/pos.riseSpeed),duration=flight+riseMs;
+  // Match the Bézier's initial vertical slope (.16/.32) across the join.
+  const frames=bubbleArcFrames({x,y,gx:pos.clusterX,gy:pos.clusterY,
+   initialLift:travel*.5*flight/(Math.max(1,riseMs)*3),part:flight/duration,unit});
+  for(let i=1;i<=42;i++){
+   const p=i/42,ms=riseMs*p;
+   const yy=pos.clusterY-travel*(i===42?1:bubbleLift(p)),xx=referenceSway(pos.clusterX,motion,ms);
+   frames.push({offset:(flight+ms)/duration,transform:'translate('+xx*unit+'px,'+yy*unit+'px) scale(1)',opacity:1});
+  }
+  lane.classList.add('taking-flight');b.disabled=true;
+  const motionAnimation=lane.animate(frames,{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
   const art=b.querySelector('.bubble-scene-animal,.bubble-art,.bubble-label');
   art?.animate([{opacity:0},{offset:.48,opacity:0},{offset:.84,opacity:1},{opacity:1}],{duration:flight,delay,fill:'both',id:'bubble-reference-content'});
-  after(()=>{lane.classList.remove('taking-flight');const g=s; if(!g.ended&&!lane.classList.contains('popped')&&lane.isConnected)b.disabled=false;},delay+flight);
-  rise.onfinish=()=>{if(!lane.classList.contains('popped')&&lane.isConnected)sendReferenceBubbleAway(lane,exit);};
-  b.disabled=true;
-  time=Math.max(time,delay+flight+riseMs+exit);
+  after(()=>{lane.classList.remove('taking-flight');if(!s.ended&&!lane.classList.contains('popped')&&lane.isConnected)b.disabled=false;},delay+flight);
+  motionAnimation.onfinish=()=>{if(!lane.classList.contains('popped')&&lane.isConnected)sendReferenceBubbleAway(lane,exit);};
+  time=Math.max(time,delay+duration+exit);
  }
  return time;
 }
 function sendReferenceBubbleAway(lane,ms){
  const button=lane.querySelector('button');
  if(!button||lane.classList.contains('drifted')||lane.classList.contains('popped'))return;
- const pos=getComputedStyle(lane);
- const start={transform:pos.transform,translate:pos.translate,opacity:pos.opacity};
- const stage=$('stage').getBoundingClientRect(),box=lane.getBoundingClientRect();
+ const pos=getComputedStyle(lane),stage=$('stage').getBoundingClientRect(),box=lane.getBoundingClientRect();
+ const start={transform:pos.transform,opacity:pos.opacity};
  const endY=Math.max(box.height+28,box.bottom-stage.top+28);
  const matrix=pos.transform==='none'?new DOMMatrix():new DOMMatrix(pos.transform);
  const y=matrix.m42-endY;
  button.disabled=true;lane.classList.add('drifted');
  lane.getAnimations?.().forEach(a=>{a.onfinish=null;a.cancel();});
- lane.animate([start,{transform:'translate(0px,'+y+'px) scale(.25)',translate:'0px 0px',opacity:0}],{duration:ms,easing:'ease-in',fill:'both'});
+ lane.animate([start,{transform:'translate('+matrix.m41+'px,'+y+'px) scale(.25)',opacity:0}],{duration:ms,easing:'ease-in',fill:'both'});
 }
-
 function flyReferenceGuide(body){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
  const lane=body.querySelector('.bubble-guide-lane'),button=lane?.querySelector('button');
@@ -1018,17 +1049,10 @@ function flyReferenceGuide(body){
  const a=body.getBoundingClientRect(),b=button.getBoundingClientRect();
  if(!a.width||!b.width)return;
  const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
- const unit=a.width/(portrait?800:1756),x=a.left+(portrait?436.614:516.614)*unit-b.left-b.width/2,
-  y=a.top+(portrait?757:622)*unit-b.top-b.height/2;
- const move=(x,y,z)=>'translate('+x+'px,'+y+'px) scale('+z+')';
+ const unit=a.width/(portrait?800:1756),x=(a.left+(portrait?436.614:516.614)*unit-b.left-b.width/2)/unit,
+  y=(a.top+(portrait?757:622)*unit-b.top-b.height/2)/unit;
  lane.classList.add('chick-guide-launching');button.disabled=true;
- lane.animate([
-  {offset:0,transform:move(x,y,.04),opacity:0,easing:'ease-out'},
-  {offset:.17,transform:move(x*.92+44*unit,y*.92-23*unit,.17),opacity:.9},
-  {offset:.48,transform:move(x*.56+55*unit,y*.56-50*unit,.47),opacity:1,easing:'ease-out'},
-  {offset:.76,transform:move(x*.18+19*unit,y*.15-21*unit,.79),opacity:1,easing:'ease-out'},
-  {offset:1,transform:move(0,0,1),opacity:1}
- ],{duration:900,fill:'both',id:'bubble-reference-guide-launch'});
+ lane.animate(bubbleArcFrames({x,y,unit}),{duration:900,fill:'both',id:'bubble-reference-guide-launch'});
  after(()=>{if(lane.isConnected&&s.guide&&!s.guide.popping){button.disabled=false;lane.classList.remove('chick-guide-launching');}},900);
 }
 function launchContentBubbles(body,puff){
