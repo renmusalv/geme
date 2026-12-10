@@ -187,3 +187,12 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
   display:none;
  }
 }
+
+/* The forest reference chooses a per-wave center and diameter at each orientation. */
+#stage.chick-forest .bubble-lane[data-motion-slot]{
+ width:calc(var(--chick-desk-size) * var(--mb-unit))
+}
+#stage.chick-forest .chick-guide-launching :is(.bubble-guide-halo,.chick-guide-hand){visibility:hidden}
+@media(max-width:570px) and (orientation:portrait){
+ #stage.chick-forest .bubble-lane[data-motion-slot]{width:calc(var(--chick-phone-size) * var(--mb-unit))}
+}

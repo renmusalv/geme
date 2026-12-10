@@ -601,6 +601,7 @@ function render(){
   const scenic=el('div','chick-scenery');scenic.setAttribute('aria-hidden','true');
   const chick=el('i','chick-npc');scenic.append(el('i','chick-backdrop'),chick,el('i','chick-foreground'));body.prepend(scenic);
   if(!s.chickEntered){s.chickEntered=true;chick.classList.add('chick-entering');}
+  if(s.guide)flyReferenceGuide(body);
   if(!s.guide&&!s.ended&&s.bubbleWave?.length){chick.dataset.pose='blow';after(()=>{if(chick.isConnected)delete chick.dataset.pose;},650);}
  }
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial&&!bubblePack)body.prepend(campBreeze());
@@ -670,6 +671,213 @@ function tapBridge(i,at=s.bridgeAt??0){
 }
 // Use separate timings for each slot. Rotate the ordering on the next
 // spawn so an answer is not consistently faster or slower than distractors.
+// Geometry from the reference bubble prototype; lab question rules stay independent.
+const referenceBubbleMotion=(()=>{
+const maxBubbleSway=16;
+const previousLowPositions=new WeakMap(),previousFourPositions=new WeakMap();
+const ranks=new Map();
+const bubbleSizes = [340, 340, 306, 306, 272, 272, 220, 220];
+const portraitBubbleSizes = [268, 230, 190, 150, 150, 150, 144, 144];
+const landscapeBubbleLayout = {
+  lowStart: { x: 512, width: 1046, minCenterY: 502, maxCenterY: 580, npcTop: 590 },
+  center: { x: 430, y: 128, width: 900, height: 520 },
+  fallback: { x: 554, y: 110, width: 912, height: 646 },
+  fourBubbleRows: {
+    horizontal: [[470, 737], [870, 1149], [565, 780], [905, 1149]],
+    vertical: [[126, 137], [451, 464]],
+    fallback: [[568, 126], [1014, 134], [640, 452], [1086, 460]]
+  },
+  npc: { right: 549, top: 435 }
+};
+const portraitBubbleLayout = {
+  lowStart: { x: 60, width: 680, minCenterY: 550, maxCenterY: 624, npcTop: 725 },
+  center: { x: 105, y: 215, width: 590, height: 492 },
+  fallback: { x: 74, y: 210, width: 652, height: 344 },
+  fourBubbleRows: {
+    horizontal: [[118, 303], [342, 520], [126, 327], [354, 545]],
+    vertical: [[226, 255], [404, 420]],
+    fallback: [[174, 226], [372, 236], [226, 402], [424, 414]]
+  },
+  npc: { right: 469, top: 570 }
+};
+function pickBubblePosition(area, slot, count, columns, size) {
+  const row = Math.floor(slot / columns);
+  const column = slot % columns;
+  const columnsInRow = Math.min(columns, count - row * columns);
+  const cellWidth = area.width / columnsInRow;
+  const cellHeight = area.height / Math.ceil(count / columns);
+  // Leave room for each bubble to float inside its cell.
+  return {
+    x: area.x + column * cellWidth + 12 + Math.random() * (cellWidth - size - 24),
+    y: area.y + row * cellHeight + 16 + Math.random() * (cellHeight - size - 20),
+    size
+  };
+}
+
+function distanceFromNpc(x, y, npc) {
+  return Math.hypot(Math.max(0, x - npc.right), Math.max(0, npc.top - y));
+}
+
+function placeLowBubbles({ lowStart, npc }, count, size) {
+  const radius = size / 2;
+  const spacing = size + 2 * maxBubbleSway + 2;
+  const rowLength = size + (count - 1) * spacing;
+  const width = Math.min(lowStart.width, rowLength + 112);
+  const left = lowStart.x + (lowStart.width - width) / 2;
+  const slack = width - rowLength - 2 * maxBubbleSway;
+  const offsets = Array.from({ length: count }, () => Math.random() * slack).sort((a, b) => a - b);
+
+  return offsets.map((offset, index) => {
+    const x = left + maxBubbleSway + index * spacing + offset;
+    const gap = Math.max(0, x - maxBubbleSway + radius - npc.right);
+    // Keep the circle clear of the NPC even at its leftmost swing.
+    const limit = gap >= radius
+      ? lowStart.maxCenterY
+      : Math.min(lowStart.maxCenterY, lowStart.npcTop - Math.sqrt(radius ** 2 - gap ** 2) - 4);
+    const minCenterY = Math.min(lowStart.minCenterY, limit - 38);
+    const y = minCenterY + Math.random() * (limit - minCenterY) - radius;
+    return { x, y, size };
+  });
+}
+
+function setBubbleMotion(positions, riseOrder, speedScale = 1) {
+  const bottomToTop = positions.slice().sort((a, b) => b.y - a.y);
+  const base = 64 + Math.random() * 10;
+  const step = 42 / Math.max(1, positions.length - 1);
+  const midX = positions.reduce((sum, position) => sum + position.x, 0) / positions.length;
+  const lowestY = bottomToTop[0].y;
+  // Separate lanes can rise in any order. In tight stacks, higher rows need to clear the way.
+  const slowToFast = positions.length <= 3 ? riseOrder.map(slot => positions[slot]).reverse() : bottomToTop;
+  slowToFast.forEach((position, index) => {
+    position.riseSpeed = (base + index * step + Math.random() * Math.min(5, step / 2)) * speedScale;
+    // Keep the bubbles close at release before their paths spread out.
+    position.clusterX = Math.max(-64, Math.min(64, (midX - position.x) * .18));
+    position.clusterY = Math.min(26, (lowestY - position.y) * .4);
+  });
+}
+
+function staggerFourBubbles({ fourBubbleRows, npc }, size, previous) {
+  const { horizontal, vertical, fallback } = fourBubbleRows;
+  const radius = size / 2;
+  const distanceFromPrevious = positions => previous
+    ? Math.min(...positions.map(({ x, y }, index) => Math.hypot(x - previous[index].x, y - previous[index].y)))
+    : Infinity;
+
+  for (let attempt = 0; attempt < 240; attempt += 1) {
+    const heights = vertical.flatMap(([top, bottom]) => {
+      const rise = 5 + Math.random() * (bottom - top - 5);
+      const y = top + Math.random() * (bottom - top - rise);
+      return Math.random() < .5 ? [y, y + rise] : [y + rise, y];
+    });
+    const positions = horizontal.map(([left, right], index) => ({
+      x: left + Math.random() * (right - left),
+      y: heights[index],
+      size
+    }));
+    const [upperLeft, upperRight, lowerLeft, lowerRight] = positions;
+    if (Math.abs(upperLeft.x - lowerLeft.x) < 38 || Math.abs(upperRight.x - lowerRight.x) < 38) continue;
+    if (distanceFromPrevious(positions) < 28) continue;
+    // Floating bubbles can close the gap by 20px horizontally and 16px vertically.
+    const clear = positions.every(({ x, y }, index) => (
+      distanceFromNpc(x + radius - 10, y + radius, npc) >= radius
+      && positions.slice(index + 1).every(other => Math.hypot(
+        Math.max(0, Math.abs(x - other.x) - 20),
+        Math.max(0, Math.abs(y - other.y) - 16)
+      ) >= size + 2)
+    ));
+    if (clear) return positions;
+  }
+
+  // Each prior bubble can be within 18px of at most one of the five safe shifts.
+  const safeShifts = [-80, -44, -8, 28, 64];
+  return safeShifts
+    .map(shift => fallback.map(([x, y]) => ({ x: x + shift, y, size })))
+    .reduce((best, positions) => distanceFromPrevious(positions) > distanceFromPrevious(best) ? positions : best);
+}
+
+function scatterBubbles(layout, count, columns, size) {
+  if (count <= 3) {
+    const previous = previousLowPositions.get(layout);
+    let positions = placeLowBubbles(layout, count, size);
+    if (previous?.length === count) {
+      const distance = candidate => Math.min(...candidate.map(({ x, y }, slot) => (
+        Math.hypot(x - previous[slot].x, y - previous[slot].y)
+      )));
+      let gap = distance(positions);
+      for (let attempt = 0; gap < 24 && attempt < 12; attempt += 1) {
+        const candidate = placeLowBubbles(layout, count, size);
+        const candidateGap = distance(candidate);
+        if (candidateGap > gap) {
+          positions = candidate;
+          gap = candidateGap;
+        }
+      }
+    }
+    previousLowPositions.set(layout, positions);
+    return positions;
+  }
+  if (count === 4) {
+    const positions = staggerFourBubbles(layout, size, previousFourPositions.get(layout));
+    previousFourPositions.set(layout, positions);
+    return positions;
+  }
+  const { center, fallback, npc } = layout;
+  const positions = [];
+  for (let attempt = 0; attempt < 100 && positions.length < count; attempt += 1) {
+    const position = pickBubblePosition(center, 0, 1, 1, size);
+    const radius = size / 2;
+    // Reserve the lower-left area occupied by the NPC, including bubble drift.
+    if (distanceFromNpc(position.x + radius, position.y + radius, npc) < radius + 20) continue;
+    if (positions.every(other => Math.hypot(other.x - position.x, other.y - position.y) >= size + 42)) {
+      positions.push(position);
+    }
+  }
+  if (positions.length === count) return positions;
+  return Array.from({ length: count }, (_, slot) => pickBubblePosition(fallback, slot, count, columns, size));
+}
+
+function shuffle(values) {
+  const shuffled = values.slice();
+  for (let index = shuffled.length - 1; index > 0; index -= 1) {
+    const other = Math.floor(Math.random() * (index + 1));
+    [shuffled[index], shuffled[other]] = [shuffled[other], shuffled[index]];
+  }
+  return shuffled;
+}
+
+function waveOrder(slots, firstSlots) {
+  const order = shuffle(slots);
+  if (order.length < 2) return order;
+  let first = order.findIndex(slot => !firstSlots.has(slot));
+  if (first === -1) {
+    const last = Array.from(firstSlots).pop();
+    firstSlots.clear();
+    first = order.findIndex(slot => slot !== last);
+  }
+  [order[0], order[first]] = [order[first], order[0]];
+  firstSlots.add(order[0]);
+  return order;
+}
+
+function plan(count){
+ const [launchStarts,riseStarts,driftStarts]=ranks.get(count)||[new Set(),new Set(),new Set()];
+ ranks.set(count,[launchStarts,riseStarts,driftStarts]);
+ const slots=indices(count),launch=waveOrder(slots,launchStarts),rise=waveOrder(slots,riseStarts),drift=waveOrder(slots,driftStarts);
+ const direction=count===2||Math.random()<.5?-1:1;
+ const extra=(portrait,size)=>{const x=portrait?65:490,track=portrait?168:264,y=portrait?225:119;
+  return slots.map((i)=>({x:x+(i%4)*track+(Math.random()-.5)*15,
+   y:y+Math.floor(i/4)*(portrait?257:325)+(Math.random()-.5)*22,size}));};
+ const wide=count<=6?scatterBubbles(landscapeBubbleLayout,count,count>4?3:Math.min(2,count),bubbleSizes[count-1]):extra(false,bubbleSizes[count-1]);
+ const phone=count<=6?scatterBubbles(portraitBubbleLayout,count,Math.min(3,count),portraitBubbleSizes[count-1]):extra(true,portraitBubbleSizes[count-1]);
+ setBubbleMotion(wide,rise);setBubbleMotion(phone,rise,1.25);
+ return slots.map(i=>{
+  const lower=count<=3?10:6,upper=count<=3?16:10;
+  const sway=(drift.indexOf(i)<Math.floor(count/2)?-direction:direction)*(lower+Math.random()*(upper-lower));
+  return {wide:wide[i],phone:phone[i],rank:launch.indexOf(i),riseRank:rise.indexOf(i),sway,swayMs:5000+Math.random()*3200};
+ });
+}
+return {plan};
+})();
 const BUBBLE_BLOW_LEAD=220,BUBBLE_FLIGHT_STAGGER=30;
 const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
 function bubbleDriftTimes(count,phase){
@@ -753,9 +961,80 @@ function bubbleNozzle(){
  const pack=currentBubblePack();if(pack)return [pack.origin[0]*1439,pack.origin[1]*810];
  return BUBBLE_SCENE_SOURCES[c.skin]??(c.skin===1?[325,541]:[321,546]);
 }
+function flyReferenceBubbles(body,field){
+ const scene=body.getBoundingClientRect();
+ if(!scene.width||!scene.height)return 0;
+ const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
+ const unit=scene.width/(portrait?800:1756);
+ const ox=portrait?436.614:516.614,oy=portrait?757:622;
+ const cssTransition='ease-out',windup=150,flight=900,exit=500;
+ let time=0;
+ field.classList.add('from-nozzle');
+ for(const lane of field.querySelectorAll('.bubble-lane:not(.popped)')){
+  const motion=s.referenceMotion[Number(lane.dataset.motionSlot)],pos=portrait?motion.phone:motion.wide;
+  const b=lane.querySelector('.float-bubble'),x=ox-pos.x-pos.size/2,y=oy-pos.y-pos.size/2;
+  const tx=(x,y,scale=1)=>'translate('+x*unit+'px,'+y*unit+'px) scale('+scale+')';
+  const delay=windup+motion.rank*135;
+  const riseMs=Math.max(2500,1000*(pos.y+pos.clusterY+2)/pos.riseSpeed);
+  lane.classList.add('taking-flight');
+  const launch=lane.animate([
+   {offset:0,transform:tx(x,y,.04),opacity:0,easing:cssTransition},
+   {offset:.17,transform:tx(x+50.386,Math.max(pos.clusterY+7,y-Math.max(0,Math.min(y-10,26))),.26),opacity:.9,easing:cssTransition},
+   {offset:.55,transform:tx(x+163.386,Math.max(pos.clusterY+4,y*.15,y-147),.45),opacity:1,easing:cssTransition},
+   {offset:1,transform:tx(pos.clusterX,pos.clusterY),opacity:1}
+  ],{duration:flight,delay,fill:'both',id:'bubble-nozzle-flight'});
+  const h=(x)=>x*unit+'px 0px';
+  lane.animate([{translate:h(pos.clusterX)},{offset:.12,translate:h(0)},{offset:.34,translate:h(motion.sway)},{offset:.67,translate:h(-.65*motion.sway)},{translate:h(.35*motion.sway)}],
+   {duration:motion.swayMs,delay:flight+delay,fill:'forwards',easing:'ease-in-out',id:'bubble-reference-sway'});
+  const rise=lane.animate([{transform:tx(0,pos.clusterY)},{transform:tx(0,-pos.y-2)}],
+   {duration:riseMs,delay:flight+delay,fill:'forwards',easing:'cubic-bezier(.32,.16,.63,.53)',id:'bubble-reference-rise'});
+  const art=b.querySelector('.bubble-scene-animal,.bubble-art,.bubble-label');
+  art?.animate([{opacity:0},{offset:.48,opacity:0},{offset:.84,opacity:1},{opacity:1}],{duration:flight,delay,fill:'both',id:'bubble-reference-content'});
+  after(()=>{lane.classList.remove('taking-flight');const g=s; if(!g.ended&&!lane.classList.contains('popped')&&lane.isConnected)b.disabled=false;},delay+flight);
+  rise.onfinish=()=>{if(!lane.classList.contains('popped')&&lane.isConnected)sendReferenceBubbleAway(lane,exit);};
+  b.disabled=true;
+  time=Math.max(time,delay+flight+riseMs+exit);
+ }
+ return time;
+}
+function sendReferenceBubbleAway(lane,ms){
+ const button=lane.querySelector('button');
+ if(!button||lane.classList.contains('drifted')||lane.classList.contains('popped'))return;
+ const pos=getComputedStyle(lane);
+ const start={transform:pos.transform,translate:pos.translate,opacity:pos.opacity};
+ const stage=$('stage').getBoundingClientRect(),box=lane.getBoundingClientRect();
+ const endY=Math.max(box.height+28,box.bottom-stage.top+28);
+ const matrix=pos.transform==='none'?new DOMMatrix():new DOMMatrix(pos.transform);
+ const y=matrix.m42-endY;
+ button.disabled=true;lane.classList.add('drifted');
+ lane.getAnimations?.().forEach(a=>{a.onfinish=null;a.cancel();});
+ lane.animate([start,{transform:'translate(0px,'+y+'px) scale(.25)',translate:'0px 0px',opacity:0}],{duration:ms,easing:'ease-in',fill:'both'});
+}
+
+function flyReferenceGuide(body){
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ const lane=body.querySelector('.bubble-guide-lane'),button=lane?.querySelector('button');
+ if(!lane||!button||typeof lane.animate!=='function')return;
+ const a=body.getBoundingClientRect(),b=button.getBoundingClientRect();
+ if(!a.width||!b.width)return;
+ const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
+ const unit=a.width/(portrait?800:1756),x=a.left+(portrait?436.614:516.614)*unit-b.left-b.width/2,
+  y=a.top+(portrait?757:622)*unit-b.top-b.height/2;
+ const move=(x,y,z)=>'translate('+x+'px,'+y+'px) scale('+z+')';
+ lane.classList.add('chick-guide-launching');button.disabled=true;
+ lane.animate([
+  {offset:0,transform:move(x,y,.04),opacity:0,easing:'ease-out'},
+  {offset:.17,transform:move(x*.92+44*unit,y*.92-23*unit,.17),opacity:.9},
+  {offset:.48,transform:move(x*.56+55*unit,y*.56-50*unit,.47),opacity:1,easing:'ease-out'},
+  {offset:.76,transform:move(x*.18+19*unit,y*.15-21*unit,.79),opacity:1,easing:'ease-out'},
+  {offset:1,transform:move(0,0,1),opacity:1}
+ ],{duration:900,fill:'both',id:'bubble-reference-guide-launch'});
+ after(()=>{if(lane.isConnected&&s.guide&&!s.guide.popping){button.disabled=false;lane.classList.remove('chick-guide-launching');}},900);
+}
 function launchContentBubbles(body,puff){
  const field=body.querySelector('.bubble-field');
  if(!field||typeof field.animate!=='function'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
+ if(chickForest()&&s.referenceMotion){s.bubbleVisualMs=flyReferenceBubbles(body,field);return;}
  const lanes=[...field.querySelectorAll('.bubble-lane:not(.popped)')];
  if(!lanes.length)return;
  field.classList.add('from-nozzle');
@@ -772,7 +1051,7 @@ function launchContentBubbles(body,puff){
  for(const [i,{l,x,y,bottomRoom,diameter}] of positions.entries()){
   // Equal perceived speed across sizes: distance is relative to the game width.
   const dist=Math.hypot(x,y)/r.width, flight=currentBubblePack()?.motions.launch??Math.round(360+Math.min(220,dist*345));
-  const drift=chickForest()?6500:Number(s.bubbleDrift[i])||2900,duration=(chickForest()?900:flight)+drift,delay=chickForest()?i*135:36+i*BUBBLE_FLIGHT_STAGGER;
+  const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
   const launch=duration-drift;
   const at=(point)=>(launch+drift*point)/duration;
   // The small bubble dips from the nozzle, then rises from below its slot.
@@ -888,6 +1167,7 @@ function nextBubbleWave(){
  s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
  const first=!s.bubbleLayout;
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
+ s.referenceMotion=chickForest()?referenceBubbleMotion.plan(wave.length):null;
  if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
  s.bubbleVisualMs=0;render();scheduleBubbleWave((s.bubbleVisualMs||Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD)+120);
@@ -929,7 +1209,8 @@ function animateBubbleBurst(b){
  const lane=b.parentNode;
  lane.classList.add('popped');
  if(bubbleVoiceTrial)return;
- lane.getAnimations?.().find(a=>a.id==='bubble-nozzle-flight')?.pause();
+ if(chickForest())lane.getAnimations?.().forEach(a=>a.pause());
+ else lane.getAnimations?.().find(a=>a.id==='bubble-nozzle-flight')?.pause();
  const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!motion)return;
  const pack=currentBubblePack(), duration=pack?.motions.hit??BUBBLE_BURST_MS;
@@ -997,7 +1278,9 @@ function tapBubble(i,b){
   say('点对了！继续找。','good');
   // Once the visible targets have been popped, another set can drift in sooner.
   if(!s.bubbleWave.some(j=>m.quotas[j]&&!s.bubblePopped.has(j)&&!s.matched.has(j))){
-   scheduleBubbleWave(1150);
+   if(chickForest()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+    stage.querySelectorAll('.bubble-lane').forEach(lane=>sendReferenceBubbleAway(lane,380));scheduleBubbleWave(440);
+   }else scheduleBubbleWave(1150);
   }
  }
 }
@@ -1069,10 +1352,13 @@ PLAY.bubble=()=>{
  x.classList.toggle('dense',layout.length>=4);
  for(const [index,{lane,item:i}] of layout.entries()){
    const slot=el('div','bubble-lane');slot.dataset.lane=String(lane);
-   if(chickForest()){
-    const n=layout.length,desktop=n===1?[[55,65],[65,65],[75,65]][lane]:n<=3?[(512+1046*(index+.5)/n)/17.56,65.7+((index%3)-1)*1.6]:[n===4?(index%2?64:39):25+((index%4)*19),index<(n===4?2:4)?37:66];
-    const phone=n<=3?[(60+680*((n===1?lane:index)+.5)/(n===1?3:n))/8,59+((index%3)-1)*1.7]:[17+((index%4)*22),index<4?40:63];
-    for(const [key,v] of Object.entries({x:desktop[0],y:desktop[1],px:phone[0],py:phone[1]}))slot.style.setProperty('--chick-'+key,v+'%');
+   if(chickForest()&&s.referenceMotion){
+    const {wide,phone}=s.referenceMotion[index];
+    slot.dataset.motionSlot=String(index);
+    const sceneDesk={x:(wide.x+wide.size/2)/17.56,y:(wide.y+wide.size/2)/8.1};
+    const scenePhone={x:(phone.x+phone.size/2)/8,y:(phone.y+phone.size/2)/9.8};
+    for(const [key,v] of Object.entries({x:sceneDesk.x,y:sceneDesk.y,px:scenePhone.x,py:scenePhone.y}))slot.style.setProperty('--chick-'+key,v+'%');
+    slot.style.setProperty('--chick-desk-size',String(wide.size));slot.style.setProperty('--chick-phone-size',String(phone.size));
    }
    if(layout.length===1)slot.style.gridColumnStart=String(lane+1);
    slot.style.setProperty('--sway',(lane%2===0?'1':'-1'));
