@@ -168,3 +168,22 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
  #stage .prompt-audio.playing .chick-speaker-frame,#stage.chick-forest .chick-npc.chick-entering{animation:none}
  #stage .prompt-audio.playing .chick-speaker-frame:nth-child(3){opacity:1}
 }
+
+/* Keep the authored drawing and its hit areas on one clear plane.
+   Wide layouts display the whole scene all the way to the curved outer edge. */
+@media(min-width:571px), (orientation:landscape){
+ #stage.stage.faithful[data-game]:not(.chick-forest)::before{
+  display:none;
+ }
+ #stage.stage.faithful[data-game]:not(.chick-forest) > .game-body{
+  inset:0;translate:none;width:100%;height:100%;aspect-ratio:auto;
+  background-position:center;background-size:100% 100%;
+ }
+}
+/* Portrait keeps the original scene intact rather than magnifying a
+   second copy of the artwork behind it. */
+@media(max-width:570px) and (orientation:portrait){
+ #stage.stage.faithful[data-game]:not(.chick-forest)::before{
+  display:none;
+ }
+}

@@ -11,16 +11,19 @@ const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 // A decoded, looped WAV has no codec padding or timer restart at the seam.
 const bubbleMusic=(()=>{
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
- const url='bubble-bgm-marimba.wav';
- let ctx=null,mix=null,source=null,buffer=null,bytes=null,decode=null;
- let wanted=false,voice=false,effectUntil=0,effectTimer=0,startedAt=0,offset=0;
+ const tracks={bubble:'bubble-bgm-marimba.wav',mole:'mole-bgm-sprint.wav'},cache=new Map();
+ let ctx=null,mix=null,source=null;
+ let wanted='',voice=false,effectUntil=0,effectTimer=0,startedAt=0,offset=0;
  const audible=()=>wanted&&!document.hidden;
- function prepare(){
-  if(!bytes)bytes=fetch(url,{mode:'same-origin'}).then(response=>{
-   if(!response.ok)throw Error('Background music unavailable');
-   return response.arrayBuffer();
-  }).catch(()=>null);
-  return bytes;
+ function prepare(key){
+  if(!cache.has(key)){
+   const bytes=fetch(tracks[key],{mode:'same-origin'}).then(response=>{
+    if(!response.ok)throw Error('Background music unavailable');
+    return response.arrayBuffer();
+   }).catch(()=>null);
+   cache.set(key,{bytes,buffer:null,decode:null});
+  }
+  return cache.get(key);
  }
  function level(){
   if(!ctx||!mix)return;
@@ -30,20 +33,21 @@ const bubbleMusic=(()=>{
   mix.gain.setTargetAtTime(target,time,voice ? .027 : .085);
  }
  function start(){
+  const buffer=cache.get(wanted)?.buffer;
   if(!audible()||!ctx||ctx.state!=='running'||!buffer||source)return;
   const node=ctx.createBufferSource();node.buffer=buffer;node.loop=true;
   const entrance=ctx.createGain(),at=ctx.currentTime;entrance.gain.setValueAtTime(0,at);
   entrance.gain.linearRampToValueAtTime(1,at+.095);
   node.connect(entrance);entrance.connect(mix);
   node.onended=()=>{node.disconnect();entrance.disconnect();};
-  source={node,entrance};startedAt=at;
+  source={node,entrance,duration:buffer.duration};startedAt=at;
   level();node.start(at,offset%buffer.duration);
  }
  function halt(hold){
   if(source){
    const active=source;source=null;
    const at=ctx.currentTime;
-   if(hold&&buffer)offset=(offset+Math.max(0,at-startedAt))%buffer.duration;
+   if(hold)offset=(offset+Math.max(0,at-startedAt))%active.duration;
    active.entrance.gain.cancelScheduledValues(at);
    active.entrance.gain.setTargetAtTime(0,at,.012);
    try{active.node.stop(at+.054);}catch{}
@@ -52,7 +56,7 @@ const bubbleMusic=(()=>{
  }
  function wake(gesture=false){
   if(!AudioEngine||!audible())return;
-  prepare();
+  const entry=prepare(wanted);
   if(!ctx&&!gesture&&!navigator.userActivation?.hasBeenActive)return;
   try{
    if(!ctx){
@@ -62,15 +66,19 @@ const bubbleMusic=(()=>{
    if(ctx.state!=='running'){
     if(gesture||navigator.userActivation?.hasBeenActive)ctx.resume().then(start).catch(()=>{});
    }
-   if(!buffer&&!decode){
-    decode=bytes.then(data=>data?ctx.decodeAudioData(data.slice(0)):null)
-     .then(audio=>{buffer=audio;start();}).catch(()=>{});
+   if(!entry.buffer&&!entry.decode){
+    entry.decode=entry.bytes.then(data=>data?ctx.decodeAudioData(data.slice(0)):null)
+     .then(audio=>{entry.buffer=audio;start();}).catch(()=>{});
    }
    start();
   }catch{}
  }
  return {
-  scene(on){wanted=Boolean(on);if(wanted)wake();else{halt(false);voice=false;effectUntil=0;clearTimeout(effectTimer);}},
+  scene(key){
+   const target=Object.hasOwn(tracks,key)?key:'';
+   if(target!==wanted){halt(false);wanted=target;effectUntil=0;clearTimeout(effectTimer);}
+   if(wanted)wake();else voice=false;
+  },
   voice(on){voice=Boolean(on);level();},
   effect(){if(!wanted)return;effectUntil=performance.now()+795;level();clearTimeout(effectTimer);effectTimer=setTimeout(level,805);},
   gesture(event){if(event.isTrusted)wake(true);},
@@ -582,7 +590,7 @@ function render(){
  head.append(back,progress);
  if(!s.guide){prompt.prepend(listen);head.append(prompt);}
 
- delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);bubbleMusic.scene(d.id==='bubble'&&!bubbleVoiceTrial&&!s.ended);syncQuestionSpeaker();
+ delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);bubbleMusic.scene(!bubbleVoiceTrial&&!s.ended?d.id:'');syncQuestionSpeaker();
  if(edition)decorateCourseSkin(stage,edition,art,d);
  const outerArt=resolveManagedSkin(d)?.frameArt;
  if(outerArt){const trim=el('div','project-skin-trim');trim.setAttribute('aria-hidden','true');trim.style.backgroundImage='url("'+outerArt+'")';stage.append(trim);}
