@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const skinPreviewParams=new URLSearchParams(location.search);
 const cachedManagedSkins=new Map();
 const chickForest=()=>d?.id==='bubble'&&c?.skin===6&&!bubbleVoiceTrial&&!currentBubblePack();
+const usesReferenceBubbleMotion=()=>d?.id==='bubble'&&!bubbleVoiceTrial;
 const currentBubblePack=()=>d?.id==='bubble'?resolveManagedSkin(d)?.pack:null;
 const resolveManagedSkin=game=>{if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
@@ -565,7 +566,7 @@ function render(){
  stage.classList.toggle('scene-guide-mode',nativeGuide);
  stage.classList.toggle('operation-guide-mode',Boolean(s.guide&&d.id!=='bubble'&&!nativeGuide));
  const edition=typeof courseSkin==='function'?courseSkin(d,c.skin):null,baseSkin=layoutSkin();
- stage.classList.toggle('chick-forest',chickForest());stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&!s.guide?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
+ stage.classList.toggle('chick-forest',chickForest());stage.classList.toggle('bubble-reference-motion',usesReferenceBubbleMotion());stage.dataset.game=d.id;stage.dataset.spellLayout=d.id==='spell'&&!s.guide?'themed':'';stage.dataset.skin=String(baseSkin);stage.dataset.tone=baseSkin===1?'warm':['find','voice','single','flip','link'].includes(d.id)?'green':'';
  if(edition)stage.dataset.artSeries=edition;else delete stage.dataset.artSeries;
  const backdrop=edition?courseSkinBackdrop(d,c.skin,c):
   d.id==='find'?findBackdrop(c):d.id==='mole'?(baseSkin===MOLE_GRASS_SKIN?'mole-grass-board.webp':['mole-coral-clean.webp','mole-cookie-clean.webp'][baseSkin]):
@@ -593,7 +594,10 @@ function render(){
  head.append(back,progress);
  if(!s.guide){prompt.prepend(listen);head.append(prompt);}
 
- delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);bubbleMusic.scene(!bubbleVoiceTrial&&!s.ended?d.id:'');syncQuestionSpeaker();
+ delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
+ const bubblePlane=usesReferenceBubbleMotion()?body.querySelector('.bubble-field'):null;
+ if(bubblePlane){bubblePlane.classList.add('bubble-motion-plane');stage.append(bubblePlane);}
+ bubbleMusic.scene(!bubbleVoiceTrial&&!s.ended?d.id:'');syncQuestionSpeaker();
  if(edition)decorateCourseSkin(stage,edition,art,d);
  const outerArt=resolveManagedSkin(d)?.frameArt;
  if(outerArt){const trim=el('div','project-skin-trim');trim.setAttribute('aria-hidden','true');trim.style.backgroundImage='url("'+outerArt+'")';stage.append(trim);}
@@ -604,13 +608,15 @@ function render(){
   const scenic=el('div','chick-scenery');scenic.setAttribute('aria-hidden','true');
   const chick=el('i','chick-npc');scenic.append(el('i','chick-backdrop'),chick,el('i','chick-foreground'));body.prepend(scenic);
   if(!s.chickEntered){s.chickEntered=true;chick.classList.add('chick-entering');}
-  if(s.guide)flyReferenceGuide(body);
   if(!s.guide&&!s.ended&&s.bubbleWave?.length){chick.dataset.pose='blow';after(()=>{if(chick.isConnected)delete chick.dataset.pose;},650);}
  }
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial&&!bubblePack)body.prepend(campBreeze());
+ if(bubblePlane&&s.guide)flyReferenceGuide(body,bubblePlane);
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
-  const plume=chickForest()?body.querySelector('.chick-scenery'):bubbleBlow();if(!chickForest())body.append(plume);
-  if(!bubbleVoiceTrial)launchContentBubbles(body,plume);
+  if(!chickForest())body.append(bubbleBlow());
+  if(bubblePlane&&s.referenceMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   s.bubbleVisualMs=flyReferenceBubbles(body,bubblePlane);
+  }
  }
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
@@ -1005,12 +1011,22 @@ function referenceSway(x,motion,ms){
  }
  return stops.at(-1)[1];
 }
+// Same normalized stage for all bubbles; the shot starts at the active skin's nozzle.
+function referenceBubbleOrigin(body,scene,portrait,unit){
+ if(chickForest())return [portrait?436.614:516.614,portrait?757:622];
+ const picture=body.getBoundingClientRect(),[x,y]=bubbleNozzle();
+ const scale=Math.max(picture.width/1439,picture.height/810);
+ return [
+  (picture.left+(picture.width-1439*scale)/2+x*scale-scene.left)/unit,
+  (picture.top+(picture.height-810*scale)/2+y*scale-scene.top)/unit
+ ];
+}
 function flyReferenceBubbles(body,field){
- const scene=body.getBoundingClientRect();
+ const scene=field.getBoundingClientRect();
  if(!scene.width||!scene.height)return 0;
  const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
  const unit=scene.width/(portrait?800:1756);
- const ox=portrait?436.614:516.614,oy=portrait?757:622;
+ const [ox,oy]=referenceBubbleOrigin(body,scene,portrait,unit);
  const windup=150,flight=900,exit=500;
  let time=0;
  field.classList.add('from-nozzle');
@@ -1050,67 +1066,18 @@ function sendReferenceBubbleAway(lane,ms){
  lane.getAnimations?.().forEach(a=>{a.onfinish=null;a.cancel();});
  lane.animate([start,{transform:'translate('+matrix.m41+'px,'+y+'px) scale(.25)',opacity:0}],{duration:ms,easing:'ease-in',fill:'both'});
 }
-function flyReferenceGuide(body){
+function flyReferenceGuide(body,field){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const lane=body.querySelector('.bubble-guide-lane'),button=lane?.querySelector('button');
+ const lane=field.querySelector('.bubble-guide-lane'),button=lane?.querySelector('button');
  if(!lane||!button||typeof lane.animate!=='function')return;
- const a=body.getBoundingClientRect(),b=button.getBoundingClientRect();
+ const a=field.getBoundingClientRect(),b=button.getBoundingClientRect();
  if(!a.width||!b.width)return;
  const portrait=matchMedia('(max-width:570px) and (orientation:portrait)').matches;
- const unit=a.width/(portrait?800:1756),x=(a.left+(portrait?436.614:516.614)*unit-b.left-b.width/2)/unit,
-  y=(a.top+(portrait?757:622)*unit-b.top-b.height/2)/unit;
+ const unit=a.width/(portrait?800:1756),[ox,oy]=referenceBubbleOrigin(body,a,portrait,unit);
+ const x=(a.left+ox*unit-b.left-b.width/2)/unit,y=(a.top+oy*unit-b.top-b.height/2)/unit;
  lane.classList.add('chick-guide-launching');button.disabled=true;
  lane.animate(bubbleArcFrames({x,y,unit}),{duration:900,fill:'both',id:'bubble-reference-guide-launch'});
  after(()=>{if(lane.isConnected&&s.guide&&!s.guide.popping){button.disabled=false;lane.classList.remove('chick-guide-launching');}},900);
-}
-function launchContentBubbles(body,puff){
- const field=body.querySelector('.bubble-field');
- if(!field||typeof field.animate!=='function'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
- if(chickForest()&&s.referenceMotion){s.bubbleVisualMs=flyReferenceBubbles(body,field);return;}
- const lanes=[...field.querySelectorAll('.bubble-lane:not(.popped)')];
- if(!lanes.length)return;
- field.classList.add('from-nozzle');
- const r=puff.getBoundingClientRect(), [nx,ny]=bubbleNozzle(), scale=Math.max(r.width/1439,r.height/810);
- if(!scale){field.classList.remove('from-nozzle');return;}
- const portrait=chickForest()&&matchMedia('(max-width:570px) and (orientation:portrait)').matches;
- const origin=chickForest()?[r.left+r.width*(portrait?436.614/800:516.614/1756),r.top+r.height*(portrait?757/980:622/810)]:[r.left+(r.width-1439*scale)/2+nx*scale,r.top+(r.height-810*scale)/2+ny*scale];
- const positions=lanes.map(l=>{
-  const box=l.querySelector('.float-bubble').getBoundingClientRect();
-  return {l,x:origin[0]-box.left-box.width/2,y:origin[1]-box.top-box.height/2, bottomRoom:Math.max(0,r.bottom-box.bottom-4), diameter:box.height};
- });
- const A=(x,y,z=1)=>'translate('+x+'px,'+y+'px) scale('+z+')';
- let lastLaneEnd=0;
- for(const [i,{l,x,y,bottomRoom,diameter}] of positions.entries()){
-  // Equal perceived speed across sizes: distance is relative to the game width.
-  const dist=Math.hypot(x,y)/r.width, flight=currentBubblePack()?.motions.launch??Math.round(360+Math.min(220,dist*345));
-  const drift=Number(s.bubbleDrift[i])||2900,duration=flight+drift,delay=36+i*BUBBLE_FLIGHT_STAGGER;
-  const launch=duration-drift;
-  const at=(point)=>(launch+drift*point)/duration;
-  // The small bubble dips from the nozzle, then rises from below its slot.
-  // Both legs have a level tangent at the join; keep the dip inside the art.
-  const dipTime=.25,smooth=t=>t*t*(3-2*t);
-  const extra=Math.max(r.height*.036,Math.min(r.height*.068,Math.abs(x)*.074));
-  const dip=Math.max(y,Math.min(bottomRoom+diameter*.20,Math.max(y,0)+extra));
-  const frames=Array.from({length:15},(_,j)=>{
-   const t=j/14, u=t+t*(1-t)*(.62+.38*t), v=1-u;
-   const xx=v*v*v*x+3*v*v*u*.69*x+3*v*u*u*.16*x;
-   const yy=t<dipTime?y+(dip-y)*smooth(t/dipTime):dip*(1-smooth((t-dipTime)/(1-dipTime)));
-   return {offset:launch*t/duration,transform:A(xx,yy,.22+.78*Math.sin(t*Math.PI/2)),opacity:Math.min(1,t*3.3),
-    ...(!v?{easing:'cubic-bezier(.39,0,.63,1)'}:{})};
-  });
-  l.classList.add('taking-flight');
-  const a=l.animate([...frames,
-   {offset:at(.28),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)),calc(var(--drift)*-.29))',opacity:1},
-   {offset:at(.56),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*-1),calc(var(--drift)*-.56))',opacity:1},
-   {offset:at(.76),transform:'translate(calc(var(--sway)*var(--sway-distance,9px)*.74),calc(var(--drift)*-.76))',opacity:1},
-   {offset:at(.93),opacity:1},
-   {offset:1,transform:'translate(0,calc(var(--drift)*-1))',opacity:0}
-  ],{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
-  after(()=>l.classList.remove('taking-flight'),delay+launch);
-  a.onfinish=()=>{l.classList.add('drifted');const b=l.querySelector('.float-bubble');if(b)b.disabled=true;};
-  lastLaneEnd=Math.max(lastLaneEnd,duration+delay);
- }
- s.bubbleVisualMs=lastLaneEnd;
 }
 function campBreeze(){
  const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
@@ -1199,7 +1166,7 @@ function nextBubbleWave(){
  s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
  const first=!s.bubbleLayout;
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
- s.referenceMotion=chickForest()?referenceBubbleMotion.plan(wave.length):null;
+ s.referenceMotion=usesReferenceBubbleMotion()&&wave.length?referenceBubbleMotion.plan(wave.length):null;
  if(first)lastBubbleOpening=s.bubbleLayout;
  s.bubbleCursor=cursor;s.bubbleWave=wave;s.bubblePopped.clear();
  s.bubbleVisualMs=0;render();scheduleBubbleWave((s.bubbleVisualMs||Math.max(...s.bubbleDrift)+BUBBLE_BLOW_LEAD)+120);
@@ -1241,7 +1208,7 @@ function animateBubbleBurst(b){
  const lane=b.parentNode;
  lane.classList.add('popped');
  if(bubbleVoiceTrial)return;
- if(chickForest())lane.getAnimations?.().forEach(a=>a.pause());
+ if(usesReferenceBubbleMotion())lane.getAnimations?.().forEach(a=>a.pause());
  else lane.getAnimations?.().find(a=>a.id==='bubble-nozzle-flight')?.pause();
  const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!motion)return;
@@ -1310,7 +1277,7 @@ function tapBubble(i,b){
   say('点对了！继续找。','good');
   // Once the visible targets have been popped, another set can drift in sooner.
   if(!s.bubbleWave.some(j=>m.quotas[j]&&!s.bubblePopped.has(j)&&!s.matched.has(j))){
-   if(chickForest()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   if(usesReferenceBubbleMotion()&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
     stage.querySelectorAll('.bubble-lane').forEach(lane=>sendReferenceBubbleAway(lane,380));scheduleBubbleWave(440);
    }else scheduleBubbleWave(1150);
   }
@@ -1384,7 +1351,7 @@ PLAY.bubble=()=>{
  x.classList.toggle('dense',layout.length>=4);
  for(const [index,{lane,item:i}] of layout.entries()){
    const slot=el('div','bubble-lane');slot.dataset.lane=String(lane);
-   if(chickForest()&&s.referenceMotion){
+   if(s.referenceMotion){
     const {wide,phone}=s.referenceMotion[index];
     slot.dataset.motionSlot=String(index);
     const sceneDesk={x:(wide.x+wide.size/2)/17.56,y:(wide.y+wide.size/2)/8.1};

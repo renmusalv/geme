@@ -188,11 +188,28 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
  }
 }
 
-/* The forest reference chooses a per-wave center and diameter at each orientation. */
-#stage.chick-forest .bubble-lane[data-motion-slot]{
- width:calc(var(--chick-desk-size) * var(--mb-unit))
+
+/* One foreground play plane for every Bubble skin. Texture, scenery, and
+   the character sprite remain in the skin's original game-body layer. */
+#stage.bubble-reference-motion > .bubble-motion-plane{
+ position:absolute;inset:0;display:block;z-index:3;width:100%;height:100%;
+ margin:0;padding:0;min-height:0;pointer-events:none;--bubble-scene-unit:.0569476cqw;
 }
-#stage.chick-forest .chick-guide-launching :is(.bubble-guide-halo,.chick-guide-hand){visibility:hidden}
+#stage.bubble-reference-motion > .bubble-motion-plane .bubble-lane{
+ position:absolute;left:var(--chick-x,50%);top:var(--chick-y,50%);translate:-50% -50%;
+ width:calc(var(--chick-desk-size,306) * var(--bubble-scene-unit));
+ height:auto;aspect-ratio:1;display:block;min-width:0;animation:none;
+}
+#stage.bubble-reference-motion > .bubble-motion-plane .bubble-lane .tile.float-bubble.glass-bubble{
+ width:100%;height:100%;max-width:none;min-height:0;padding:0;overflow:visible;
+}
+#stage.bubble-reference-motion > .bubble-motion-plane .bubble-lane:not(.taking-flight,.popped,.drifted) .tile.float-bubble:not(:disabled){pointer-events:auto}
+#stage.bubble-reference-motion .chick-guide-launching :is(.bubble-guide-halo,.chick-guide-hand,.bubble-guide-hand){visibility:hidden}
+#stage.bubble-reference-motion.has-verdict > .bubble-motion-plane{visibility:hidden}
 @media(max-width:570px) and (orientation:portrait){
- #stage.chick-forest .bubble-lane[data-motion-slot]{width:calc(var(--chick-phone-size) * var(--mb-unit))}
+ #stage.bubble-reference-motion > .bubble-motion-plane{--bubble-scene-unit:.125cqw}
+ #stage.bubble-reference-motion > .bubble-motion-plane .bubble-lane{
+  left:var(--chick-px,50%);top:var(--chick-py,50%);
+  width:calc(var(--chick-phone-size,268) * var(--bubble-scene-unit));
+ }
 }
