@@ -1,0 +1,144 @@
+#stage.stage[data-game]:not(.chick-forest){--mb-back:url("data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIHZpZXdCb3g9IjAgMCAxMDAgMTAwIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8ZyBpZD0iYnRuIj4KPGcgaWQ9ImJnIiBmaWx0ZXI9InVybCgjZmlsdGVyMF9kXzBfOTUpIj4KPHBhdGggZD0iTTEyIDQ0QzEyIDIzLjAxMzIgMjkuMDEzMiA2IDUwIDZDNzAuOTg2OCA2IDg4IDIzLjAxMzIgODggNDRDODggNjQuOTg2OCA3MC45ODY4IDgyIDUwIDgyQzI5LjAxMzIgODIgMTIgNjQuOTg2OCAxMiA0NFoiIGZpbGwtcnVsZT0iZXZlbm9kZCIgY2xpcC1ydWxlPSJldmVub2RkIiBmaWxsPSJ3aGl0ZSIvPgo8L2c+CjxwYXRoIGlkPSJiYWNrIiBkPSJNNTguMTMzNiAyNS41NTE3QzYwLjQ1MjMgMjcuODcwNCA2MC40NTIzIDMxLjYyOTggNTguMTMzNiAzMy45NDg2TDQ4Ljg5NyA0My4xODUyTDU4LjEzMzYgNTIuNDIxN0M2MC40NTIzIDU0Ljc0MDUgNjAuNDUyMyA1OC40OTk5IDU4LjEzMzYgNjAuODE4NkM1NS44MTQ4IDYzLjEzNzQgNTIuMDU1NCA2My4xMzc0IDQ5LjczNjcgNjAuODE4NkwzNi4zMDE3IDQ3LjM4MzZDMzMuOTgyOSA0NS4wNjQ5IDMzLjk4MjkgNDEuMzA1NCAzNi4zMDE3IDM4Ljk4NjdMNDkuNzM2NyAyNS41NTE3QzUyLjA1NTQgMjMuMjMyOSA1NS44MTQ4IDIzLjIzMjkgNTguMTMzNiAyNS41NTE3WiIgZmlsbC1ydWxlPSJldmVub2RkIiBjbGlwLXJ1bGU9ImV2ZW5vZGQiIGZpbGw9IiNGQ0RBMDAiLz4KPC9nPgo8ZGVmcz4KPGZpbHRlciBpZD0iZmlsdGVyMF9kXzBfOTUiIHg9IjAiIHk9IjAiIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiBmaWx0ZXJVbml0cz0idXNlclNwYWNlT25Vc2UiIGNvbG9yLWludGVycG9sYXRpb24tZmlsdGVycz0ic1JHQiI+CjxmZUZsb29kIGZsb29kLW9wYWNpdHk9IjAiIHJlc3VsdD0iQmFja2dyb3VuZEltYWdlRml4Ii8+CjxmZUNvbG9yTWF0cml4IGluPSJTb3VyY2VBbHBoYSIgdHlwZT0ibWF0cml4IiB2YWx1ZXM9IjAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDEyNyAwIiByZXN1bHQ9ImhhcmRBbHBoYSIvPgo8ZmVPZmZzZXQgZHk9IjYiLz4KPGZlR2F1c3NpYW5CbHVyIHN0ZERldmlhdGlvbj0iNiIvPgo8ZmVDb2xvck1hdHJpeCB0eXBlPSJtYXRyaXgiIHZhbHVlcz0iMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMCAwIDAgMC4xMiAwIi8+CjxmZUJsZW5kIG1vZGU9Im5vcm1hbCIgaW4yPSJCYWNrZ3JvdW5kSW1hZ2VGaXgiIHJlc3VsdD0iZWZmZWN0MV9kcm9wU2hhZG93XzBfOTUiLz4KPGZlQmxlbmQgbW9kZT0ibm9ybWFsIiBpbj0iU291cmNlR3JhcGhpYyIgaW4yPSJlZmZlY3QxX2Ryb3BTaGFkb3dfMF85NSIgcmVzdWx0PSJzaGFwZSIvPgo8L2ZpbHRlcj4KPC9kZWZzPgo8L3N2Zz4K");--mb-speaker:url("data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI3LjA4MzQiIGhlaWdodD0iNDAuMDI4NSIgdmlld0JveD0iMCAwIDI3LjA4MzQgNDAuMDI4NSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPHBhdGggaWQ9IlVuaW9uIiBkPSJNMTkuNjQwNiAwLjI2OTUzMUMyMi40Nzc2IC0wLjczNzIwMSAyNS4yMjEgMS4xOTEzNCAyNS43MTI5IDQuMTYxMTNDMjYuMzMzIDcuOTA1NzYgMjcuMDAyOSAxMy40ODc0IDI3LjAwMjkgMjAuMTE5MUMyNy4zMzY1IDI3LjAxNjYgMjYuNTcyMSAzMi42NDcgMjUuODMzIDM2LjI3MTVDMjUuMjg0MiAzOC45NjIyIDIyLjc4MzUgNDAuNjU1MyAyMC4xNzA5IDM5LjgwOTZDMTYuNTk2IDM4LjY1MiAxMS42MDQ3IDM2LjA2ODkgNy45MDAzOSAzMC4zMjYySDQuODk5NDFDMi4xOTM2NiAzMC4zMjYgMC4wMDAyMzcxNTYgMjguMTMyNSAwIDI1LjQyNjhWMTQuMzkyNkMwIDExLjY4NjYgMi4xOTM1MiA5LjQ5MzMxIDQuODk5NDEgOS40OTMxNkg3Ljg4NzdDMTEuMjMzMSA0LjE3NTcgMTYuMDI4OCAxLjU1MTI5IDE5LjY0MDYgMC4yNjk1MzFaIiBmaWxsPSIjRkNEQTAwIi8+Cjwvc3ZnPgo=");--mb-wave:url("data:image/svg+xml;base64,PHN2ZyBwcmVzZXJ2ZUFzcGVjdFJhdGlvPSJub25lIiBvdmVyZmxvdz0idmlzaWJsZSIgc3R5bGU9ImRpc3BsYXk6IGJsb2NrOyIgd2lkdGg9IjI3LjM0MTMiIGhlaWdodD0iMjkuNTc1OSIgdmlld0JveD0iMCAwIDI3LjM0MTMgMjkuNTc1OSIgZmlsbD0ibm9uZSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj4KPGcgaWQ9Ikdyb3VwIDUxODM2Ij4KPHBhdGggaWQ9IkVsbGlwc2UgMjAzNCIgZD0iTTQuNjc3MjQgMTguMjA5MUM1LjM4MzU0IDE4LjcxMDYgNi4zODA1NCAxOC41MjExIDYuNjg4OSAxNy43MTE2QzcuMDMyMyAxNi44MTAxIDcuMjA5ODYgMTUuODQyOSA3LjIwNjYgMTQuODYxN0M3LjIwMzM1IDEzLjg4MDggNy4wMTk1IDEyLjkxNTIgNi42NzAzMyAxMi4wMTY1QzYuMzU2NTYgMTEuMjA5IDUuMzU4MDUgMTEuMDI2NCA0LjY1NTIgMTEuNTMzTDIuNTgwOCAxMy4wMjgxQzEuMzE1MTIgMTMuOTQwMyAxLjMyMTgyIDE1LjgyNjcgMi41OTM5NSAxNi43Mjk5TDQuNjc3MjQgMTguMjA5MVoiIGZpbGw9IiNGQ0RBMDAiLz4KPHBhdGggaWQ9IkVsbGlwc2UgMjAzNSIgZD0iTTEyLjgyODQgNy45NTEwM0MxNC4wNzg2IDEwLjEwODMgMTQuNzM2OCAxMi41NzU5IDE0LjcxMDMgMTUuMTAwOEMxNC42ODQ5IDE3LjUyNjggMTQuMDI4NiAxOS44ODY4IDEyLjgyODQgMjEuOTU4IiBzdHJva2Utd2lkdGg9IjUuMzAxMyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2U9IiNGQ0RBMDAiLz4KPHBhdGggaWQ9IkVsbGlwc2UgMjAzNiIgZD0iTTIxLjEwMDggMi42NTA5NkMyMy40NzUgNi4zMTMxNyAyNC43MzU2IDEwLjYxMjggMjQuNjg5NSAxNS4wMjE2QzI0LjY0NDkgMTkuMjczIDIzLjM4NzcgMjMuMzk3NCAyMS4xMDA4IDI2LjkyNSIgc3Ryb2tlLXdpZHRoPSI1LjMwMTMiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIgc3Ryb2tlPSIjRkNEQTAwIi8+CjwvZz4KPC9zdmc+Cg==");}
+/* Shared iPhone canvas from the forest bubble demo: 1756×810 wide,
+   800×980 in phone portrait. Preserve authored scene geometry inside it. */
+#stage.stage[data-game] {
+ --iphone-w:1756;--iphone-h:810;--iphone-ratio:2.167901235;
+ aspect-ratio:var(--iphone-w) / var(--iphone-h);height:auto;min-height:0;
+ container-type:inline-size;
+}
+#stage.stage[data-game]:not(.chick-forest){
+ position:relative;isolation:isolate;overflow:hidden;
+ border-radius:5.239% / 11.358%;background-size:cover;
+}
+#stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble]) {
+ display:block;gap:0;background-image:none!important;
+}
+#stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble])::before{
+ content:"";display:block;position:absolute;inset:-7%;z-index:-1;pointer-events:none;
+ background:var(--stage-art) center / cover no-repeat;filter:blur(clamp(8px,2cqw,25px)) brightness(.96);
+}
+#stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble]) > .game-body{
+ /* Pair every original scene and its interactive hit areas on the same 16:9 plane. */
+ position:absolute;inset:50% auto auto 50%;translate:-50% -50%;
+ width:calc(100% * 810 / 1756 * 16 / 9);height:100%;min-height:0;max-height:none;
+ aspect-ratio:16 / 9;overflow:visible;
+ container-type:inline-size;background-image:var(--stage-art);
+ background-position:center;background-size:100% 100%;background-repeat:no-repeat;
+}
+#stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble]) > .game-top{
+ position:absolute;inset:0 0 auto;z-index:5;min-height:0;
+ background:transparent;border:0;height:clamp(42px,8.78cqw,98px);pointer-events:none;
+}
+#stage.stage[data-game]:not(.chick-forest) .game-top .prompt{pointer-events:auto}
+#stage.stage[data-game]:is([data-game=reading],[data-game=selection]){
+ display:flex;gap:0;background-size:cover;
+}
+#stage.stage[data-game]:is([data-game=reading],[data-game=selection]) > .game-top{
+ flex:none;min-height:clamp(44px,7.5cqw,82px)
+}
+#stage.stage[data-game]:is([data-game=reading],[data-game=selection]) > .game-body{
+ flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;touch-action:pan-y
+}
+#stage.stage[data-game=reading] .reading-board,
+#stage.stage[data-game=selection] .selection-board{padding-top:clamp(8px,2.6cqw,26px)}
+#stage.stage[data-game]:is(:fullscreen,.iphone-expanded),
+body.game-expanded #stage.stage[data-game]{
+ position:fixed;inset:0;margin:auto;z-index:40;
+ width:min(100vw,calc(100dvh * var(--iphone-ratio)));height:auto;max-height:none;max-width:none;
+}
+#stage.stage[data-game]:fullscreen::backdrop{background:#061831}
+@media(max-width:1030px) and (max-height:540px) and (orientation:landscape){
+ body:not(.game-expanded) .shell>.work>.preview>#stage.stage[data-game]:not(:fullscreen){
+   max-width:calc((100dvh - 82px) * 2.167901235);
+ }
+ .learning .work,.learning .shell>.foot{max-width:calc((100dvh - 82px) * 2.167901235 + 18px)}
+}
+@media(max-width:570px) and (orientation:portrait){
+ #stage.stage[data-game]{--iphone-w:800;--iphone-h:980;--iphone-ratio:.816326531}
+ #stage.stage[data-game]:not(.chick-forest){border-radius:11.5% / 9.39%}
+ #stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble]) > .game-body{
+   width:100%;height:calc(100cqw * 9 / 16);top:49%;
+ }
+ #stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble]) > .game-top{
+   inset:3% 2% auto;height:auto;min-height:48px;
+ }
+ #stage.stage[data-game]:is([data-game=reading],[data-game=selection]) > .game-top{padding-inline:4%}
+}
+/* Fullscreen the surround, never the viewport itself (browser fullscreen
+   rules otherwise force the game canvas to the device's arbitrary ratio). */
+.preview:fullscreen{background:#061831;overflow:hidden;color:white;padding:0}
+.preview:fullscreen > :not(#stage,.drag-overlay){display:none!important}
+.preview:fullscreen > #stage.stage[data-game],
+body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
+ position:fixed;inset:0;margin:auto;z-index:40;
+ width:min(100vw,calc(100dvh * var(--iphone-ratio)));
+ height:min(100dvh,calc(100vw / var(--iphone-ratio)));max-width:none;max-height:none;
+}
+.learning .preview:fullscreen #stage .lesson-skip-stage{
+ display:inline-flex;position:absolute;right:2%;bottom:2%;z-index:8;background:#f3f7fded;
+}
+@media(max-width:760px){
+ body:not(.learning,.game-expanded) .preview:not(:fullscreen)>#stage.stage[data-game]{margin-inline:6px}
+}
+@media(max-width:570px) and (orientation:portrait){
+ #stage.stage[data-game]:not(.chick-forest):is(.faithful,[data-game=bubble])::before{
+   filter:blur(42px) saturate(.6) brightness(.99);opacity:.7;
+ }
+}
+
+/* Match the forest bubble header. Progress retains its independent indicator. */
+#stage.stage[data-game]:not(.chick-forest) > .game-top{
+ --iphone-nav-size:clamp(38px,4.328cqw,76px);
+ --iphone-nav-top:1.708cqw;
+ --iphone-prompt-top:var(--iphone-nav-top);
+ position:absolute;inset:0 0 auto;display:block;height:clamp(55px,8cqw,94px);
+ min-height:0;padding:0;z-index:5;background:transparent;border:0;pointer-events:none;
+ isolation:auto;
+}
+#stage.stage[data-game]:is([data-game=reading],[data-game=selection]) > .game-top{
+ position:relative;inset:auto;
+}
+#stage.stage[data-game]:not(.chick-forest) > .game-top > .figma-nav{
+ position:absolute;inset:var(--iphone-nav-top) auto auto 6.264%;
+ width:var(--iphone-nav-size);height:var(--iphone-nav-size);min-height:0;
+ padding:0;margin:0;border:0;border-radius:50%;box-shadow:none;background:none;pointer-events:auto;
+}
+#stage.stage[data-game]:not(.chick-forest) > .game-top > .figma-nav::after{
+ content:"";position:absolute;inset:-7.9% -15.79% -23.68%;
+ background:var(--mb-back) center/100% 100% no-repeat;pointer-events:none;
+}
+#stage.stage[data-game]:not(.chick-forest) > .game-top > .prompt{
+ position:absolute;inset:var(--iphone-prompt-top) auto auto 50%;transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:.57cqw;
+ width:max-content;max-width:67%;min-height:var(--iphone-nav-size);height:auto;min-width:0;
+ padding:0 clamp(9px,1.595cqw,28px);margin:0;box-sizing:border-box;
+ border:none;border-radius:100px;background:#fff;color:#404040;
+ box-shadow:0 .455cqw .455cqw #0000001f;
+ font-size:clamp(14px,2.05cqw,36px);font-weight:400;
+ letter-spacing:normal;line-height:1.25;text-shadow:none;pointer-events:auto;
+}
+#stage.stage[data-game] > .game-top .chick-speaker-body{
+ position:absolute;display:block;inset:15.24% 43.2% 18.05% 11.67%;background:var(--mb-speaker) center/100% 100% no-repeat;
+}
+#stage.stage[data-game] > .game-top .chick-speaker-wave{
+ position:absolute;display:block;left:43%;top:29%;width:41%;height:41%;background:var(--mb-wave) center/100% 100% no-repeat;
+}
+#stage.stage[data-game]:not(.chick-forest) > .game-top .prompt-audio{
+ position:relative;width:clamp(31px,3.417cqw,60px);height:clamp(31px,3.417cqw,60px);
+ padding:0;flex:none;border:0;box-shadow:none;background:none;pointer-events:auto;
+}
+#stage.stage[data-game]:not(.chick-forest) > .game-top > .progress:not([hidden]){
+ position:absolute;inset:var(--iphone-nav-top) 6.264% auto auto;margin:0;
+}
+@media (max-width:570px) and (orientation:portrait){
+ #stage.stage[data-game]:not(.chick-forest) > .game-top{
+  --iphone-nav-top:3.5cqw;--iphone-prompt-top:15.75cqw;
+  height:max(105px,28cqw);
+ }
+ #stage.stage[data-game]:not(.chick-forest) > .game-top > .figma-nav{left:3.875%}
+ #stage.stage[data-game]:not(.chick-forest) > .game-top > .progress:not([hidden]){right:4%}
+ #stage.stage[data-game]:not(.chick-forest) > .game-top > .prompt{
+  font-size:clamp(14px,4.25cqw,23px);max-width:91%;
+ }
+}

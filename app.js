@@ -305,7 +305,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopMolePrompt();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopMolePrompt();stopBubblePrompt();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -349,7 +349,10 @@ function reset(replayGuide=false){
   s.guide={id:d.id,mode,popping:false};
   say('跟着小手试一下，练习不计分。');render();playGuideVoice(cue);return;
  }
- if(d.id==='bubble'){say(hints[d.id]);nextBubbleWave();return;}
+ if(d.id==='bubble'){
+  say(hints[d.id]);
+  render();if(!isLearning())readQuestionPrompt({automatic:true});return;
+ }
  say(hints[d.id]);
  render();
  if(d.id==='mole'&&!isLearning())readQuestionPrompt({automatic:true});
@@ -366,9 +369,42 @@ function speak(text,{automatic=false}={}){
   speechSynthesis.cancel();speechSynthesis.speak(u);
  }catch{unavailable();}
 }
+// Gate only the first wave. Replaying the prompt while playing does not reset the question.
+let bubblePrompt=null;
+function stopBubblePrompt(){
+ if(!bubblePrompt)return;
+ const ticket=bubblePrompt;bubblePrompt=null;
+ clearTimeout(ticket.timeout);timers.delete(ticket.timeout);
+ if(ticket.cue){try{window.speechSynthesis?.cancel();}catch{}}
+}
+function readBubbleBeforeWave(text,{automatic=false}={}){
+ if(!s||s.guide||s.ended||s.bubbleWave?.length||bubblePrompt)return;
+ const ticket={state:s,epoch:generation,cue:null,timeout:null};
+ bubblePrompt=ticket;
+ const done=(error=false,stopAudio=false)=>{
+  if(bubblePrompt!==ticket||s!==ticket.state||generation!==ticket.epoch||s.guide||s.ended)return;
+  bubblePrompt=null;clearTimeout(ticket.timeout);timers.delete(ticket.timeout);
+  if(stopAudio)try{window.speechSynthesis?.cancel();}catch{}
+  if(error)say(automatic?'没有自动播出，可点喇叭重听题干。':'题干暂时无法朗读，请检查设备的语音设置。','notice',false);
+  nextBubbleWave();
+ };
+ if(!text?.trim()){done();return;}
+ if(!window.speechSynthesis){done(true);return;}
+ try{
+  stopChoiceAudio();
+  const cue=new SpeechSynthesisUtterance(text);ticket.cue=cue;
+  cue.lang=/[\u3400-\u9fff]/.test(text)?'zh-CN':'en-US';
+  const watchdog=(ms)=>{clearTimeout(ticket.timeout);timers.delete(ticket.timeout);ticket.timeout=after(()=>done(true,true),ms);};
+  cue.onstart=()=>{if(bubblePrompt===ticket)watchdog(Math.max(10000,[...text].length*680+5500));};
+  cue.onend=()=>done();
+  cue.onerror=()=>done(true);
+  window.speechSynthesis.cancel();watchdog(2500);window.speechSynthesis.speak(cue);
+ }catch{done(true);}
+}
 function readQuestionPrompt({automatic=false}={}){
  if(s?.guide)return;
  const stage=$('stage'),text=stage.dataset.spoken||stage.querySelector('.game-top .prompt-copy')?.textContent;
+ if(d.id==='bubble'&&!s.ended&&!s.bubbleWave?.length){readBubbleBeforeWave(text,{automatic});return;}
  const trial=bubbleVoice();
  if(trial){if(text)trial.readPrompt(text);return;}
  if(d.id==='selection'){selectionListenPrompt({automatic});return;}
@@ -420,18 +456,15 @@ function render(){
  if(d.id==='bridge')copy.setAttribute('aria-live','polite');
  prompt.append(copy);
  const back=button('figma-nav','',()=>{if(globalThis.lessonUI?.active()){globalThis.lessonUI.exit();return;}if(document.fullscreenElement){document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}if(bubbleVoiceTrial){bubbleVoice()?.stop();location.assign('./#bubble');return;}const picker=$('mobile-games');if(picker.offsetParent)picker.focus();else $('games').querySelector('.active')?.focus();});
- const listen=button(bubbleVoiceTrial?'figma-nav':'prompt-audio','',()=>readQuestionPrompt());
+ const listen=button('prompt-audio','',()=>readQuestionPrompt());
  for(const [control,asset,label] of [[back,'figma-back.svg','回到玩法列表'],[listen,bubbleVoiceTrial?'figma-audio.svg':'../figma-prompt-speaker.svg','播放题干']]){
    const icon=el('img');icon.src=siteAsset('assets/'+asset);icon.alt='';icon.width=!bubbleVoiceTrial&&control===listen?73:48;icon.height=icon.width;
    control.append(icon);control.title=label;control.setAttribute('aria-label',label);
  }
- if(chickForest()){
-  back.firstChild.remove(); listen.firstChild.remove();
-  listen.append(el('i','chick-speaker-body'),el('i','chick-speaker-wave'));
-  head.append(back,progress);if(!s.guide){prompt.prepend(listen);head.append(prompt);}
- }else if(s.guide)head.append(back,progress);
- else if(bubbleVoiceTrial)head.append(back,prompt,progress,listen);
- else{prompt.prepend(listen);head.append(back,prompt,progress);}
+ back.firstChild.remove();listen.firstChild.remove();
+ listen.append(el('i','chick-speaker-body'),el('i','chick-speaker-wave'));
+ head.append(back,progress);
+ if(!s.guide){prompt.prepend(listen);head.append(prompt);}
 
  delete stage.dataset.spoken;const body=el('div','game-body');body.append(s.guide&&!nativeGuide&&!['bubble','mole'].includes(d.id)?globalThis.operationGuide.render(d.id,{el,button,ns,makeHand:makeGuideHand,finish:enterAfterGuide,later:after,speak:playGuideVoice}):PLAY[d.id]());stage.append(head,body);
  if(edition)decorateCourseSkin(stage,edition,art,d);
@@ -845,8 +878,7 @@ function enterAfterGuide({keyboard=false,delay=400}={}){
  after(()=>{
   if(s.guide!==guide)return;
   s.guide=null;say(hints[d.id]);
-  if(d.id==='bubble')nextBubbleWave();
-  else render();
+  render();
   if(keyboard)$('stage').focus({preventScroll:true});
   if(guide.mode==='lesson')globalThis.lessonUI?.startAfterGuide();
   else readQuestionPrompt({automatic:true});

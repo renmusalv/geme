@@ -46,7 +46,7 @@ render=function(){
  if(d.id==='link'&&faithfulSkin()===1&&c.prompt===d.prompt){st.querySelector('.prompt-copy').textContent='找一找，给物品配上英文单词。';st.dataset.spoken='找一找，给物品配上英文单词。';}
  if(d.id==='trace'&&c.shape!=='a'&&c.prompt===d.prompt){const message=tracePrompt(d,c.shape);st.querySelector('.prompt-copy').textContent=message;st.dataset.spoken=message;}
 };
-$('fullscreen').onclick=async()=>{const st=$('stage');if(document.fullscreenElement){await document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}try{if(st.requestFullscreen){await st.requestFullscreen();return}}catch{}document.body.classList.add('game-expanded');};
+$('fullscreen').onclick=async()=>{const st=$('stage');if(document.fullscreenElement){await document.exitFullscreen();return;}if(document.body.classList.contains('game-expanded')){document.body.classList.remove('game-expanded');return;}try{const frame=st.closest('.preview');if(frame?.requestFullscreen){await frame.requestFullscreen();return}}catch{}document.body.classList.add('game-expanded');};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')document.body.classList.remove('game-expanded')});
 // Coral shells are painted into the clean plate. This mask follows each actual
 // inner front rim, so a live sprite goes behind the lip instead of over it.
