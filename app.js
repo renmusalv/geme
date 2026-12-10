@@ -305,7 +305,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopMolePrompt();stopBubblePrompt();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){$('stage').querySelector('.operation-guide')?.cleanup?.();stopMolePrompt();stopBubblePrompt();stopBubbleCorrectSound();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -350,7 +350,7 @@ function reset(replayGuide=false){
   say('跟着小手试一下，练习不计分。');render();playGuideVoice(cue);return;
  }
  if(d.id==='bubble'){
-  say(hints[d.id]);
+  prepareBubbleCorrectSound();say(hints[d.id]);
   render();if(!isLearning())readQuestionPrompt({automatic:true});return;
  }
  say(hints[d.id]);
@@ -773,9 +773,31 @@ function scheduleBubbleWave(delay){
 
 }
 const BUBBLE_BURST_MS=350;
+let bubbleCorrectSound=null;
+function prepareBubbleCorrectSound(){
+ if(!bubbleCorrectSound){
+  try{bubbleCorrectSound=new Audio(siteAsset('bubble-correct-pop.mp3'));bubbleCorrectSound.preload='auto';}
+  catch{}
+ }
+ return bubbleCorrectSound;
+}
+function stopBubbleCorrectSound(){
+ if(!bubbleCorrectSound)return;
+ try{bubbleCorrectSound.pause();bubbleCorrectSound.currentTime=0;}catch{}
+}
+function playBubbleCorrectSound(){
+ const audio=prepareBubbleCorrectSound();
+ if(!audio)return;
+ try{
+  audio.currentTime=0;
+  // Keep play on the answer tap, so mobile browsers can use the gesture.
+  audio.play()?.catch(()=>{});
+ }catch{}
+}
 function burstBubble(i,b){
  s.bubblePopped.add(i);
  animateBubbleBurst(b);
+ playBubbleCorrectSound();
 }
 function animateBubbleBurst(b){
  b.disabled=true;
