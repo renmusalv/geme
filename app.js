@@ -1015,7 +1015,7 @@ function referenceSway(x,motion,ms){
 function referenceBubbleOrigin(body,scene,portrait,unit){
  if(chickForest())return [portrait?436.614:516.614,portrait?757:622];
  const picture=body.getBoundingClientRect(),[x,y]=bubbleNozzle();
- // The original artwork fills this exact rectangle, including the wide edges.
+ // The artwork and scene overlays fill the same proportional plane.
  return [
   (picture.left+x*picture.width/1439-scene.left)/unit,
   (picture.top+y*picture.height/810-scene.top)/unit
@@ -1080,7 +1080,7 @@ function flyReferenceGuide(body,field){
  after(()=>{if(lane.isConnected&&s.guide&&!s.guide.popping){button.disabled=false;lane.classList.remove('chick-guide-launching');}},900);
 }
 function campBreeze(){
- const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:usesReferenceBubbleMotion()?'none':'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
+ const plate='bubble-camp-tree.webp', svg=ns('svg',{viewBox:'0 0 1440 810',preserveAspectRatio:'xMidYMid slice',class:'camp-breeze','aria-hidden':'true',focusable:'false'});
  const make=ns,defs=make('defs',{}),epoch=performance.now();
  svg.append(defs);
  const cloudShade=make('linearGradient',{id:'camp-cloud-paint',x1:'0',x2:'0',y1:'0',y2:'1'});

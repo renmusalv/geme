@@ -214,14 +214,15 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
  }
 }
 
-/* Bubble skins authored at 16:9 used to show a second, blurred backdrop
-   in the side strips on the wide iPhone canvas. Fit the original art and
-   its scene overlays directly to the stage instead. */
+
+/* Widescreen reveals a crop of the original 16:9 scene, not a stretched
+   copy or blurred side strips. Keep the foreground and character whole
+   by anchoring the artwork (and its scene overlays) to the bottom. */
 @media(min-width:571px), (orientation:landscape){
  #stage.stage[data-game=bubble].bubble-reference-motion:not(.chick-forest)::before{
   display:none;
  }
  #stage.stage[data-game=bubble].bubble-reference-motion:not(.chick-forest) > .game-body{
-  inset:0;translate:none;width:100%;height:100%;aspect-ratio:auto;
+  inset:auto 0 0;translate:none;width:100%;height:auto;aspect-ratio:16 / 9;
  }
 }
