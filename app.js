@@ -95,11 +95,13 @@ const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
 const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189',null,null,'../mole-grass-board'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'看一看人物的衣着，点出题目要找的职业。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
+const BUBBLE_DIFFICULTIES=[['low','低｜慢'],['medium','中｜标准'],['high','高｜快']];
+const BUBBLE_SPEED_SCALE=Object.freeze({low:.75,medium:1,high:1.3});
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
 const TRACE_SHAPES=[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线'],['triangle','三角形'],['quadrilateral','四边形']];
 const TRACE_TOLERANCE=24;
 const tracePrompt=(d,shape)=>({wave:'沿虚线描画波浪。',zig:'沿虚线描画折线。',triangle:'从绿点出发，沿虚线描出三角形。',quadrilateral:'从绿点出发，沿虚线描出四边形。'})[shape]??d.prompt;
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='find'?{findScene:findProfessionDefaults()}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
+const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='find'?{findScene:findProfessionDefaults()}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleDifficulty:'medium',bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
@@ -127,7 +129,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='find'){o.skin=0;if(raw?.findScene!=null)o.findScene=raw.findScene;else if(raw){o.prompt=base.prompt;o.explanation=base.explanation;o.items=base.items;o.answers=base.answers;}}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){if(BUBBLE_DIFFICULTIES.some(([id])=>id===raw?.bubbleDifficulty))o.bubbleDifficulty=raw.bubbleDifficulty;o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='find'){o.skin=0;if(raw?.findScene!=null)o.findScene=raw.findScene;else if(raw){o.prompt=base.prompt;o.explanation=base.explanation;o.items=base.items;o.answers=base.answers;}}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -314,6 +316,7 @@ function showEditor(){
 
  form.append(priorityField(d));
  if(d.id!=='find')form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
+ if(d.id==='bubble')form.append(field('bubbleDifficulty','难度','select',BUBBLE_DIFFICULTIES,'只改变泡泡飘动速度。选好后点「应用并重玩」。'));
  if(d.id!=='bridge'){
   const promptField=field('prompt','题干','text',null,['spell','trace'].includes(d.id)?'留空使用自动题干，也可以自行填写。':'');
   if(d.id==='spell'){
@@ -880,8 +883,13 @@ return {plan};
 })();
 const BUBBLE_BLOW_LEAD=220,BUBBLE_FLIGHT_STAGGER=30;
 const BUBBLE_DRIFT_MS=[3940,4800,4380,5240,4180,5020,4600,5480];
+function bubbleSpeedScale(){
+ if(bubbleVoiceTrial||matchMedia('(prefers-reduced-motion: reduce)').matches)return 1;
+ return BUBBLE_SPEED_SCALE[c?.bubbleDifficulty]||1;
+}
 function bubbleDriftTimes(count,phase){
- return Array.from({length:count},(_,i)=>BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]);
+ const speed=bubbleSpeedScale();
+ return Array.from({length:count},(_,i)=>Math.round(BUBBLE_DRIFT_MS[(i+phase)%BUBBLE_DRIFT_MS.length]/speed));
 }
 // The original answer artwork is flattened. Display just the intended object
 // from the original fill as an interactive sprite, not a static answer underlay.
@@ -1011,7 +1019,7 @@ function flyReferenceBubbles(body,field){
   const b=lane.querySelector('.float-bubble'),x=ox-pos.x-pos.size/2,y=oy-pos.y-pos.size/2;
   const delay=windup+motion.rank*135;
   const travel=pos.y+pos.clusterY+2;
-  const riseMs=Math.max(2500,1000*travel/pos.riseSpeed),duration=flight+riseMs;
+  const riseMs=Math.max(2500,1000*travel/pos.riseSpeed)/bubbleSpeedScale(),duration=flight+riseMs;
   // Match the Bézier's initial vertical slope (.16/.32) across the join.
   const frames=bubbleArcFrames({x,y,gx:pos.clusterX,gy:pos.clusterY,
    initialLift:travel*.5*flight/(Math.max(1,riseMs)*3),part:flight/duration,unit});
