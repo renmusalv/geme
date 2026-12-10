@@ -96,7 +96,7 @@ const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'看一看人物的衣着，点出题目要找的职业。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const BUBBLE_DIFFICULTIES=[['low','低｜慢'],['medium','中｜标准'],['high','高｜快']];
-const BUBBLE_SPEED_SCALE=Object.freeze({low:.75,medium:1,high:1.3});
+const BUBBLE_SPEED_SCALE=Object.freeze({low:.75,medium:1,high:1.6});
 const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new Set(['flip','link','group']);
 const TRACE_SHAPES=[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线'],['triangle','三角形'],['quadrilateral','四边形']];
 const TRACE_TOLERANCE=24;
