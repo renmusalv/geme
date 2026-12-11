@@ -5,7 +5,7 @@
  const labels=['回答正确','回答错误','答题超时','部分答错','简单反馈','花字反馈'];
  const names=Object.fromEntries(types.map((k,i)=>[k,labels[i]]));
  const defaults=()=>({timer:false,duration:60,progress:true,progressStyle:'numeric',text:true,voice:true,currency:false,currencyType:'gem',hint:false,layout:'sheet',variant:'correct',profiles:Object.fromEntries(types.map(k=>[k,{ip:true,reward:['correct','simple','lettering'].includes(k),explain:k!=='timeout',next:true}])),pack:{}});
- let cfg=defaults(),draft=defaults(), balance=1000, timer=null, current=null, status='',uploadToken=0;
+ let cfg=defaults(),draft=defaults(), balance=1000, timer=null, current=null, hud=null, status='',uploadToken=0;
  const currencyNames={gem:'宝石',bean:'学豆',energy:'能量石'};
  const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  const img=(name,cls='')=>{const n=node('img',cls);n.alt='';n.draggable=false;if(art[name])n.src=art[name];return n;};
@@ -39,8 +39,14 @@
   timer={state,end,interval:setInterval(tick,200)};tick();
  }
  const formatCount=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
- function decorate(head,prompt,copy,listen,progress,state,hint,details){
+ function syncProgress(progress,state){
+  if(state.guide||!cfg.progress||cfg.progressStyle==='treasure')progress.hidden=true;
+ }
+ function decorate(head,prompt,copy,listen,progress,state,hint,details,hooks){
+  hud={args:[head,prompt,copy,listen,progress,state,hint,details,hooks],head,state,hooks};
+  head.querySelectorAll('.lf-nav-left,.lf-nav-right').forEach(n=>n.remove());
   if(state.guide)return;
+  hooks?.progress();
   copy.hidden=!cfg.text;listen.hidden=!cfg.voice;prompt.hidden=!cfg.text&&!cfg.voice;
   if(!cfg.progress)progress.hidden=true;
   const left=node('div','lf-nav-left'),right=node('div','lf-nav-right');
@@ -80,7 +86,8 @@
   if(!current)return;
   current.cleanup();current=null;
  }
- function show(stage,{outcome,explanation,action,actionText,streak,timedOut=false,preview=false}){
+ function show(stage,args){
+  const {outcome,explanation,action,actionText,streak,timedOut=false,preview=false,repaint=false}=args;
   clear();
   if(timer&&!preview){timer.state.labRemaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));const value=stage.querySelector('.lf-clock-value');if(value)value.textContent=formatCount(timer.state.labRemaining);stopTimer();}
   const positive=!timedOut&&['correct','done'].includes(outcome.tone);
@@ -120,7 +127,7 @@
   rail.append(next);
   if(streak){const adorn=streak();if(adorn){adorn.classList.add('lf-existing-streak');rail.append(adorn);}}
   wrapper.append(rail);stage.classList.add('has-verdict');stage.append(wrapper);
-  if(!preview&&ok&&p.reward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
+  if(!preview&&!repaint&&ok&&p.reward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
   let review=null, auto=0, closing=0, moved=[], closed=false, previewInert=[];
   if(preview){previewInert=[...stage.children].filter(el=>el!==wrapper).map(el=>[el,el.inert]);for(const [el] of previewInert)el.inert=true;}
   function schedule(){clearTimeout(auto);if(!p.next&&!preview&&!review)auto=setTimeout(advance,4000);}
@@ -161,7 +168,7 @@
    const finish=()=>{if(review===old)review=null;old.remove();schedule();};
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else closing=setTimeout(finish,340);
   }
-  current={cleanup(){closed=true;clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
+  current={isPreview:preview,refresh:()=>show(stage,{...args,repaint:true}),cleanup(){closed=true;clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
   if(!preview) (p.next?next:!openButton.hidden?openButton:stage).focus({preventScroll:true});
   schedule();return wrapper;
  }
@@ -170,51 +177,71 @@
   const tabs=node('div','lf-setting-tabs'),nav=button('minor','导航栏',()=>select('nav')),feedback=button('minor','整题反馈',()=>select('feedback'));
   const panel=node('div','lf-settings-panel');host.append(tabs,panel);tabs.append(nav,feedback);
   let mode='nav';
-  function select(value){mode=value;status='';renderSettings();}
+  function select(value){if(mode!==value&&current?.isPreview)clear();mode=value;status='';renderSettings();}
+  function save({refresh=true}={}){
+   const old=cfg;cfg=JSON.parse(JSON.stringify(draft));
+   try{localStorage.setItem(key,JSON.stringify(cfg));status='已生效 · 已保存到当前浏览器';}
+   catch{status='已生效，但浏览器空间不足，刷新后会恢复已保存设置。';}
+   if(old.timer!==cfg.timer||old.duration!==cfg.duration)stopTimer();
+   if(hud?.head.isConnected){
+    decorate(...hud.args);
+    if(cfg.timer||old.voice!==cfg.voice)hud.hooks?.timer();
+   }
+   const badge=api.stage.querySelector('.lf-balance');if(badge)badge.textContent=String(balance);
+   if(refresh&&current)current.refresh();
+   const notice=panel.querySelector('.lf-settings-notice');if(notice)notice.textContent=status;
+  }
+  function sample(){
+   show(api.stage,{outcome:{tone:'correct'},explanation:api.sample(),action:()=>{},actionText:'继续',preview:true});
+  }
   function renderSettings(){
+   nav.textContent='导航栏';feedback.textContent='反馈';
    nav.setAttribute('aria-pressed',String(mode==='nav'));feedback.setAttribute('aria-pressed',String(mode==='feedback'));
    panel.replaceChildren();
+   const title=node('h3','lf-settings-title',mode==='nav'?'通用导航栏配置':'整题反馈配置');
    const grid=node('div','lf-settings-grid'),foot=node('div','lf-settings-footer'),notice=node('p','lf-settings-notice',status);
    notice.setAttribute('role','status');
-   function check(label,checked,save){const l=node('label','lf-toggle'),n=node('input');n.type='checkbox';n.setAttribute('role','switch');n.checked=checked;n.onchange=()=>save(n.checked);l.append(n,node('span','',label));grid.append(l);}
-   function choice(label,entries,value,save){const l=node('label','lf-field',label),n=node('select');for(const [k,v] of entries){const o=node('option','',v);o.value=k;n.append(o);}n.value=value;n.onchange=()=>save(n.value);l.append(n);grid.append(l);}
+   function row(...items){const r=node('div','lf-settings-row');r.append(...items);grid.append(r);}
+   function check(label,checked,saveValue){
+    const l=node('label','lf-toggle'),n=node('input');n.type='checkbox';n.setAttribute('role','switch');n.checked=checked;
+    n.onchange=()=>{saveValue(n.checked);save();};l.append(n,node('span','',label));return l;
+   }
+   function choice(label,entries,value,saveValue){
+    const l=node('label','lf-field',label),n=node('select');for(const [k,v] of entries){const o=node('option','',v);o.value=k;n.append(o);}
+    n.value=value;n.onchange=()=>{saveValue(n.value);save();};l.append(n);return l;
+   }
    const set=(k,val)=>draft[k]=val;
    if(mode==='nav'){
-    check('倒计时',draft.timer,v=>set('timer',v));
-    const l=node('label','lf-field','时长（秒）'),n=node('input');n.type='number';n.min=1;n.max=5999;n.step=1;n.value=draft.duration;n.onchange=()=>{draft.duration=Math.max(1,Math.min(5999,Math.round(Number(n.value)||60)));n.value=draft.duration;};l.append(n);grid.append(l);
-    check('答题进度',draft.progress,v=>set('progress',v));
-    choice('进度样式',[['numeric','数字'],['treasure','收集宝箱']],draft.progressStyle,v=>set('progressStyle',v));
-    check('题干文字',draft.text,v=>set('text',v));check('题干语音',draft.voice,v=>set('voice',v));
-    check('虚拟货币',draft.currency,v=>set('currency',v));choice('货币类别',Object.entries(currencyNames),draft.currencyType,v=>set('currencyType',v));check('解题思路',draft.hint,v=>set('hint',v));
+    const l=node('label','lf-field','时长'),n=node('input');n.type='number';n.min=1;n.max=5999;n.step=1;n.value=draft.duration;
+    n.onchange=()=>{draft.duration=Math.max(1,Math.min(5999,Math.round(Number(n.value)||60)));n.value=draft.duration;save();};l.append(n,node('span','','秒'));
+    row(check('倒计时',draft.timer,v=>set('timer',v)),l);
+    row(check('答题进度',draft.progress,v=>set('progress',v)),choice('样式',[['numeric','数字'],['treasure','收集宝箱']],draft.progressStyle,v=>set('progressStyle',v)));
+    row(check('题干文字',draft.text,v=>set('text',v)),check('题干语音',draft.voice,v=>set('voice',v)));
+    row(check('虚拟货币',draft.currency,v=>set('currency',v)),choice('类别',Object.entries(currencyNames),draft.currencyType,v=>set('currencyType',v)));
+    row(check('解题思路',draft.hint,v=>set('hint',v)));
    }else{
-    choice('反馈状态（预览）',Object.entries(names),draft.variant,v=>{draft.variant=v;renderSettings();panel.querySelector('select')?.focus();});
+    const stateChoice=choice('反馈状态',Object.entries(names),draft.variant,v=>{draft.variant=v;});
+    stateChoice.querySelector('select').onchange=e=>{draft.variant=e.target.value;save({refresh:false});sample();renderSettings();panel.querySelector('select')?.focus({preventScroll:true});};
+    row(stateChoice);
     const profile=draft.profiles[draft.variant];
     const profileSetting=(k,label)=>check(label,profile[k],v=>profile[k]=v);
-    profileSetting('ip','IP 反馈');profileSetting('reward','虚拟货币');profileSetting('explain','解析按钮');
-    choice('解析弹窗样式',[['sheet','半弹窗'],['dialog','居中弹窗']],draft.layout,v=>set('layout',v));
-    profileSetting('next','继续按钮（关闭后作答时自动继续）');
+    row(profileSetting('ip','IP 反馈'));row(profileSetting('reward','虚拟货币'));row(profileSetting('explain','解析按钮'));
+    row(choice('解析弹窗样式',[['sheet','半弹窗'],['dialog','居中弹窗']],draft.layout,v=>set('layout',v)));
+    row(profileSetting('next','继续按钮'));
     const pack=node('fieldset','lf-upload'),legend=node('legend','','IP 反馈动效资源包'),upload=node('input'),fileLabel=node('label','lf-field','上传 ZIP 或四张图片：回答正确、回答错误、答题超时、部分答错');
     upload.type='file';upload.multiple=true;upload.accept='.zip,image/png,image/jpeg,image/webp,image/gif';
     upload.onchange=async()=>{const files=[...upload.files];upload.value='';if(!files.length)return;const seq=++uploadToken;notice.textContent='正在校验…';
-     try{const data=await readPack(files);if(seq!==uploadToken)return;draft.pack=data;status='4 个状态已载入，应用后将在当前浏览器使用。';renderSettings();}
+     try{const data=await readPack(files);if(seq!==uploadToken)return;draft.pack=data;save();status='4 个状态已载入并生效。';renderSettings();}
      catch(e){if(seq===uploadToken)notice.textContent=e.message;}
     };
     fileLabel.append(upload);pack.append(legend,fileLabel);
-    if(Object.keys(draft.pack).length)pack.append(button('minor','还原 IP 资源',()=>{uploadToken++;draft.pack={};status='已恢复内置 IP，应用后生效。';renderSettings();}));
+    if(Object.keys(draft.pack).length)pack.append(button('minor','还原 IP 资源',()=>{uploadToken++;draft.pack={};save();renderSettings();}));
     grid.append(pack);
+    foot.append(button('minor','预览此状态',()=>{sample();api.stage.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));
+    foot.append(button('minor','关闭预览',()=>{if(current?.isPreview)clear();}));
    }
-   if(mode==='feedback'){
-    foot.append(button('minor','预览此状态',()=>{show(api.stage,{outcome:{tone:'correct'},explanation:api.sample(),action:()=>{},actionText:'继续',preview:true});api.stage.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));
-    foot.append(button('minor','关闭预览',clear));
-   }
-   foot.append(button('minor','恢复通用默认',()=>{uploadToken++;draft=defaults();status='已恢复默认值，应用后生效。';renderSettings();}));
-   const apply=button('primary','应用通用配置',()=>{
-    uploadToken++;clear();cfg=JSON.parse(JSON.stringify(draft));balance=1000;
-    try{localStorage.setItem(key,JSON.stringify(cfg));status='已应用到所有玩法，保存在当前浏览器。';}
-    catch{status='已应用到当前页面，浏览器空间不足，刷新后会恢复已保存设置。';}
-    api.reset();renderSettings();panel.querySelector('.primary')?.focus({preventScroll:true});
-   });
-   foot.append(apply);panel.append(grid,foot,notice);
+   foot.append(button('minor','恢复通用默认',()=>{uploadToken++;draft=defaults();save();renderSettings();}));
+   panel.append(title,grid,foot,notice);
   }
   renderSettings();
  }
@@ -271,5 +298,5 @@
   }
   return result;
  }
- globalThis.labFeedback={init,show,clear,decorate,startTimer,stopTimer,resetBalance:()=>balance=1000,voice:()=>cfg.voice,timed:()=>cfg.timer};
+ globalThis.labFeedback={init,show,clear,decorate,syncProgress,startTimer,stopTimer,resetBalance:()=>balance=1000,voice:()=>cfg.voice,timed:()=>cfg.timer};
 })();

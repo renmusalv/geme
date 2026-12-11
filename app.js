@@ -503,7 +503,7 @@ function readQuestionPrompt({automatic=false}={}){
    scheduleMole(err?2100:230);
   }
  };
- if(globalThis.labFeedback&&!globalThis.labFeedback.voice()){readyToPlay();return;}
+ if(globalThis.labFeedback&&!globalThis.labFeedback.voice()){stopQuestionPrompt();readyToPlay();return;}
  if(questionVoice){
   if(automatic)return;
   stopQuestionPrompt();readyToPlay();return;
@@ -572,6 +572,7 @@ function updateProgress(progress){
  progress.textContent=lesson??'';
  if(lesson)progress.setAttribute('aria-label','学习题目进度：'+lesson);
  else progress.removeAttribute('aria-label');
+ globalThis.labFeedback?.syncProgress(progress,s);
 }
 function showStageResult(stage){
  if(globalThis.lessonUI)return;
@@ -644,8 +645,11 @@ function render(){
  }
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
- updateProgress(progress);if(s.guide)progress.hidden=true;
- if(!bubbleVoiceTrial)globalThis.labFeedback?.decorate(head,prompt,copy,listen,progress,s,()=>say(hints[d.id]||'先听题，再试一试。','notice',false),globalThis.lessonUI?.details());
+ if(!bubbleVoiceTrial)globalThis.labFeedback?.decorate(head,prompt,copy,listen,progress,s,()=>say(hints[d.id]||'先听题，再试一试。','notice',false),globalThis.lessonUI?.details(),{
+  progress:()=>updateProgress(progress),
+  timer:()=>{if(questionVoice&&!globalThis.labFeedback.voice())readQuestionPrompt();else if(!questionVoice)globalThis.labFeedback.startTimer(s,()=>{s.labTimeout=true;finish(false,'答题超时。');});}
+ });
+ updateProgress(progress);if(s.guide)progress.hidden=true;globalThis.labFeedback?.syncProgress(progress,s);
  if(s.ended)showStageResult(stage);else if(!s.guide)globalThis.lessonUI?.addStageSkip();
  if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
  if(voiceActive)$('voiceSim')?.focus({preventScroll:true});

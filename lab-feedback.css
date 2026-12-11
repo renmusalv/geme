@@ -228,3 +228,27 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 @media(max-width:360px){.lf-settings-grid{grid-template-columns:minmax(0,1fr)}}
 #stage .lf-existing-streak.figma-streak-dynamic{width:19cqw;height:9.68cqw}
 #stage .lf-existing-streak .figma-streak-full{display:block;width:19cqw;height:auto}
+/* Reference configuration panel: grey tab rail, grey rows, yellow switches. */
+#lab-shared{background:#fff;border-color:#dcdcdc;border-radius:16px;color:#333;max-width:330px;margin:0 16px 14px}
+#lab-shared summary{padding:12px;color:#303030}
+#lab-shared summary span{color:#555}
+#lab-shared-content{margin:0 12px 12px}
+#lab-shared .lf-setting-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0 0 12px;padding:4px;border-radius:10px;background:#f0f0f0}
+#lab-shared .lf-setting-tabs button{background:none;border:1px solid transparent;min-height:35px;border-radius:7px;padding:5px 2px;font-size:14px;color:#555;font-weight:500;box-shadow:none}
+#lab-shared .lf-setting-tabs button[aria-pressed=true]{background:#fff;border-color:#575757;color:#242424;font-weight:700;box-shadow:0 1px 4px #0001}
+#lab-shared .lf-settings-title{margin:0 0 10px;font-size:16px;color:#303030;font-weight:700}
+#lab-shared .lf-settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 11px}
+#lab-shared .lf-settings-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-width:0;margin:0;padding:5px 9px;border-radius:9px;background:#f3f3f3}
+#lab-shared .lf-field,#lab-shared .lf-toggle{display:inline-flex;align-items:center;flex-wrap:wrap;min-height:29px;gap:6px;padding:0;font-size:14px;line-height:1.45;color:#343434;border:0;background:transparent}
+#lab-shared .lf-field{color:#505050}
+#lab-shared .lf-field :is(input,select){min-height:35px;padding:2px 8px;border:1px solid #ccc;border-radius:6px;font:inherit;color:#303030;background:white}
+#lab-shared .lf-field input[type=number]{width:66px}
+#lab-shared .lf-toggle{cursor:pointer}
+#lab-shared .lf-toggle input{appearance:none;position:relative;flex:none;width:50px;height:28px;margin:0;border:0;border-radius:99px;background:transparent;cursor:pointer}
+#lab-shared .lf-toggle input:checked{background:#ffdc00}
+#lab-shared .lf-toggle input::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 6px #0002;transition:left .15s ease}
+#lab-shared .lf-toggle input:checked::after{left:24px}
+#lab-shared :is(button,input,select):focus-visible{outline:2px solid #555;outline-offset:1px}
+#lab-shared .lf-upload{background:#fff;border-color:#ddd;color:#303030}
+#lab-shared .lf-settings-footer button{border-color:#ddd;color:#454545;background:#f4f4f4;box-shadow:none}
+#lab-shared .lf-settings-notice{color:#515151}
