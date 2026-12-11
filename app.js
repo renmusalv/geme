@@ -1373,19 +1373,15 @@ function buildBubbleRecap(){
  const recap=el('section','lf-bubble-recap');
  recap.setAttribute('aria-label','你选对的答案');
  if(picked.length>4)recap.dataset.dense='';
- const title=el('p','lf-bubble-recap-title','你选对了');
- title.setAttribute('aria-hidden','true');
  const list=el('ul','lf-bubble-recap-list');
  for(const [order,index] of picked.entries()){
   const label=m.items[index],slot=el('li','lf-bubble-recap-item'),bubble=el('span','lf-bubble-recap-orb');
   slot.dataset.recapIndex=index;slot.setAttribute('aria-label',bubbleName(label));
   slot.style.setProperty('--recap-order',order);
   paintBubbleContent(bubble,label);bubble.removeAttribute('title');bubble.setAttribute('aria-hidden','true');bubble.removeAttribute('aria-label');
-  const mark=ns('svg',{viewBox:'0 0 24 24',class:'lf-bubble-recap-tick','aria-hidden':'true',focusable:'false'});
-  mark.append(ns('circle',{cx:12,cy:12,r:11,fill:'#34a653',stroke:'#fff','stroke-width':1.8}),ns('path',{d:'m7 12 3.3 3.4 6.7-7',fill:'none',stroke:'#fff','stroke-width':2.2,'stroke-linecap':'round','stroke-linejoin':'round'}));
-  slot.append(bubble,mark);list.append(slot);
+  slot.append(bubble);list.append(slot);
  }
- recap.append(title,list);return recap;
+ recap.append(list);return recap;
 }
 function enterAfterGuide({keyboard=false,delay=400}={}){
  const guide=s.guide;

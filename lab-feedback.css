@@ -299,12 +299,6 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
  pointer-events:none;
 }
 #stage .lf-bubble-recap[data-dense]{--recap-size:clamp(37px,8.15cqw,86px)}
-#stage .lf-bubble-recap-title{
- margin:0;padding:.24em .92em;border-radius:99px;
- background:#fffffff2;color:#285747;font-size:clamp(13px,2cqw,22px);
- font-weight:750;white-space:nowrap;box-shadow:0 2px 7px #203a3b18;
- animation:lf-recap-pop .23s ease-out both;
-}
 #stage .lf-bubble-recap-list{
  margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;
  align-items:center;justify-content:center;gap:clamp(5px,1.1cqw,13px);
@@ -319,10 +313,6 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 #stage .lf-bubble-recap-orb .bubble-label{
  font-size:calc(var(--recap-size) * .39 * var(--label-scale,1));
  text-shadow:0 1px 3px white,0 0 .12em #fff;font-weight:800;
-}
-#stage .lf-bubble-recap-tick{
- position:absolute;bottom:3%;right:1%;width:32%;height:auto;
- filter:drop-shadow(0 2px 3px #274d4c40);
 }
 #stage:has(.lf-bubble-recap) :is(.bubble-motion-plane,.game-body .bubble-field){opacity:0;pointer-events:none}
 #stage .lf-wrap:has(.lf-is-explaining) .lf-bubble-recap{visibility:hidden}
