@@ -8,7 +8,7 @@
   {id:'english',name:'英语',style:'明快配色 · 日常与想象',color:'#7155c7'},
   {id:'general',name:'通用项目',style:'轻松、清楚、易识别',color:'#3b63cd'}
  ];
- const fresh=()=>({projects:[],skins:[],bindings:{},usage:{}});
+ const fresh=()=>({projects:[],skins:[],bindings:{},usage:{},platformDefaults:{},disabledBuiltins:{}});
  const acceptsBackground=(game,base)=>game==='bubble'||game==='mole'&&['b-shell','b-ocean'].includes(base);
  function withoutExamples(s){
   const projects=s.projects.filter(p=>{
@@ -21,25 +21,52 @@
    const k=p.id+':'+g;const existing=s.bindings[k];
    if(typeof existing==='string'&&!own(usage,k))usage[k]={enabled:true,ids:[existing]};
   }
-  return {...s,projects,usage,skins:s.skins.map(({project,...skin})=>skin)};
+  return {...s,projects,usage,platformDefaults:{...s.platformDefaults},disabledBuiltins:{...s.disabledBuiltins},skins:s.skins.map(({project,...skin})=>skin)};
  }
  const safeImage=s=>typeof s==='string'&&s.length<610000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
  const list=(g)=>((own(LIST,g)&&LIST[g])||[]).map(([id,name],i)=>({id:'b-'+id,name,game:g,source:'builtin',status:'active',isDefault:!i,version:1}));
  function read(){try {const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.projects)&&Array.isArray(s.skins)&&s.bindings&&typeof s.bindings==='object')return withoutExamples(s);}catch{}return fresh();}
  const write=s=>localStorage.setItem(KEY,JSON.stringify(s));
  const custom=(s,g)=>s.skins.filter(x=>x.game===g);
- const all=(s,p,g)=>[...list(g),...custom(s,g)];
+ const inventory=(s,g)=>[...list(g).map(x=>({...x,status:s.disabledBuiltins?.[g]?.includes?.(x.id)?'inactive':'active'})),...custom(s,g)];
+ const activeSkins=(s,g)=>inventory(s,g).filter(x=>x.status==='active');
+ const platformDefault=(s,g)=>{
+  const active=activeSkins(s,g);
+  return active.find(x=>x.id===s.platformDefaults?.[g])||active[0];
+ };
+ const all=(s,p,g)=>{
+  const preferred=platformDefault(s,g);
+  return inventory(s,g).map(x=>({...x,isDefault:preferred?.id===x.id}));
+ };
  const skin=(s,p,g,id)=>all(s,p,g).find(x=>x.id===id);
+ function setPlatformDefault(s,g,id){
+  if(!activeSkins(s,g).some(x=>x.id===id))return '只有已发布且启用的皮肤可以设为平台默认。';
+  s.platformDefaults??={};s.platformDefaults[g]=id;
+ }
+ function setSkinStatus(s,g,id,next){
+  const x=skin(s,'platform',g,id);
+  if(!x||x.status==='draft'||!['active','inactive'].includes(next))return '这套皮肤目前不能执行该操作。';
+  if(x.status===next)return;
+  if(next==='inactive'&&x.isDefault)return activeSkins(s,g).length<2?'这是该玩法唯一可用的皮肤，不能停用。':'请先将另一套已发布的皮肤设为平台默认，再停用这套。';
+  if(x.source==='builtin'){
+   s.disabledBuiltins??={};const ids=new Set(s.disabledBuiltins[g]||[]);
+   if(next==='inactive')ids.add(id);else ids.delete(id);
+   s.disabledBuiltins[g]=[...ids];
+  }else s.skins.find(z=>z.game===g&&z.id===id).status=next;
+  if(next==='inactive')for(const p of s.projects){
+   const cfg=config(s,p.id,g);if(cfg.ids.includes(id))setUsage(s,p.id,g,{enabled:cfg.enabled,ids:cfg.ids.filter(x=>x!==id)});
+  }
+ }
  const key=(p,g)=>p+':'+g;
  const config=(s,p,g)=>{
   const cfg=s.usage?.[key(p,g)];
-  const available=all(s,p,g).filter(x=>x.status==='active');
+  const available=activeSkins(s,g);
   const ids=Array.isArray(cfg?.ids)?[...new Set(cfg.ids)]:[];
   return {enabled:cfg?.enabled===true,ids,selected:ids.map(id=>available.find(x=>x.id===id)).filter(Boolean)};
  };
  const effective=(s,p,g)=>{
   const {enabled,selected}=config(s,p,g);
-  return enabled?(selected.find(x=>x.id===s.bindings[key(p,g)])||selected[0]||list(g)[0]):list(g)[0];
+  return (enabled&&(selected.find(x=>x.id===s.bindings[key(p,g)])||selected[0]))||platformDefault(s,g);
  };
  function setUsage(s,p,g,cfg){
   if(!s.projects.some(x=>x.id===p)||!own(LIST,g))return;
@@ -54,14 +81,15 @@
    const {enabled,selected}=config(s,p,game.id);
    if(!enabled)return [];
    const first=effective(s,p,game.id);
-   return [first,...selected.filter(x=>x.id!==first.id)].map(skin=>({game,skin}));
+   return first?[first,...selected.filter(x=>x.id!==first.id)].map(skin=>({game,skin})):[];
   });
  }
  function tryView(params,game,snapshot){
   const p=params.get('skinProject');if(!p||!own(LIST,game.id))return null;
   const s=snapshot||read();if(p!=='platform'&&!s.projects.some(x=>x.id===p))return null;
   const explicit=params.get('previewSkin');const candidate=explicit?skin(s,p,game.id,explicit):null;
-  const x=p==='platform'?(candidate||list(game.id)[0]):(candidate?.status==='active'&&config(s,p,game.id).selected.some(k=>k.id===candidate.id)?candidate:effective(s,p,game.id));
+  const x=p==='platform'?(candidate||platformDefault(s,game.id)):(candidate?.status==='active'&&config(s,p,game.id).selected.some(k=>k.id===candidate.id)?candidate:effective(s,p,game.id));
+  if(!x)return null;
   const base=list(game.id).find(k=>k.id===(x.source==='builtin'?x.id:x.base));
   const index=game.skins.indexOf(base?.name);
   const image=safeImage(x.image)?x.image:'';
@@ -76,5 +104,5 @@
   }
   return {index:index<0?0:index,id:x.id,version:x.version,background:pack?.assets.scene||(isBackground?image:''),frameArt:!pack&&!isBackground?image:'',pack};
  }
- globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView,stagePlaylist};
+ globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView,stagePlaylist,platformDefault,setPlatformDefault,setSkinStatus};
 })();

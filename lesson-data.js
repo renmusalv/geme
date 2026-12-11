@@ -1,9 +1,17 @@
 'use strict';
 // Only shuffle gameplay order and select a skin, never substitute question content.
 function makeLessonDeck(catalog,savedConfig={},random=Math.random){
- const pick=n=>Math.floor(random()*n),deck=catalog.map(game=>({
-  game,config:{...gameConfig(game,savedConfig[game.id]),skin:pick(game.skins.length)}
- }));
+ const api=globalThis.skinAdminStore,snapshot=api?.platformDefault?api.read():null;
+ const pick=n=>Math.floor(random()*n),deck=catalog.map(game=>{
+  const config=gameConfig(game,savedConfig[game.id]);
+  const available=snapshot?api.all(snapshot,'platform',game.id).filter(x=>x.status==='active'):[];
+  if(available.length){
+   const skin=available[pick(available.length)];
+   const managed=api.tryView(new URLSearchParams({skinProject:'platform',previewSkin:skin.id}),game,snapshot);
+   return {game,managed,config:{...config,skin:managed.index}};
+  }
+  return {game,config:{...config,skin:pick(game.skins.length)}};
+ });
  for(let i=deck.length-1;i>0;i--){const j=pick(i+1);[deck[i],deck[j]]=[deck[j],deck[i]];}
  return deck;
 }

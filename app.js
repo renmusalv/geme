@@ -2,11 +2,21 @@
 const $=id=>document.getElementById(id);
 const skinPreviewParams=new URLSearchParams(location.search);
 const cachedManagedSkins=new Map();
-let stagedLessonSkin=null;
+let stagedLessonSkin=null,editorManagedSkin=null;
+function applyLibrarySkin(game,config,stored){
+ const api=globalThis.skinAdminStore;if(!api?.platformDefault||skinPreviewParams.has('skinProject'))return;
+ const state=api.read(),active=api.all(state,'platform',game.id).filter(x=>x.status==='active');
+ const legacy=typeof stored?.skin==='number'&&!stored.skinChoice?api.list(game.id).find(x=>x.name===game.skins[stored.skin])?.id:null;
+ const chosen=active.find(x=>x.id===(stored?.skinChoice||legacy));
+ config.skinChoice=chosen?.id||'platform';
+ const selected=chosen||api.platformDefault(state,game.id);
+ editorManagedSkin=selected?{game:game.id,managed:api.tryView(new URLSearchParams({skinProject:'platform',previewSkin:selected.id}),game,state)}:null;
+ if(editorManagedSkin?.managed)config.skin=editorManagedSkin.managed.index;
+ }
 const chickForest=()=>d?.id==='bubble'&&c?.skin===6&&!bubbleVoiceTrial&&!currentBubblePack();
 const usesReferenceBubbleMotion=()=>d?.id==='bubble'&&!bubbleVoiceTrial;
 const currentBubblePack=()=>d?.id==='bubble'?resolveManagedSkin(d)?.pack:null;
-const resolveManagedSkin=game=>{if(stagedLessonSkin?.game===game.id)return stagedLessonSkin.managed;if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
+const resolveManagedSkin=game=>{if(stagedLessonSkin?.game===game.id)return stagedLessonSkin.managed;if(!skinPreviewParams.has('skinProject'))return !globalThis.lessonUI?.active()&&editorManagedSkin?.game===game.id?editorManagedSkin.managed:null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
@@ -131,7 +141,7 @@ function migrateBridge(d,raw){
  }
  return raw;
 }
-const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){if(BUBBLE_DIFFICULTIES.some(([id])=>id===raw?.bubbleDifficulty))o.bubbleDifficulty=raw.bubbleDifficulty;o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='find'){o.skin=0;if(raw?.findScene!=null)o.findScene=raw.findScene;else if(raw){o.prompt=base.prompt;o.explanation=base.explanation;o.items=base.items;o.answers=base.answers;}}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;return o;};
+const clean=(d,raw)=>{raw=migrateMole(d,migrateBridge(d,raw));const base=defaults(d),o={...base}; for(const k of ['prompt','explanation','items','answers'])if(typeof raw?.[k]==='string')o[k]=raw[k].slice(0,k==='items'?1800:280);for(const k of ['retry','shuffle'])if(typeof raw?.[k]==='boolean')o[k]=raw[k]; for(const [k,lo,hi] of [['skin',0,d.skins.length-1],['count',1,20],['speed',650,4000],['puzzleSize',2,3]])o[k]=between(raw?.[k],lo,hi,base[k]);for(const [k,values] of [['language',['en-US','zh-CN']],['shape',TRACE_SHAPES.map(([id])=>id)]])if(values.includes(raw?.[k]))o[k]=raw[k];if(d.id==='bubble'){if(BUBBLE_DIFFICULTIES.some(([id])=>id===raw?.bubbleDifficulty))o.bubbleDifficulty=raw.bubbleDifficulty;o.bubbleCount=between(raw?.bubbleCount,1,Math.max(1,bubbleCountLimit(lines(o.items).length)),base.bubbleCount);o.bubbleTargets=bubbleQuotas(d,o,raw?.bubbleTargets);}if(d.id==='reading'&&raw?.reading!=null)o.reading=raw.reading;if(d.id==='selection'&&raw?.selection!=null)o.selection=raw.selection;if(d.id==='spell'&&raw?.spelling!=null)o.spelling=raw.spelling;if(d.id==='bridge'){o.bridgeCount=between(raw?.bridgeCount,1,8,1);if(raw)o.bridgeSteps=raw.bridgeSteps??[];}if(d.id==='find'){o.skin=0;if(raw?.findScene!=null)o.findScene=raw.findScene;else if(raw){o.prompt=base.prompt;o.explanation=base.explanation;o.items=base.items;o.answers=base.answers;}}if(d.id==='mole'&&typeof raw?.moleBomb==='boolean')o.moleBomb=raw.moleBomb;if(typeof raw?.skinChoice==='string'&&raw.skinChoice.length<=140)o.skinChoice=raw.skinChoice;return o;};
 function moleKey(label){
  const v=label.normalize('NFKC').trim().toLowerCase();
  return ['💣','炸弹','bomb'].includes(v)?'bomb':['🍎','苹果','apple'].includes(v)?'apple':['🍌','香蕉','banana'].includes(v)?'banana':v;
@@ -244,6 +254,7 @@ function openGame(){
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
  globalThis.gameDataBoard?.route(false,id||'bubble');
  if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
+ applyLibrarySkin(d,c,saved[d.id]);
  const managed=resolveManagedSkin(d);if(managed)c.skin=managed.index;
  if($('game-skin-upload'))$('game-skin-upload').href='skin-admin.html?game='+encodeURIComponent(d.id);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
@@ -318,7 +329,16 @@ function showEditor(){
  let syncMoleCount=()=>{};
 
  form.append(priorityField(d));
- if(d.id!=='find')form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
+ if(d.id!=='find'){
+  const api=globalThis.skinAdminStore;
+  if(api?.platformDefault&&!skinPreviewParams.has('skinProject')){
+   const state=api.read(),preferred=api.platformDefault(state,d.id);
+   if(preferred){
+    const slots=api.all(state,'platform',d.id).filter(x=>x.status==='active').map(x=>[x.id,x.name]);
+    form.append(sel('skinChoice','场景皮肤',[['platform','平台默认 · '+preferred.name],...slots]));
+   }else form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
+  }else form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
+ }
  if(d.id==='bubble')form.append(field('bubbleDifficulty','难度','select',BUBBLE_DIFFICULTIES,'只改变泡泡飘动速度。选好后点「应用并重玩」。'));
  if(d.id!=='bridge'){
   const promptField=field('prompt','题干','text',null,['spell','trace'].includes(d.id)?'留空使用自动题干，也可以自行填写。':'');
@@ -357,7 +377,7 @@ function showEditor(){
  adv.append(field('explanation','解析文案','textarea'));form.append(adv);
  setNotice('配置仅保存在本浏览器。');
 }
-function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(d.id==='find'){next.findScene={background:resolved.background,roles:resolved.roles};next.items=resolved.items.join('\n');next.answers=resolved.answer.map(i=>i+1).join(',');}if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');c=next;saved[d.id]=c;const ok=persist(),form=$('editor'),scroll=form.scrollTop;showEditor();form.scrollTop=scroll;setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
+function apply(x,label){const next=clean(d,x),resolved=resolve(d,next);if(d.id==='spell'&&next.explanation===d.explanation&&!resolved.stock)next.explanation='';if(d.id==='find'){next.findScene={background:resolved.background,roles:resolved.roles};next.items=resolved.items.join('\n');next.answers=resolved.answer.map(i=>i+1).join(',');}if(LIST.has(d.id))next.answers=resolved.answer.map(i=>i+1).join(',');applyLibrarySkin(d,next,x);c=next;saved[d.id]=c;const ok=persist(),form=$('editor'),scroll=form.scrollTop;showEditor();form.scrollTop=scroll;setNotice(ok?label:label+'（浏览器未允许保存）','success');reset();}
 if(!bubbleVoiceTrial){
 $('editor').onsubmit=e=>{
  e.preventDefault();
@@ -368,7 +388,7 @@ $('editor').onsubmit=e=>{
  try{apply({...c,...raw,...readTeacherContent?.()},'配置已应用。')}
  catch(x){setNotice(x.message.startsWith('配置未应用')?x.message:'配置未应用：'+x.message,'error');}
 };
-$('defaults').onclick=()=>apply(defaults(d),'已恢复默认。');
+$('defaults').onclick=()=>apply({...defaults(d),skinChoice:'platform'},'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection','find'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
 }
