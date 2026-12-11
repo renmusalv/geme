@@ -161,3 +161,15 @@
  .figma-feedback-rail .verdict-flair.speech{bottom:35px;left:15%}
  .figma-feedback-rail .verdict-flair.combo{bottom:42px;left:15%}
 }
+
+/* Course-stage trials are a separate entrance, not the ordinary random lesson. */
+#stage-trial-entry{max-width:680px;margin:32px auto;padding:clamp(20px,5vw,48px);border:1px solid #ddd5e7;border-radius:20px;background:white;color:#332449}
+#stage-trial-entry h1{margin:9px 0;font-size:clamp(25px,5vw,40px);line-height:1.2}
+#stage-trial-entry p{margin:0;color:#5f536d}
+.stage-trial-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:22px}
+.stage-trial-shell:not(.learning) .shell>:not(#stage-trial-entry),.stage-trial-shell:not(.learning) #start-lesson-mobile{display:none!important}
+.stage-trial-shell.learning #stage-trial-entry{display:none!important}
+#stage-trial-context{font-size:14px;font-weight:650;color:#5b426e;margin:0 0 8px;overflow-wrap:anywhere}
+
+.stage-trial-shell .bar>a,.stage-trial-shell .bar>.pill,.stage-trial-shell .trial-entry-row,.stage-trial-shell .shell>.foot{display:none!important}
+.stage-trial-shell .bar{min-height:0;padding-block:0;border:0}

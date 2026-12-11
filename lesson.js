@@ -3,6 +3,25 @@
  const stage=$('stage'),skipButton=$('skip-lesson'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const folder='assets/lesson/';
  let run=null,lastGame='bubble',overlay=null,review=null;
+ const trialRequested=skinPreviewParams.has('stageTrial');
+ const stageTrial=makeStageTrial(CATALOG,saved,skinPreviewParams);
+ const adminURL=new URL('skin-admin.html',location.href);
+ adminURL.searchParams.set('view','projects');
+ if(stageTrial)adminURL.searchParams.set('stage',stageTrial.id);
+ const trialHome=$('stage-trial-entry'),trialStart=$('stage-trial-start'),trialContext=$('stage-trial-context');
+ const track=()=>!run?.trial;
+ if(trialRequested){
+  document.body.classList.add('stage-trial-shell');
+  trialHome.hidden=false;
+  $('stage-trial-back').href=adminURL.href;
+  if(stageTrial?.deck.length){
+   const games=new Set(stageTrial.deck.map(x=>x.game.id)).size;
+   $('stage-trial-name').textContent=stageTrial.name+' · 连续试玩';
+   $('stage-trial-note').textContent=games+' 个已选玩法 · '+stageTrial.deck.length+' 个试玩场次。每个玩法先试默认皮肤，再试其他已选皮肤。';
+   trialStart.hidden=false;
+   trialStart.onclick=()=>{if(!run)open();};
+  }else $('stage-trial-note').textContent=stageTrial?'这个阶段还没有已启用的玩法。返回配置并保存后再试。':'这个浏览器找不到该阶段的配置，请返回配置页。';
+ }
  const preloaded=new Map(),prep=name=>{
   if(!preloaded.has(name)){
    const image=new Image();image.src=siteAsset(name);
@@ -82,7 +101,7 @@
  function skipQuestion(){
   const lesson=run;
   if(!lesson||lesson.switching||lesson.exiting||s.ended||s.bridgeSettling||s.guide||lesson.resultIndex===lesson.index)return;
-  lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;globalThis.gameDataBoard?.close('skipped');
+  lesson.resultIndex=lesson.index;lesson.results.push('skipped');lesson.streak=0;if(track())globalThis.gameDataBoard?.close('skipped');
   s.ended=true;stopQuestion();
   try{window.speechSynthesis?.cancel();}catch{}
   continueLesson();
@@ -92,34 +111,42 @@
   if(lesson&&!lesson.switching&&lesson.resultIndex!==lesson.index){
    skipButton.hidden=true;stage.querySelector('.lesson-skip-stage')?.remove();
    const outcome=lessonOutcome(lesson.streak,won,wasMistake,graded);
-   globalThis.gameDataBoard?.finish(d.id,won,wasMistake);
+   if(track())globalThis.gameDataBoard?.finish(d.id,won,wasMistake);
    lesson.streak=outcome.streak;lesson.results.push(outcome.tone);lesson.resultIndex=lesson.index;
    after(()=>showVerdict(outcome),motion.matches?0:520);
   }else if(!lesson)after(()=>showVerdict(lessonOutcome(0,won,wasMistake,graded)),motion.matches?0:470);
  }
  function open(restart=false){
   if(run)return;
-  if(!restart)lastGame=d?.id||'bubble';run={deck:makeLessonDeck(CATALOG,saved),index:0,streak:0,resultIndex:-1,results:[],switching:false};
+  if(trialRequested&&!stageTrial?.deck.length)return;
+  if(!restart)lastGame=d?.id||'bubble';
+  run={deck:stageTrial?.deck||makeLessonDeck(CATALOG,saved),trial:stageTrial,index:0,streak:0,resultIndex:-1,results:[],switching:false};
   document.body.classList.add('learning');$('lesson-navigation').hidden=false;$('restart').hidden=true;
   for(const file of ['regular-imgLightBulb.svg','regular-imgFeatherChevronRight.svg'])prep(folder+file);
   for(const url of Object.values(FIGMA_FEEDBACK_ASSETS))prep(url);
   loadQuestion();$('title').focus({preventScroll:true});$('title').scrollIntoView({block:'nearest'});
  }
  function loadQuestion(){
-  const {game,config}=run.deck[run.index];
-  d=game;c=config;
+  const {game,config,skin,managed}=run.deck[run.index];
+  stagedLessonSkin=managed?{game:game.id,managed}:null;
+  d=game;c={...config};
+  trialContext.hidden=!run.trial;
+  if(run.trial){
+   trialContext.textContent=run.trial.name+' · '+skin.name;
+   adminURL.searchParams.set('game',game.id);
+  }
   $('title').textContent=d.name;$('summary').textContent='';
   skipButton.hidden=false;skipButton.disabled=false;reset();
   if(s.guide)skipButton.hidden=true;
-  else globalThis.gameDataBoard?.start(game.id);
+  else if(track())globalThis.gameDataBoard?.start(game.id);
   // Still in the Start, Continue or Skip click: mobile browsers may require user activation.
   readQuestionPrompt({automatic:true});
-  const next=run.deck[run.index+1];if(next){const stageSkin=typeof nativeSkin==='function'?nativeSkin(next.game,next.config.skin):next.config.skin;const nextPlate=typeof courseSkinBackdrop==='function'&&courseSkinBackdrop(next.game,next.config.skin,next.config);const nextArt=SKINS[next.game.id]?.[stageSkin];if(nextPlate)prep(nextPlate);else if(nextArt)prep('assets/'+nextArt+'.webp');}
+  const next=run.deck[run.index+1];if(next){const stageSkin=typeof nativeSkin==='function'?nativeSkin(next.game,next.config.skin):next.config.skin;const nextPlate=typeof courseSkinBackdrop==='function'&&courseSkinBackdrop(next.game,next.config.skin,next.config);const nextArt=SKINS[next.game.id]?.[stageSkin];if(next.managed?.background)prep(next.managed.background);else if(next.managed?.frameArt)prep(next.managed.frameArt);else if(nextPlate)prep(nextPlate);else if(nextArt)prep('assets/'+nextArt+'.webp');}
  }
  function startAfterGuide(){
   if(!run||run.switching||run.exiting||s.guide||s.ended)return;
   skipButton.hidden=false;
-  globalThis.gameDataBoard?.start(d.id);readQuestionPrompt({automatic:true});
+  if(track())globalThis.gameDataBoard?.start(d.id);readQuestionPrompt({automatic:true});
  }
  function continueLesson(){
   if(!run||run.switching||run.exiting)return;
@@ -134,6 +161,15 @@
   skipButton.hidden=true;clear();stage.replaceChildren();stage.classList.remove('faithful','operation-guide-mode');stage.dataset.game='lesson-summary';stage.style.backgroundImage='none';
   const wrap=el('section','lesson-summary');wrap.setAttribute('aria-label','学习结果');
   const skipped=run.results.filter(x=>x==='skipped').length,answered=run.results.length-skipped;
+  if(run.trial){
+   stagedLessonSkin=null;
+   wrap.append(el('div','lesson-sun','✦'),el('h3','','阶段试玩完成'),
+      el('p','',answered+' 个已试玩'+(skipped?' · '+skipped+' 个已跳过':'')));
+   const again=button('verdict-next','再试一遍',()=>{run=null;open(true)});
+   wrap.append(again,button('minor','返回课程线配置',exit));stage.append(wrap);again.focus({preventScroll:true});
+   $('title').textContent='阶段试玩完成';$('summary').textContent='';trialContext.textContent=run.trial.name;
+   return;
+  }
   wrap.append(el('div','lesson-sun','✦'),el('h3','',answered?'今天的学习完成啦！':'本次学习结束'),
     el('p','',run.results.filter(x=>x==='correct').length+' 题一次答对 · 已作答 '+answered+' 题'+(skipped?' · 跳过 '+skipped+' 题':'')));
   const again=button('verdict-next','再学一遍',()=>{run=null;open(true)});
@@ -146,19 +182,20 @@
   if(document.fullscreenElement)try{await document.exitFullscreen();}catch{}
   if(run!==lesson)return;
   document.body.classList.remove('game-expanded');
+  if(lesson.trial){stopQuestion();location.replace(adminURL.href);return;}
   if(history.state?.playgroundLessonEntry===true)history.back();
   else location.replace('#'+lastGame);
  }
  function leave(){
   if(!run)return;
-  globalThis.gameDataBoard?.close('exited');
-  stopChoiceAudio();run=null;skipButton.hidden=true;clear();document.body.classList.remove('learning');
+  if(track())globalThis.gameDataBoard?.close('exited');
+  stopChoiceAudio();run=null;stagedLessonSkin=null;trialContext.hidden=true;skipButton.hidden=true;clear();document.body.classList.remove('learning');
   $('lesson-navigation').hidden=true;$('restart').hidden=false;
   requestAnimationFrame(()=>{
    if(!run){const small=$('start-lesson-mobile');(small.offsetParent?small:$('start-lesson')).focus({preventScroll:true});}
   });
  }
- window.addEventListener('pageshow',e=>{if(e.persisted&&run&&!run.switching&&!run.exiting&&!s.ended&&!s.guide)globalThis.gameDataBoard?.start(d.id);});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&run&&track()&&!run.switching&&!run.exiting&&!s.ended&&!s.guide)globalThis.gameDataBoard?.start(d.id);});
  function questionProgress(){return run?(run.index+1)+'/'+run.deck.length:null;}
  $('title').tabIndex=-1;
  $('start-lesson').onclick=$('start-lesson-mobile').onclick=()=>{

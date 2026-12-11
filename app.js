@@ -2,10 +2,11 @@
 const $=id=>document.getElementById(id);
 const skinPreviewParams=new URLSearchParams(location.search);
 const cachedManagedSkins=new Map();
+let stagedLessonSkin=null;
 const chickForest=()=>d?.id==='bubble'&&c?.skin===6&&!bubbleVoiceTrial&&!currentBubblePack();
 const usesReferenceBubbleMotion=()=>d?.id==='bubble'&&!bubbleVoiceTrial;
 const currentBubblePack=()=>d?.id==='bubble'?resolveManagedSkin(d)?.pack:null;
-const resolveManagedSkin=game=>{if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
+const resolveManagedSkin=game=>{if(stagedLessonSkin?.game===game.id)return stagedLessonSkin.managed;if(!skinPreviewParams.has('skinProject'))return null;if(!cachedManagedSkins.has(game.id))cachedManagedSkins.set(game.id,globalThis.skinAdminStore?.tryView(skinPreviewParams,game)||null);return cachedManagedSkins.get(game.id);};
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
@@ -237,6 +238,7 @@ function openGame(){
   c={...defaults(d),skin:Number($('bubble-trial-skin').value)};
   $('title').textContent=d.name;reset();return;
  }
+ if(skinPreviewParams.has('stageTrial'))return;
  let id=decodeURIComponentSafe(location.hash.slice(1));
  if(id==='single'){id='selection';history.replaceState(history.state,'','#selection');}
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
@@ -432,7 +434,7 @@ function reset(replayGuide=false){
  if(d.id==='bubble')prepareBubbleCorrectSound();
  const cue=d.id==='bubble'?'跟着小手，点一下！':globalThis.operationGuide?.scripts[d.id];
  if(practice)practice.hidden=bubbleVoiceTrial||!cue||isLearning();
- const mode=isLearning()?'lesson':'preview';
+ const mode=skinPreviewParams.has('stageTrial')?'stage-trial':isLearning()?'lesson':'preview';
  if(!bubbleVoiceTrial&&cue&&(replayGuide===true||!hasSeenGuide(d.id,mode))){
   s.guide={id:d.id,mode,popping:false};
   say('跟着小手试一下，练习不计分。');render();playGuideVoice(cue);return;
@@ -1309,7 +1311,7 @@ function enterAfterGuide({keyboard=false,delay=400}={}){
   s.guide=null;say(hints[d.id]);
   render();
   if(keyboard)$('stage').focus({preventScroll:true});
-  if(guide.mode==='lesson')globalThis.lessonUI?.startAfterGuide();
+  if(guide.mode==='lesson'||guide.mode==='stage-trial')globalThis.lessonUI?.startAfterGuide();
   else readQuestionPrompt({automatic:true});
  },globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches?Math.min(delay,300):delay);
 }

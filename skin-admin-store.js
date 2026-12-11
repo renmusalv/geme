@@ -48,9 +48,18 @@
   if(!valid.some(x=>x.id===s.bindings[k]))delete s.bindings[k];
  }
  const id=prefix=>prefix+'-'+(globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2));
- function tryView(params,game){
+ function stagePlaylist(s,p,games){
+  if(!p||!s.projects.some(x=>x.id===p))return [];
+  return games.flatMap(game=>{
+   const {enabled,selected}=config(s,p,game.id);
+   if(!enabled)return [];
+   const first=effective(s,p,game.id);
+   return [first,...selected.filter(x=>x.id!==first.id)].map(skin=>({game,skin}));
+  });
+ }
+ function tryView(params,game,snapshot){
   const p=params.get('skinProject');if(!p||!own(LIST,game.id))return null;
-  const s=read();if(p!=='platform'&&!s.projects.some(x=>x.id===p))return null;
+  const s=snapshot||read();if(p!=='platform'&&!s.projects.some(x=>x.id===p))return null;
   const explicit=params.get('previewSkin');const candidate=explicit?skin(s,p,game.id,explicit):null;
   const x=p==='platform'?(candidate||list(game.id)[0]):(candidate?.status==='active'&&config(s,p,game.id).selected.some(k=>k.id===candidate.id)?candidate:effective(s,p,game.id));
   const base=list(game.id).find(k=>k.id===(x.source==='builtin'?x.id:x.base));
@@ -67,5 +76,5 @@
   }
   return {index:index<0?0:index,id:x.id,version:x.version,background:pack?.assets.scene||(isBackground?image:''),frameArt:!pack&&!isBackground?image:'',pack};
  }
- globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView};
+ globalThis.skinAdminStore={KEY,list,all,read,write,effective,config,setUsage,key,id,skin,safeImage,acceptsBackground,tryView,stagePlaylist};
 })();
