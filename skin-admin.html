@@ -421,7 +421,7 @@ function writeGameParam(){
 }
 function library(){
  const n=games.reduce((total,g)=>total+api.list(g.id).length,0);
- return heading('玩法与皮肤库','低段玩法实验室 · '+games.length+' 个玩法 · '+n+' 套内置皮肤。课程线未选皮肤时使用「平台默认」。',act('upload','＋ 上传皮肤',true))+
+ return heading('玩法与皮肤库','低段玩法实验室 · '+games.length+' 个玩法 · '+n+' 套内置皮肤。课程线未选皮肤时使用「平台默认」。','<div class="actions"><a class="btn soft" href="gameplay-register.html" style="text-decoration:none">＋ 新增玩法</a>'+act('upload','＋ 上传皮肤',true)+'</div>')+
  gameChoices('library',gameFilter,true)+'<div class="toolbar"><span class="small" id="wb-count"></span><div class="filters"><input id="wb-search" type="search" aria-label="搜索皮肤名称" value="'+esc(query)+'" placeholder="搜索皮肤名称"><select id="wb-state" aria-label="发布状态">'+opt('','全部状态',statusFilter)+Object.entries(statusName).map(([v,t])=>opt(v,t,statusFilter)).join('')+'</select></div></div><div class="cards" id="wb-cards"></div>';
 }
 function stagebar(create=false){

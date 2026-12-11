@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "gameplayId": "animal-homes-demo",
+  "version": "1.0.0",
+  "engine": "animal-homes",
+  "defaultSkin": "forest-homes",
+  "content": {
+    "prompt": "小动物去哪儿？帮它们找到自己的家。",
+    "pairs": [
+      {"animal": "小鸭", "home": "池塘"},
+      {"animal": "小兔", "home": "草地"},
+      {"animal": "小鸟", "home": "树梢"}
+    ]
+  },
+  "options": {"shuffleHomes": true}
+}
