@@ -54,9 +54,11 @@
    const badge=node('span','lf-pill lf-clock'),count=node('span','lf-clock-value',formatCount(timer?.state===state?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):state.labTimeout?0:state.labRemaining??cfg.duration));
    badge.setAttribute('role','timer');badge.setAttribute('aria-label','倒计时');badge.append(img('d8f0f.svg'),count);left.append(badge);
   }
+  if(!details&&!document.body.classList.contains('skin-embed'))details={index:0,total:1,results:state.ended&&state.win?['done']:[],singlePreview:true};
   if(cfg.progress&&cfg.progressStyle==='treasure'&&details){
    progress.hidden=true;
    const dock=node('div','lf-treasure'),track=node('div','lf-treasure-panel'),slots=node('div','lf-treasure-slots');
+   if(details.singlePreview)dock.dataset.singlePreview='';
    track.hidden=true;track.id='lf-treasure-panel';track.setAttribute('aria-label','宝箱进度');
    for(let i=0;i<details.total;i++){
     const result=details.results[i],got=result==='correct'||result==='corrected'||result==='done';
@@ -95,6 +97,13 @@
   const options=preview?draft:cfg;
   if(preview)variant=options.variant;else if(positive&&['simple','lettering'].includes(options.variant))variant=options.variant;
   const ok=preview?['correct','simple','lettering'].includes(variant):positive;
+  if(!preview&&['correct','done','corrected'].includes(outcome.tone)&&!timedOut){
+   const slot=stage.querySelector('.lf-treasure[data-single-preview] .lf-treasure-slot');
+   if(slot&&!slot.querySelector('.lf-earned')){
+    slot.replaceChildren(img('progress-earned.svg'),img('progress-chest.svg','lf-earned'));
+    slot.setAttribute('aria-label','第 1 题已收集');
+   }
+  }
   const title=preview?(variant==='simple'||variant==='lettering'?'回答正确':names[variant]):timedOut?names.timeout:outcome.tone==='corrected'?'订正答对':outcome.tone==='done'?'任务完成':ok?names.correct:names.wrong;
   const p=options.profiles[variant], modalLayout=options.layout, custom=options.pack[variant];
   const asset=p.ip&&(custom||(!['simple','lettering'].includes(variant)&&art['feedback-'+variant+'.png']));
@@ -241,7 +250,7 @@
     foot.append(button('minor','关闭预览',()=>{if(current?.isPreview)clear();}));
    }
    foot.append(button('minor','恢复通用默认',()=>{uploadToken++;draft=defaults();save();renderSettings();}));
-   panel.append(title,grid,foot,notice);
+   panel.dataset.mode=mode;panel.append(title,grid,foot,notice);
   }
   renderSettings();
  }

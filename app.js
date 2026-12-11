@@ -587,9 +587,11 @@ const isLearning=()=>Boolean(globalThis.lessonUI?.active());
 function updateProgress(progress){
  if(!progress)return;
  const lesson=globalThis.lessonUI?.questionProgress();
- progress.hidden=!lesson;
- progress.textContent=lesson??'';
- if(lesson)progress.setAttribute('aria-label','学习题目进度：'+lesson);
+ const preview=!isLearning()&&!bubbleVoiceTrial&&!skinPreviewParams.has('skinEmbed')&&!document.body.classList.contains('skin-embed');
+ const value=lesson??(preview?'1/1':'');
+ progress.hidden=!value;
+ progress.textContent=value;
+ if(value)progress.setAttribute('aria-label',(lesson?'学习':'试玩')+'题目进度：'+value);
  else progress.removeAttribute('aria-label');
  globalThis.labFeedback?.syncProgress(progress,s);
 }

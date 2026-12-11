@@ -229,15 +229,15 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 #stage .lf-existing-streak.figma-streak-dynamic{width:19cqw;height:9.68cqw}
 #stage .lf-existing-streak .figma-streak-full{display:block;width:19cqw;height:auto}
 /* Reference configuration panel: grey tab rail, grey rows, yellow switches. */
-#lab-shared{background:#fff;border-color:#dcdcdc;border-radius:16px;color:#333;max-width:330px;margin:0 16px 14px}
+#lab-shared{background:#fff;border-color:#dcdcdc;border-radius:16px;color:#333;margin:0 16px 14px}
 #lab-shared summary{padding:12px;color:#303030}
 #lab-shared summary span{color:#555}
 #lab-shared-content{margin:0 12px 12px}
-#lab-shared .lf-setting-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;margin:0 0 12px;padding:4px;border-radius:10px;background:#f0f0f0}
+#lab-shared .lf-setting-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;width:min(100%,320px);margin:0 0 10px;padding:4px;border-radius:10px;background:#f0f0f0}
 #lab-shared .lf-setting-tabs button{background:none;border:1px solid transparent;min-height:35px;border-radius:7px;padding:5px 2px;font-size:14px;color:#555;font-weight:500;box-shadow:none}
 #lab-shared .lf-setting-tabs button[aria-pressed=true]{background:#fff;border-color:#575757;color:#242424;font-weight:700;box-shadow:0 1px 4px #0001}
 #lab-shared .lf-settings-title{margin:0 0 10px;font-size:16px;color:#303030;font-weight:700}
-#lab-shared .lf-settings-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0 0 11px}
+#lab-shared .lf-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,234px),1fr));gap:8px;margin:0 0 10px}
 #lab-shared .lf-settings-row{display:flex;flex-wrap:wrap;align-items:center;gap:7px 12px;min-width:0;margin:0;padding:5px 9px;border-radius:9px;background:#f3f3f3}
 #lab-shared .lf-field,#lab-shared .lf-toggle{display:inline-flex;align-items:center;flex-wrap:wrap;min-height:29px;gap:6px;padding:0;font-size:14px;line-height:1.45;color:#343434;border:0;background:transparent}
 #lab-shared .lf-field{color:#505050}
@@ -252,3 +252,29 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 #lab-shared .lf-upload{background:#fff;border-color:#ddd;color:#303030}
 #lab-shared .lf-settings-footer button{border-color:#ddd;color:#454545;background:#f4f4f4;box-shadow:none}
 #lab-shared .lf-settings-notice{color:#515151}
+
+#lab-shared .lf-settings-panel[data-mode=feedback] .lf-settings-grid{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));
+}
+#stage.chick-forest .game-top>.progress:not([hidden]){left:auto;right:6.264%}
+#stage.chick-forest .game-top:has(.lf-nav-right)>.progress:not([hidden]){
+ right:calc(6.264% + var(--lf-unit) * 100);
+}
+#stage.chick-forest .game-top:has(.lf-currency):not(:has(.lf-hint))>.progress:not([hidden]){
+ right:calc(6.264% + var(--lf-unit) * 212);
+}
+#stage.chick-forest .game-top:has(.lf-currency):has(.lf-hint)>.progress:not([hidden]){
+ right:calc(6.264% + var(--lf-unit) * 301);
+}
+@media(max-width:570px) and (orientation:portrait){
+ #stage.chick-forest .game-top>.progress:not([hidden]){right:4%}
+ #stage.chick-forest .game-top:has(.lf-nav-right)>.progress:not([hidden]){
+  right:calc(4% + var(--lf-unit) * 90);
+ }
+ #stage.chick-forest .game-top:has(.lf-currency):not(:has(.lf-hint))>.progress:not([hidden]){
+  right:calc(4% + var(--lf-unit) * 175);
+ }
+ #stage.chick-forest .game-top:has(.lf-currency):has(.lf-hint)>.progress:not([hidden]){
+  right:calc(4% + var(--lf-unit) * 260);
+ }
+}
