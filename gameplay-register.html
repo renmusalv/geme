@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>新增玩法 · 低段玩法实验室</title>
-<link rel="stylesheet" href="gameplay-register.css?v=1">
-<script src="gameplay-register.js?v=1" defer></script>
+<link rel="stylesheet" href="gameplay-register.css?v=2">
+<script src="gameplay-register.js?v=2" defer></script>
 </head>
 <body>
 <header class="top"><div class="wide">
@@ -14,13 +14,13 @@
 </div></header>
 <main class="wide">
 <div class="intro"><div><p class="eyebrow">玩法管理 / 新增玩法</p><h1>新增玩法 <small>演示</small></h1>
-<p>用「小动物回家」走一遍从研发交付到课程线选用的流程。</p></div><button id="reset" class="quiet" type="button">重置演示</button></div>
+<p>用「小动物回家」演示玩法和皮肤分开交付，搭配试玩后再发布。</p></div><button id="reset" class="quiet" type="button">重置演示</button></div>
 <p class="alert">独立演示，只保存在当前浏览器。不会修改线上玩法库、现有课程或学习数据。</p>
 <ol class="steps" aria-label="发布流程">
 <li><b>01</b><span>登记玩法<small>填写基础信息</small></span></li>
-<li><b>02</b><span>版本与资源<small>关联默认皮肤</small></span></li>
-<li><b>03</b><span>预览并发布<small>真实试玩验证</small></span></li>
-<li><b>04</b><span>课程线选用<small>由负责人启用</small></span></li>
+<li><b>02</b><span>关联玩法版本<small>规则与示例题</small></span></li>
+<li><b>03</b><span>配置默认皮肤<small>上传或选择</small></span></li>
+<li><b>04</b><span>预览并发布<small>试玩验证</small></span></li>
 </ol>
 <div id="layout">
 <section class="pane" id="work" aria-labelledby="step-title"></section>
@@ -28,10 +28,10 @@
 <div class="cover" aria-hidden="true"><div class="sun"></div><span class="animal duck">🦆</span><span class="animal rabbit">🐇</span><span class="animal bird">🐦</span><span class="water"></span></div>
 <div class="summary"><p class="eyebrow" id="summary-title">当前玩法</p><h2 id="summary-name">小动物回家</h2>
 <p class="state" id="summary-state"></p>
-<dl><div><dt>玩法版本</dt><dd id="summary-version">待关联</dd></div><div><dt>平台默认</dt><dd id="summary-skin">待配置</dd></div><div><dt>课程线</dt><dd id="summary-uses">尚未选用</dd></div></dl>
+<dl><div><dt>玩法版本</dt><dd id="summary-version">待关联</dd></div><div><dt>平台默认</dt><dd id="summary-skin">待配置</dd></div></dl>
 </div></aside>
 </div>
-<p class="foot">演示职责：研发登记及发布玩法版本，设计交付皮肤，课程线负责人启用。</p>
+<p class="foot">演示职责：研发登记及发布玩法版本，设计交付皮肤，课程线负责人在统一入口选用。</p>
 </main>
 </body>
 </html>

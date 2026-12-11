@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "gameplayId": "animal-homes-demo",
+  "skinId": "forest-homes",
+  "name": "森林小住处",
+  "colors": [
+    "#cdebd8",
+    "#b4d9a6",
+    "#90c896",
+    "#70b393"
+  ]
+}
