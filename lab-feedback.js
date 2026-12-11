@@ -123,8 +123,32 @@
   const next=button('lf-next',actionText,advance);
   next.setAttribute('aria-label',actionText);next.append(img('feedback-next.svg'));next.hidden=!p.next;
   rail.append(bar);
-  if(asset){
-   const character=node('div','lf-celebration'),sprite=img('');sprite.src=asset;character.toggleAttribute('data-custom',Boolean(custom));character.append(sprite);rail.append(character);
+  const useVideoIP=variant==='correct'&&p.ip&&!custom;
+  let ipTimer=0;
+  if(asset||useVideoIP){
+   const character=node('div','lf-celebration'),sprite=img('');
+   character.setAttribute('aria-hidden','true');
+   character.toggleAttribute('data-custom',Boolean(custom));
+   if(useVideoIP){
+    character.classList.add('lf-video-ip');
+    const still='feedback-ip-still.webp',idle='feedback-ip-idle.webp',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const defaultPose=()=>{sprite.onerror=null;sprite.onload=null;sprite.src=still;character.dataset.phase='still';};
+    sprite.onerror=defaultPose;
+    if(reduce){defaultPose();}
+    else if(repaint){sprite.src=idle;character.dataset.phase='idle';}
+    else{
+     character.dataset.phase='entrance';
+     sprite.onload=()=>{
+      sprite.onload=null;
+      ipTimer=setTimeout(()=>{
+       if(!character.isConnected)return;
+       sprite.src=idle;character.dataset.phase='idle';
+      },967);
+     };
+     sprite.src='feedback-ip-enter.webp';
+    }
+   }else sprite.src=asset;
+   character.append(sprite);rail.append(character);
   }
   if(variant==='simple'&&p.ip){
    const simple=node('div','lf-simple-feedback'),pen=node('div','lf-simple-feedback-pencil');
@@ -177,7 +201,7 @@
    const finish=()=>{if(review===old)review=null;old.remove();schedule();};
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else closing=setTimeout(finish,340);
   }
-  current={isPreview:preview,refresh:()=>show(stage,{...args,repaint:true}),cleanup(){closed=true;clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
+  current={isPreview:preview,refresh:()=>show(stage,{...args,repaint:true}),cleanup(){closed=true;clearTimeout(ipTimer);clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
   if(!preview) (p.next?next:!openButton.hidden?openButton:stage).focus({preventScroll:true});
   schedule();return wrapper;
  }

@@ -278,3 +278,14 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
   right:calc(4% + var(--lf-unit) * 260);
  }
 }
+
+/* Film reference: the IP rises from the left edge of the feedback rail. */
+#stage .lf-celebration.lf-video-ip{
+ left:calc(var(--lf-unit) * 22);right:auto;top:auto;bottom:0;
+ width:calc(var(--lf-unit) * 500);height:auto;aspect-ratio:536/290;
+ border-radius:0;overflow:hidden;
+}
+#stage .lf-video-ip img{display:block;width:100%;height:100%;object-fit:contain}
+@media(max-width:570px) and (orientation:portrait){
+ #stage .lf-celebration.lf-video-ip{left:calc(var(--lf-unit) * 11);width:calc(var(--lf-unit) * 398)}
+}
