@@ -67,7 +67,7 @@
  function showVerdict(outcome){
   if(!s.ended||overlay)return;
   if(globalThis.labFeedback){
-   overlay=globalThis.labFeedback.show(stage,{outcome,timedOut:s.labTimeout===true,explanation:c.explanation,action:()=>run?continueLesson():reset(),actionText:run?(run.index+1===run.deck.length?'完成':'继续'):'重玩',streak:outcome.showStreak?()=>badge(outcome):null});
+   overlay=globalThis.labFeedback.show(stage,{outcome,timedOut:s.labTimeout===true,explanation:c.explanation,answers:()=>buildBubbleRecap(),action:()=>run?continueLesson():reset(),actionText:run?(run.index+1===run.deck.length?'完成':'继续'):'重玩',streak:outcome.showStreak?()=>badge(outcome):null});
    return;
   }
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';

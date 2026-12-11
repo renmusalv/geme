@@ -135,7 +135,7 @@
   current.cleanup();current=null;
  }
  function show(stage,args){
-  const {outcome,explanation,action,actionText,streak,timedOut=false,preview=false,repaint=false}=args;
+  const {outcome,explanation,answers,action,actionText,streak,timedOut=false,preview=false,repaint=false}=args;
   clear();
   if(timer&&!preview){timer.state.labRemaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));const value=stage.querySelector('.lf-clock-value');if(value)value.textContent=formatCount(timer.state.labRemaining);stopTimer();}
   const positive=!timedOut&&['correct','done'].includes(outcome.tone);
@@ -213,6 +213,7 @@
   }
   rail.append(next);
   if(streak){const adorn=streak();if(adorn){adorn.classList.add('lf-existing-streak');rail.append(adorn);}}
+  const recap=!preview?answers?.():null;if(recap)wrapper.append(recap);
   wrapper.append(rail);stage.classList.add('has-verdict');stage.append(wrapper);
   if(voiceEnabled)voiceTimer=setTimeout(playVoice,matchMedia('(prefers-reduced-motion: reduce)').matches?0:350);
   if(!preview&&!repaint&&ok&&p.reward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
@@ -241,7 +242,7 @@
    answer.append(copy);
    if(modalLayout==='sheet'&&preview){const figure=node('div','lf-sheet-illustration');figure.setAttribute('aria-hidden','true');figure.append(img('sheet-illustration.svg'));answer.append(figure);}else answer.classList.add('lf-text-only');
    story.append(answer);body.append(story);dialog.append(header,body);review.append(dialog);wrapper.append(review);
-   moved=[...stage.children].filter(el=>el!==wrapper).concat(rail).map(el=>[el,el.inert]);for(const [el] of moved)el.inert=true;
+   moved=[...stage.children].filter(el=>el!==wrapper).concat(recap?[rail,recap]:[rail]).map(el=>[el,el.inert]);for(const [el] of moved)el.inert=true;
    review.onclick=e=>{if(e.target===review)closeReview();};
    review.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();closeReview();}
