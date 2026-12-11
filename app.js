@@ -433,7 +433,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;bubbleMusic.scene(false);stopQuestionPrompt();stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=Boolean(globalThis.labFeedback)||!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){globalThis.labFeedback?.stopTimer();bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleCorrectSound();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){globalThis.labFeedback?.stopTimer();bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleCorrectSound();stopBubbleWrongSound();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -470,7 +470,7 @@ function reset(replayGuide=false){
  globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();
  $('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;
  const practice=$('replay-bubble-guide');
- if(d.id==='bubble')prepareBubbleCorrectSound();
+ if(d.id==='bubble'){prepareBubbleCorrectSound();if(!bubbleVoiceTrial)prepareBubbleWrongSound();}
  const cue=d.id==='bubble'?'跟着小手，点一下！':globalThis.operationGuide?.scripts[d.id];
  if(practice)practice.hidden=bubbleVoiceTrial||!cue||isLearning();
  const mode=skinPreviewParams.has('stageTrial')?'stage-trial':isLearning()?'lesson':'preview';
@@ -1266,7 +1266,7 @@ function playBubbleCorrectSound(){
 function burstBubble(i,b){
  s.bubblePopped.add(i);
  animateBubbleBurst(b);
- playBubbleCorrectSound();
+ stopBubbleWrongSound();playBubbleCorrectSound();
 }
 function animateBubbleBurst(b){
  b.disabled=true;
@@ -1297,6 +1297,22 @@ function animateBubbleBurst(b){
  b.append(effect);
  after(()=>{effect.remove();b.classList.remove('bursting');},BUBBLE_BURST_MS);
 }
+let bubbleWrongSound=null;
+function prepareBubbleWrongSound(){
+ if(!bubbleWrongSound){
+  try{bubbleWrongSound=new Audio(siteAsset('bubble-wrong-tap.mp3'));bubbleWrongSound.preload='auto';bubbleWrongSound.volume=.74;}catch{}
+ }
+ return bubbleWrongSound;
+}
+function stopBubbleWrongSound(){
+ if(!bubbleWrongSound)return;
+ try{bubbleWrongSound.pause();bubbleWrongSound.currentTime=0;}catch{}
+}
+function playBubbleWrongSound(){
+ const sound=prepareBubbleWrongSound();
+ if(!sound)return;
+ try{sound.currentTime=0;sound.play()?.catch(()=>{});}catch{}
+}
 const bubbleWrongAnimations=new WeakMap();
 function wobbleWrongBubble(b){
  if(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return;
@@ -1322,7 +1338,7 @@ function tapBubble(i,b){
     if(s.ended){render();return;}
     b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
    }
-   wobbleWrongBubble(b);
+   playBubbleWrongSound();wobbleWrongBubble(b);
    if(s.ended){
     clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
     const stage=$('stage');stage.querySelectorAll('.float-bubble').forEach(button=>button.disabled=true);showStageResult(stage);
@@ -1839,7 +1855,7 @@ $('mobile-settings').onclick=()=>{
 };
 }
 else $('bubble-trial-skin').onchange=openGame;
-window.addEventListener('pagehide',()=>{stopQuestionPrompt();stopBubbleGuideVoice();stopIO();});
+window.addEventListener('pagehide',()=>{stopQuestionPrompt();stopBubbleWrongSound();stopBubbleGuideVoice();stopIO();});
 window.addEventListener('pageshow',e=>{
  if(e.persisted&&s&&!s.guide&&!s.ended&&!questionVoice&&((d?.id==='mole'&&!s.running)||(d?.id==='bubble'&&!s.bubbleWave?.length)))readQuestionPrompt({automatic:true});
 });
