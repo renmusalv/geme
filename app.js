@@ -398,7 +398,7 @@ if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d&&!isLearning())reset(tr
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
 const answerTypes=new Set(['good','bad','progress','notice']);
 function paintFeedback(hint){
- const show=answerTypes.has(s.hintType)&&s.hintUntil>performance.now();
+ const show=answerTypes.has(s.hintType)&&s.hintType!=='good'&&s.hintUntil>performance.now();
  hint.textContent=s.hint;hint.dataset.type=s.hintType;hint.dataset.active=String(show);
 }
 function say(text,type='',knowledgeError=true){
@@ -411,10 +411,10 @@ function say(text,type='',knowledgeError=true){
   after(()=>{if(s.hintUntil===until){s.hintUntil=0;const last=$('stage').querySelector('.in-game-hint');if(last)paintFeedback(last);}},1850);
  }
 }
-function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;bubbleMusic.scene(false);stopQuestionPrompt();stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
+function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;bubbleMusic.scene(false);stopQuestionPrompt();stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=Boolean(globalThis.labFeedback)||!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleCorrectSound();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){globalThis.labFeedback?.stopTimer();bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleCorrectSound();stopBubbleGuideVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -465,7 +465,7 @@ function reset(replayGuide=false){
  }
  say(hints[d.id]);
  render();
- if(d.id==='mole'&&!isLearning())readQuestionPrompt({automatic:true});
+ if(!isLearning()&&(d.id==='mole'||globalThis.labFeedback?.timed()))readQuestionPrompt({automatic:true});
 }
 // One playback ticket per question, tied to the real start/end events.
 let questionVoice=null;
@@ -496,12 +496,14 @@ function readQuestionPrompt({automatic=false}={}){
  const gate=d.id==='bubble'&&!s.bubbleWave?.length?'bubble':d.id==='mole'&&!s.running?'mole':'';
  const readyToPlay=(err=false)=>{
   if(s.guide||s.ended)return;
+  globalThis.labFeedback?.startTimer(s,()=>{s.labTimeout=true;finish(false,'答题超时。');});
   if(gate==='bubble'&&!s.bubbleWave?.length)nextBubbleWave();
   if(gate==='mole'&&!s.running){
    s.running=true;if(!err)say(hints.mole);
    scheduleMole(err?2100:230);
   }
  };
+ if(globalThis.labFeedback&&!globalThis.labFeedback.voice()){readyToPlay();return;}
  if(questionVoice){
   if(automatic)return;
   stopQuestionPrompt();readyToPlay();return;
@@ -643,6 +645,7 @@ function render(){
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  updateProgress(progress);if(s.guide)progress.hidden=true;
+ if(!bubbleVoiceTrial)globalThis.labFeedback?.decorate(head,prompt,copy,listen,progress,s,()=>say(hints[d.id]||'先听题，再试一试。','notice',false),globalThis.lessonUI?.details());
  if(s.ended)showStageResult(stage);else if(!s.guide)globalThis.lessonUI?.addStageSkip();
  if(focus){const next=[...stage.querySelectorAll('[data-focus]')].find(n=>n.dataset.focus===focus);if(next&&!next.disabled)next.focus({preventScroll:true});}
  if(voiceActive)$('voiceSim')?.focus({preventScroll:true});

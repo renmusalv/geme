@@ -55,7 +55,7 @@
   }else return null;
   return row;
  }
- function clear(){overlay?.remove();review?.remove();overlay=null;review=null;stage.classList.remove('has-verdict');}
+ function clear(){globalThis.labFeedback?.clear();overlay?.remove();review?.remove();overlay=null;review=null;stage.classList.remove('has-verdict');}
  function showReview(outcome,source){
   if(review){review.remove();review=null;source.setAttribute('aria-expanded','false');source.focus();return;}
   review=el('section','verdict-review');review.setAttribute('role','region');review.setAttribute('aria-label','答案解析');
@@ -66,6 +66,10 @@
  }
  function showVerdict(outcome){
   if(!s.ended||overlay)return;
+  if(globalThis.labFeedback){
+   overlay=globalThis.labFeedback.show(stage,{outcome,timedOut:s.labTimeout===true,explanation:c.explanation,action:()=>run?continueLesson():reset(),actionText:run?(run.index+1===run.deck.length?'完成':'继续'):'重玩',streak:outcome.showStreak?()=>badge(outcome):null});
+   return;
+  }
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';
   const title={correct:'回答正确！',wrong:'再想一想！',corrected:'订正答对！',done:'任务完成！'}[outcome.tone];
   overlay=el('section','whole-verdict');overlay.dataset.tone=outcome.tone;overlay.setAttribute('aria-label','整题反馈');stage.classList.add('has-verdict');
@@ -118,6 +122,7 @@
  }
  function open(restart=false){
   if(run)return;
+  globalThis.labFeedback?.resetBalance();
   if(trialRequested&&!stageTrial?.deck.length)return;
   if(!restart)lastGame=d?.id||'bubble';
   run={deck:stageTrial?.deck||makeLessonDeck(CATALOG,saved),trial:stageTrial,index:0,streak:0,resultIndex:-1,results:[],switching:false};
@@ -205,5 +210,6 @@
  };
  $('exit-lesson').onclick=exit;
  skipButton.onclick=skipQuestion;
- globalThis.lessonUI={open,leave,clear,finished,questionProgress,exit,addStageSkip,startAfterGuide,active:()=>!!run};
+ globalThis.labFeedback?.init({stage,reset:()=>reset(),sample:()=>c?.explanation||''});
+ globalThis.lessonUI={open,leave,clear,finished,questionProgress,details:()=>run?{index:run.index,total:run.deck.length,results:[...run.results]}:null,exit,addStageSkip,startAfterGuide,active:()=>!!run};
 })();
