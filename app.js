@@ -24,13 +24,14 @@ const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
 const bubbleMusic=(()=>{
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
  const tracks={bubble:'bubble-bgm-marimba.wav',mole:'mole-bgm-sprint.wav'},cache=new Map();
+ const entranceKey='bubbleEntrance',entrances=new Set();
  let ctx=null,mix=null,source=null;
  let wanted='',voice=false,effectUntil=0,effectTimer=0,startedAt=0,offset=0;
  const audible=()=>wanted&&!document.hidden;
  function prepare(key){
   if(!cache.has(key)){
-   const bytes=fetch(tracks[key],{mode:'same-origin'}).then(response=>{
-    if(!response.ok)throw Error('Background music unavailable');
+   const bytes=fetch(key===entranceKey?'bubble-entrance.mp3':tracks[key],{mode:'same-origin'}).then(response=>{
+    if(!response.ok)throw Error('Game audio unavailable');
     return response.arrayBuffer();
    }).catch(()=>null);
    cache.set(key,{bytes,buffer:null,decode:null});
@@ -66,9 +67,29 @@ const bubbleMusic=(()=>{
   }
   if(!hold)offset=0;
  }
+ function decode(entry){
+  if(!entry.buffer&&!entry.decode){
+   entry.decode=entry.bytes.then(data=>data?ctx.decodeAudioData(data.slice(0)):null)
+    .then(audio=>{entry.buffer=audio;start();}).catch(()=>{});
+  }
+ }
+ function stopEntrances(){
+  for(const node of entrances)try{node.stop();}catch{}
+  entrances.clear();
+ }
+ function entrance(){
+  const buffer=cache.get(entranceKey)?.buffer;
+  if(wanted!=='bubble'||!audible()||ctx?.state!=='running'||!buffer)return;
+  // Separate short voices keep staggered cues from cutting each other off.
+  const node=ctx.createBufferSource(),gain=ctx.createGain();
+  node.buffer=buffer;gain.gain.value=voice ? .12 : .22;
+  node.connect(gain);gain.connect(ctx.destination);entrances.add(node);
+  node.onended=()=>{entrances.delete(node);node.disconnect();gain.disconnect();};
+  node.start();
+ }
  function wake(gesture=false){
   if(!AudioEngine||!audible())return;
-  const entry=prepare(wanted);
+  const entry=prepare(wanted),pop=wanted==='bubble'?prepare(entranceKey):null;
   if(!ctx&&!gesture&&!navigator.userActivation?.hasBeenActive)return;
   try{
    if(!ctx){
@@ -78,24 +99,22 @@ const bubbleMusic=(()=>{
    if(ctx.state!=='running'){
     if(gesture||navigator.userActivation?.hasBeenActive)ctx.resume().then(start).catch(()=>{});
    }
-   if(!entry.buffer&&!entry.decode){
-    entry.decode=entry.bytes.then(data=>data?ctx.decodeAudioData(data.slice(0)):null)
-     .then(audio=>{entry.buffer=audio;start();}).catch(()=>{});
-   }
+   decode(entry);if(pop)decode(pop);
    start();
   }catch{}
  }
  return {
   scene(key){
    const target=Object.hasOwn(tracks,key)?key:'';
-   if(target!==wanted){halt(false);wanted=target;effectUntil=0;clearTimeout(effectTimer);}
+   if(target!==wanted){halt(false);stopEntrances();wanted=target;effectUntil=0;clearTimeout(effectTimer);}
    if(wanted)wake();else voice=false;
   },
   voice(on){voice=Boolean(on);level();},
   effect(){if(!wanted)return;effectUntil=performance.now()+795;level();clearTimeout(effectTimer);effectTimer=setTimeout(level,805);},
   gesture(event){if(event.isTrusted)wake(true);},
-  visibility(){if(document.hidden)halt(true);else wake();},
-  leaving(){halt(true);}
+  entrance,
+  visibility(){if(document.hidden){halt(true);stopEntrances();}else wake();},
+  leaving(){halt(true);stopEntrances();}
  };
 })();
 for(const name of ['pointerdown','keydown','click'])document.addEventListener(name,bubbleMusic.gesture,true);
@@ -636,12 +655,24 @@ function render(){
   if(!s.guide&&!s.ended&&s.bubbleWave?.length){chick.dataset.pose='blow';after(()=>{if(chick.isConnected)delete chick.dataset.pose;},650);}
  }
  if(d.id==='bubble'&&c.skin===3&&!bubbleVoiceTrial&&!bubblePack)body.prepend(campBreeze());
- if(bubblePlane&&s.guide)flyReferenceGuide(body,bubblePlane);
+ if(bubblePlane&&s.guide){
+  flyReferenceGuide(body,bubblePlane);
+  const guide=s.guide;
+  after(()=>{
+   if(bubblePlane.isConnected&&s.guide===guide&&!guide.popping&&!guide.entrancePlayed){
+    guide.entrancePlayed=true;bubbleMusic.entrance();
+   }
+  },50);
+ }
  if(d.id==='bubble'&&!s.ended&&s.bubbleWave?.length){
   if(!chickForest())body.append(bubbleBlow());
   if(bubblePlane&&s.referenceMotion&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    s.bubbleVisualMs=flyReferenceBubbles(body,bubblePlane);
   }
+  // The fallback presents the whole batch on the same CSS beat.
+  if(!s.bubbleVisualMs&&bubblePlane)after(()=>{
+   if(!s.ended&&bubblePlane.isConnected)bubbleMusic.entrance();
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?0:BUBBLE_BLOW_LEAD);
  }
  if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
@@ -1074,6 +1105,9 @@ function flyReferenceBubbles(body,field){
    frames.push({offset:(flight+ms)/duration,transform:'translate('+xx*unit+'px,'+yy*unit+'px) scale(1)',opacity:1});
   }
   lane.classList.add('taking-flight');b.disabled=true;
+  after(()=>{
+   if(!s.ended&&lane.isConnected&&!lane.classList.contains('drifted')&&!lane.classList.contains('popped'))bubbleMusic.entrance();
+  },delay);
   const motionAnimation=lane.animate(frames,{duration,delay,fill:'both',id:'bubble-nozzle-flight'});
   const art=b.querySelector('.bubble-scene-animal,.bubble-art,.bubble-label');
   art?.animate([{opacity:0},{offset:.48,opacity:0},{offset:.84,opacity:1},{opacity:1}],{duration:flight,delay,fill:'both',id:'bubble-reference-content'});
