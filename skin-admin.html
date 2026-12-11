@@ -34,7 +34,10 @@ dialog .solid{background:var(--accent,#7042a0)}
 .wb-stage-groups{display:grid;gap:12px;margin-bottom:16px}
 .wb-stage-game-group{background:#fff;border:1px solid #e1dce7;border-radius:13px;padding:12px}
 .wb-stage-game-group.selected{background:#f1f9f3;border-color:#c8e1cd}
-.wb-stage-game-group h2{font-size:14px;margin-bottom:8px}
+.wb-stage-game-group h2{font-size:14px;margin:0}
+.wb-stage-game-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.wb-stage-game-head .btn{margin-inline-start:auto;min-height:40px}
+@media(max-width:640px){.wb-stage-game-head .btn{min-height:44px}}
 .wb-stage-game-group.selected h2{color:#275837}
 .wb-stage-game-group .wb-game-choices{margin-bottom:0}
 .wb-stage-game-group .wb-game-button.in-stage:not([aria-pressed=true]){background:#e2f2e6;color:#275837;border-color:#a5c9ac}
@@ -424,13 +427,13 @@ function config(){
  const selected=games.filter(g=>draft[g.id]?.enabled),unselected=games.filter(g=>!draft[g.id]?.enabled);
  const dirty=JSON.stringify(draft)!==baseline;
  const total=dirty?0:api.stagePlaylist(state,stage,games).length;
- const trialButton='<button type="button" class="btn '+(!dirty&&total?'primary':'')+'" data-w-act="run-stage"'+(dirty||!total?' disabled':'')+'>连续试玩本阶段</button>';
+ const trialButton='<button type="button" class="btn '+(!dirty&&total?'primary':'')+'" data-w-act="run-stage"'+(dirty||!total?' disabled':'')+' aria-describedby="wb-stage-trial-help">开始体验</button>';
  const groups='<div class="wb-stage-groups">'+[[true,'已选玩法',selected],[false,'未选玩法',unselected]].map(([on,label,rows])=>
-  '<section class="wb-stage-game-group'+(on?' selected':'')+'"><h2>'+label+' · '+rows.length+'</h2>'+
+  '<section class="wb-stage-game-group'+(on?' selected':'')+'"><div class="wb-stage-game-head"><h2>'+label+' · '+rows.length+'</h2>'+(on?trialButton:'')+'</div>'+
   (rows.length?gameChoices('config',configGame,false,rows):'<p class="small">'+(on?'还没有启用玩法。点下方玩法查看，再启用。':'本阶段已启用全部玩法。')+'</p>')+'</section>').join('')+'</div>';
  const help=dirty?'有未保存修改，保存后才能按新配置试玩。':total?'将连续试玩 '+selected.length+' 个玩法、共 '+total+' 个场次。每个玩法先试默认皮肤。':'先选中玩法并启用，再保存配置，就可以连续试玩。';
- return heading('课程线配置','在课程线阶段按玩法统一配置；课时继承阶段默认，不单独选择皮肤。','<div class="actions wb-stage-actions">'+act('save-config','保存配置',dirty)+trialButton+'</div>')+stagebar(true)+
-  '<p class="wb-trial-state'+(dirty?' dirty':'')+'" role="status">'+help+'</p>'+groups+games.filter(g=>g.id===configGame).map(g=>{
+ return heading('课程线配置','在课程线阶段按玩法统一配置；课时继承阶段默认，不单独选择皮肤。','<div class="actions wb-stage-actions">'+act('save-config','保存配置',dirty)+'</div>')+stagebar(true)+
+  '<p id="wb-stage-trial-help" class="wb-trial-state'+(dirty?' dirty':'')+'" role="status">'+help+'</p>'+groups+games.filter(g=>g.id===configGame).map(g=>{
   const c=draft[g.id], options=ready(state,g.id);
   const fallback=api.list(g.id)[0], currentDefault=options.find(x=>x.id===c.defaultId)||fallback;
   return '<section class="panel"><div class="grouphead"><h2>'+esc(g.name)+'</h2><label class="wb-check"><input type="checkbox" data-w-enable="'+g.id+'" '+(c.enabled?'checked':'')+'>启用玩法</label></div>'+
