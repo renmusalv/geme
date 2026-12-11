@@ -20,17 +20,18 @@ const resolveManagedSkin=game=>{if(stagedLessonSkin?.game===game.id)return stage
 if(skinPreviewParams.get('skinEmbed')==='1'&&skinPreviewParams.has('skinProject'))document.body.classList.add('skin-embed');
 const bubbleVoiceTrial=document.body.hasAttribute('data-bubble-voice-trial');
 const bubbleVoice=()=>bubbleVoiceTrial?globalThis.bubbleVoiceFeedback:null;
+const legacyDogPrompt='听一听，找到小狗。',dogPrompt='仔细观察，找一找小狗吧！',dogPromptAsset='bubble-dog-prompt.mp3',bubbleGuideAsset='bubble-guide-voice.mp3';
 // A decoded, looped WAV has no codec padding or timer restart at the seam.
 const bubbleMusic=(()=>{
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
  const tracks={bubble:'bubble-bgm-marimba.wav',mole:'mole-bgm-sprint.wav'},cache=new Map();
- const entranceKey='bubbleEntrance',entrances=new Set();
+ const entranceKey='bubbleEntrance',promptKey='dogPrompt',guideClipKey='guideVoice',entrances=new Set();
  let ctx=null,mix=null,source=null;
  let wanted='',voice=false,effectUntil=0,effectTimer=0,startedAt=0,offset=0;
  const audible=()=>wanted&&!document.hidden;
  function prepare(key){
   if(!cache.has(key)){
-   const bytes=fetch(key===entranceKey?'bubble-entrance.mp3':tracks[key],{mode:'same-origin'}).then(response=>{
+   const bytes=fetch(key===entranceKey?'bubble-entrance.mp3':key===promptKey?dogPromptAsset:key===guideClipKey?bubbleGuideAsset:tracks[key],{mode:'same-origin'}).then(response=>{
     if(!response.ok)throw Error('Game audio unavailable');
     return response.arrayBuffer();
    }).catch(()=>null);
@@ -87,9 +88,22 @@ const bubbleMusic=(()=>{
   node.onended=()=>{entrances.delete(node);node.disconnect();gain.disconnect();};
   node.start();
  }
+ function playSpeech(key,onEnd){
+  const data=cache.get(key)?.buffer;
+  if(wanted!=='bubble'||!data||ctx?.state!=='running'||document.hidden)return null;
+  try{
+   const speech=ctx.createBufferSource(),gain=ctx.createGain();
+   speech.buffer=data;gain.gain.value=.88;speech.connect(gain);gain.connect(ctx.destination);
+   let cleaned=false;
+   function dispose(){if(cleaned)return;cleaned=true;speech.onended=null;speech.disconnect();gain.disconnect();}
+   speech.onended=()=>{dispose();onEnd();};
+   speech.start();
+   return {duration:data.duration,stop(){dispose();try{speech.stop();}catch{}}};
+  }catch{return null;}
+ }
  function wake(gesture=false){
   if(!AudioEngine||!audible())return;
-  const entry=prepare(wanted),pop=wanted==='bubble'?prepare(entranceKey):null;
+  const entry=prepare(wanted),pop=wanted==='bubble'?prepare(entranceKey):null,prompt=wanted==='bubble'?prepare(promptKey):null,guideClip=wanted==='bubble'&&s?.guide?prepare(guideClipKey):null;
   if(!ctx&&!gesture&&!navigator.userActivation?.hasBeenActive)return;
   try{
    if(!ctx){
@@ -99,7 +113,7 @@ const bubbleMusic=(()=>{
    if(ctx.state!=='running'){
     if(gesture||navigator.userActivation?.hasBeenActive)ctx.resume().then(start).catch(()=>{});
    }
-   decode(entry);if(pop)decode(pop);
+   decode(entry);if(pop)decode(pop);if(prompt)decode(prompt);if(guideClip)decode(guideClip);
    start();
   }catch{}
  }
@@ -112,12 +126,12 @@ const bubbleMusic=(()=>{
   voice(on){voice=Boolean(on);level();},
   effect(){if(!wanted)return;effectUntil=performance.now()+795;level();clearTimeout(effectTimer);effectTimer=setTimeout(level,805);},
   gesture(event){if(event.isTrusted)wake(true);},
-  entrance,
+  entrance,playDogPrompt:(end)=>playSpeech(promptKey,end),playGuide:(end)=>playSpeech(guideClipKey,end),
   visibility(){if(document.hidden){halt(true);stopEntrances();}else wake();},
   leaving(){halt(true);stopEntrances();}
  };
 })();
-for(const name of ['pointerdown','keydown','click'])document.addEventListener(name,bubbleMusic.gesture,true);
+for(const name of ['pointerdown','pointerup','keydown','click'])document.addEventListener(name,bubbleMusic.gesture,true);
 document.addEventListener('visibilitychange',bubbleMusic.visibility);
 window.addEventListener('pagehide',bubbleMusic.leaving);
 window.addEventListener('pageshow',bubbleMusic.visibility);
@@ -132,7 +146,7 @@ const LIST=new Set(['bubble','mole','drag','find','bridge','single']), PAIR=new 
 const TRACE_SHAPES=[['a','字母 A（三笔）'],['wave','波浪'],['zig','折线'],['triangle','三角形'],['quadrilateral','四边形']];
 const TRACE_TOLERANCE=24;
 const tracePrompt=(d,shape)=>({wave:'沿虚线描画波浪。',zig:'沿虚线描画折线。',triangle:'从绿点出发，沿虚线描出三角形。',quadrilateral:'从绿点出发，沿虚线描出四边形。'})[shape]??d.prompt;
-const defaults=d=>({prompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='find'?{findScene:findProfessionDefaults()}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleDifficulty:'medium',bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
+const defaults=d=>({prompt:d.id==='bubble'&&!bubbleVoiceTrial?dogPrompt:d.prompt,explanation:d.explanation,skin:0,...(d.id==='mole'?{moleBomb:true}:{}),...(d.id==='find'?{findScene:findProfessionDefaults()}:{}),...(d.id==='bubble'?{bubbleCount:3,bubbleDifficulty:'medium',bubbleTargets:{...d.bubbleTargets}}:{}),items:d.items.join('\n'),answers:d.answers.join(','),retry:true,shuffle:['flip','spell','order','group','puzzle'].includes(d.id),count:d.id==='mole'?3:5,...(d.id==='bridge'?{bridgeCount:1,bridgeSteps:d.bridgeSteps.map(step=>({...step}))}:{}),speed:1400,language:d.id==='voice'?'zh-CN':'en-US',shape:'a',puzzleSize:2,...(d.id==='reading'?{reading:readingDefaults()}:{}),...(d.id==='selection'?{selection:selectionDefaults()}: {})});
 const between=(n,min,max,x)=>Math.max(min,Math.min(max,Number.isFinite(+n)&&n!==''?Math.round(+n):x));
 const lines=s=>String(s??'').split(/\n+/).map(v=>v.trim()).filter(Boolean);
 const bubbleCountLimit=filled=>Math.min(BUBBLE_MAX,filled);
@@ -246,6 +260,9 @@ function resolve(d,c){
 // The editor and guided learning share the same authored configuration.
 function gameConfig(game,stored){
  const cfg=clean(game,stored);
+ // Only migrate the previous stock demo; retain author-written question text.
+ if(!bubbleVoiceTrial&&game.id==='bubble'&&cfg.prompt.trim()===legacyDogPrompt
+   &&cfg.items===game.items.join('\n')&&cfg.answers===game.answers.join(','))cfg.prompt=dogPrompt;
  try{resolve(game,cfg);return cfg;}catch{return defaults(game);}
 }
 let saved={};if(!bubbleVoiceTrial)try{const v=JSON.parse(localStorage.getItem('gameplay-lab-v1')||'{}');if(v&&typeof v==='object')saved=v;}catch{}
@@ -437,9 +454,26 @@ function stopQuestion(){globalThis.labFeedback?.stopTimer();bubbleMusic.scene(fa
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
- if(!bubbleGuideVoice)return;
+ const active=bubbleGuideVoice;if(!active)return;
  bubbleGuideVoice=null;refreshBubbleMusicMix();
- try{window.speechSynthesis?.cancel();}catch{}
+ try{if(active.stop)active.stop();else window.speechSynthesis?.cancel();}catch{}
+}
+function playRecordedBubbleGuide(text){
+ const guide=s.guide,epoch=generation,ticket={stop:()=>{}};
+ if(!guide)return;
+ stopBubbleGuideVoice();bubbleGuideVoice=ticket;refreshBubbleMusicMix();
+ const live=()=>bubbleGuideVoice===ticket&&epoch===generation&&s.guide===guide&&!guide.popping;
+ function done(){if(live())stopBubbleGuideVoice();}
+ function fallback(){if(live()){stopBubbleGuideVoice();playGuideVoice(text);}}
+ const playback=bubbleMusic.playGuide(done);
+ if(playback){ticket.stop=playback.stop;return;}
+ try{
+  const clip=new Audio(bubbleGuideAsset);clip.preload='auto';clip.volume=.88;
+  const watch=after(fallback,2500);
+  ticket.stop=()=>{clearTimeout(watch);timers.delete(watch);clip.onplaying=clip.onended=clip.onerror=null;clip.pause();};
+  clip.onplaying=()=>{clearTimeout(watch);timers.delete(watch);};
+  clip.onended=done;clip.onerror=fallback;clip.play()?.catch(fallback);
+ }catch{fallback();}
 }
 function playGuideVoice(text){
  if(!text||!window.speechSynthesis)return;
@@ -471,12 +505,12 @@ function reset(replayGuide=false){
  $('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;
  const practice=$('replay-bubble-guide');
  if(d.id==='bubble'){prepareBubbleCorrectSound();if(!bubbleVoiceTrial)prepareBubbleWrongSound();}
- const cue=d.id==='bubble'?'跟着小手，点一下！':globalThis.operationGuide?.scripts[d.id];
+ const cue=d.id==='bubble'?'跟着小手点一点。':globalThis.operationGuide?.scripts[d.id];
  if(practice)practice.hidden=bubbleVoiceTrial||!cue||isLearning();
  const mode=skinPreviewParams.has('stageTrial')?'stage-trial':isLearning()?'lesson':'preview';
  if(!bubbleVoiceTrial&&cue&&(replayGuide===true||!hasSeenGuide(d.id,mode))){
   s.guide={id:d.id,mode,popping:false};
-  say('跟着小手试一下，练习不计分。');render();playGuideVoice(cue);return;
+  say('跟着小手试一下，练习不计分。');render();if(d.id==='bubble')playRecordedBubbleGuide(cue);else playGuideVoice(cue);return;
  }
  if(d.id==='bubble'){
   say(hints[d.id]);
@@ -529,8 +563,9 @@ function readQuestionPrompt({automatic=false}={}){
  }
  const customSelection=d.id==='selection'&&(m.promptAudio||m.promptSpeech);
  const spoken=customSelection?(m.promptSpeech||''):text;
+ const useDogClip=d.id==='bubble'&&!bubbleVoiceTrial&&text===dogPrompt;
  const source=d.id==='selection'&&m.promptAudio?selectionSource(m.promptAudio,SELECTION_AUDIO_ASSETS):
-  d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):'';
+  useDogClip?siteAsset(dogPromptAsset):d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):'';
  if(!source&&!spoken){readyToPlay();return;}
  stopChoiceAudio();bubbleVoice()?.stop();
  const ticket={state:s,epoch:generation,playing:false,watch:null,cleanup:null};
@@ -561,6 +596,10 @@ function readQuestionPrompt({automatic=false}={}){
   }catch{done(true);}
  };
  if(!source){system();return;}
+ if(useDogClip){
+  const playback=bubbleMusic.playDogPrompt(()=>done());
+  if(playback){ticket.cleanup=playback.stop;markPlaying(Math.max(5000,playback.duration*1000+5000));return;}
+ }
  let media;
  const fallback=()=>{
   if(!live()||!ticket.cleanup)return;
@@ -568,7 +607,7 @@ function readQuestionPrompt({automatic=false}={}){
   ticket.playing=false;syncQuestionSpeaker();system();
  };
  try{
-  media=new Audio(source);media.preload='auto';
+  media=new Audio(source);media.preload='auto';if(useDogClip)media.volume=.88;
   ticket.cleanup=()=>{media.onplaying=media.onended=media.onerror=null;media.pause();};
   media.onplaying=()=>markPlaying(Number.isFinite(media.duration)?Math.max(5000,media.duration*1000+5000):35000);
   media.onended=()=>done();media.onerror=fallback;
