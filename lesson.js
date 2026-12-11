@@ -8,19 +8,19 @@
  const adminURL=new URL('skin-admin.html',location.href);
  adminURL.searchParams.set('view','projects');
  if(stageTrial)adminURL.searchParams.set('stage',stageTrial.id);
- const trialHome=$('stage-trial-entry'),trialStart=$('stage-trial-start'),trialContext=$('stage-trial-context');
+ const trialHome=$('stage-trial-entry'),trialContext=$('stage-trial-context');
  const track=()=>!run?.trial;
  if(trialRequested){
   document.body.classList.add('stage-trial-shell');
-  trialHome.hidden=false;
-  $('stage-trial-back').href=adminURL.href;
   if(stageTrial?.deck.length){
-   const games=new Set(stageTrial.deck.map(x=>x.game.id)).size;
-   $('stage-trial-name').textContent=stageTrial.name+' · 连续试玩';
-   $('stage-trial-note').textContent=games+' 个已选玩法 · '+stageTrial.deck.length+' 个试玩场次。每个玩法先试默认皮肤，再试其他已选皮肤。';
-   trialStart.hidden=false;
-   trialStart.onclick=()=>{if(!run)open();};
-  }else $('stage-trial-note').textContent=stageTrial?'这个阶段还没有已启用的玩法。返回配置并保存后再试。':'这个浏览器找不到该阶段的配置，请返回配置页。';
+   const autoStart=()=>open();
+   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoStart,{once:true});
+   else queueMicrotask(autoStart);
+  }else{
+   trialHome.hidden=false;
+   $('stage-trial-back').href=adminURL.href;
+   $('stage-trial-note').textContent=stageTrial?'这个阶段还没有已启用的玩法。返回配置并保存后再试。':'这个浏览器找不到该阶段的配置，请返回配置页。';
+  }
  }
  const preloaded=new Map(),prep=name=>{
   if(!preloaded.has(name)){
