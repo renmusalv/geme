@@ -430,7 +430,7 @@ $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value=
 }
 $('restart').onclick=()=>reset();
 const bubbleGuideReplay=$('replay-bubble-guide');
-if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d&&!isLearning())reset(true);};
+if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d&&!isLearning()&&gameIntroCue(d.id))reset(true);};
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
 const answerTypes=new Set(['good','bad','progress','notice']);
 function paintFeedback(hint){
@@ -500,12 +500,17 @@ function completeGuide(id,mode){
  const key=guideKey(id,mode);
  bubbleGuideSeen.add(key);try{localStorage.setItem(key,'1');}catch{}
 }
+function gameIntroCue(id){
+ if(id==='bubble')return '跟着小手点一点。';
+ if(id==='mole')return globalThis.operationGuide?.scripts.mole;
+ return '';
+}
 function reset(replayGuide=false){
  globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();
  $('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;
  const practice=$('replay-bubble-guide');
  if(d.id==='bubble'){prepareBubbleCorrectSound();if(!bubbleVoiceTrial)prepareBubbleWrongSound();}
- const cue=d.id==='bubble'?'跟着小手点一点。':globalThis.operationGuide?.scripts[d.id];
+ const cue=gameIntroCue(d.id);
  if(practice)practice.hidden=bubbleVoiceTrial||!cue||isLearning();
  const mode=skinPreviewParams.has('stageTrial')?'stage-trial':isLearning()?'lesson':'preview';
  if(!bubbleVoiceTrial&&cue&&(replayGuide===true||!hasSeenGuide(d.id,mode))){
@@ -715,7 +720,7 @@ function render(){
    if(!s.ended&&bubblePlane.isConnected)bubbleMusic.entrance();
   },matchMedia('(prefers-reduced-motion: reduce)').matches?0:BUBBLE_BLOW_LEAD);
  }
- if(d.id==='mole'&&s.moleBlast)paintMoleBlast(body);
+ if(d.id==='mole'&&s.moleBlast)paintMoleBlast(stage,body);
  const hint=el('div','in-game-hint');hint.setAttribute('aria-hidden','true');paintFeedback(hint);stage.append(hint);
  if(!bubbleVoiceTrial)globalThis.labFeedback?.decorate(head,prompt,copy,listen,progress,s,()=>say(hints[d.id]||'先听题，再试一试。','notice',false),globalThis.lessonUI?.details(),{
   progress:()=>updateProgress(progress),
@@ -1547,8 +1552,8 @@ function retreatMole(){
  });
 }
 const MOLE_BOMB_PAUSE=800;
-function paintMoleBlast(body){
- if(!s.moleBlast||!body||body.querySelector('.mole-blast-layer'))return;
+function paintMoleBlast(stage,body){
+ if(!s.moleBlast||!body||stage.querySelector(':scope > .mole-blast-layer'))return;
  body.classList.add('mole-stage-stunned');
  body.querySelector('.mole-bomb')?.classList.add('mole-bomb-spent');
  const layer=el('div','mole-blast-layer');layer.setAttribute('aria-hidden','true');
@@ -1567,18 +1572,20 @@ function paintMoleBlast(body){
   spark.style.setProperty('--dx',(x*280)+'%');spark.style.setProperty('--dy',(y*280)+'%');
   spark.style.setProperty('--tilt',(i*45)+'deg');effect.append(spark);
  }
- layer.append(effect);body.append(layer);
+ layer.append(effect);stage.append(layer);
 }
 function triggerMoleBlast(control){
- const body=$('stage').querySelector('.game-body');
+ const stage=$('stage'),body=stage.querySelector('.game-body');
  if(!body){scheduleMole(430,retreatMole);return;}
- const bounds=body.getBoundingClientRect(),spot=control.getBoundingClientRect();
+ // The scene is cropped differently on desktop and phone; the FX are stage-relative.
+ const bounds=stage.getBoundingClientRect(),spot=control.getBoundingClientRect();
+ if(!bounds.width||!bounds.height){scheduleMole(430,retreatMole);return;}
  s.moleBlast={x:(spot.left+spot.width/2-bounds.left)/bounds.width*100,
   y:(spot.top+spot.height*.41-bounds.top)/bounds.height*100};
  control.disabled=true;
  control.setAttribute('aria-label','炸弹已爆开');
  say('炸弹爆开啦，稍等一下！','bad',false);
- paintMoleBlast(body);
+ paintMoleBlast(stage,body);
  scheduleMole(MOLE_BOMB_PAUSE,()=>{
   s.moleBlast=null;s.moleSlots=[];
   if(!s.running||s.ended)return;
@@ -1899,3 +1906,4 @@ window.addEventListener('pageshow',e=>{
  if(e.persisted&&s&&!s.guide&&!s.ended&&!questionVoice&&((d?.id==='mole'&&!s.running)||(d?.id==='bubble'&&!s.bubbleWave?.length)))readQuestionPrompt({automatic:true});
 });
 window.addEventListener('DOMContentLoaded',openGame,{once:true});
+

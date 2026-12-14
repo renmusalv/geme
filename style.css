@@ -633,7 +633,7 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 
 /* The playfield recoils; navigation and question text stay pinned. */
 .stage[data-game="mole"] .mole-stage-stunned{animation:mole-stage-bump .29s ease-out both}
-.mole-blast-layer{position:absolute;inset:0;z-index:10;pointer-events:auto;touch-action:manipulation;overflow:hidden}
+#stage.stage[data-game="mole"]>.mole-blast-layer{position:absolute;inset:0;z-index:4;pointer-events:auto;touch-action:manipulation;overflow:hidden}
 .mole-bomb-spent{visibility:hidden}
 .mole-blast-fx{position:absolute;display:grid;place-items:center;width:clamp(42px,15cqw,132px);aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none}
 .mole-blast-fx>i{position:absolute;display:block;pointer-events:none}
@@ -643,8 +643,9 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .mole-blast-spark{width:17%;height:17%;border-radius:43% 60% 44% 65%;background:#ffbf61;box-shadow:0 0 .5cqw #fff0b7;animation:mole-comic-spark .43s ease-out both}
 .mole-blast-spark:nth-child(even){background:#ffe9a7}
 @keyframes mole-stage-bump{
- 0%,100%{translate:0 0} 14%{translate:-.50cqw .16cqw} 30%{translate:.48cqw -.16cqw}
- 48%{translate:-.30cqw -.10cqw} 66%{translate:.24cqw .11cqw} 83%{translate:-.10cqw 0}
+ /* Layout uses the individual translate property; animate transform separately. */
+ 0%,100%{transform:translate(0,0)} 14%{transform:translate(-.50cqw,.16cqw)} 30%{transform:translate(.48cqw,-.16cqw)}
+ 48%{transform:translate(-.30cqw,-.10cqw)} 66%{transform:translate(.24cqw,.11cqw)} 83%{transform:translate(-.10cqw,0)}
 }
 @keyframes mole-comic-flare{0%{opacity:0;transform:scale(.36) rotate(-12deg)}22%{opacity:1;transform:scale(1.04) rotate(0)}100%{opacity:0;transform:scale(1.22) rotate(8deg)}}
 @keyframes mole-comic-wave{0%{opacity:0;transform:scale(.43)}24%{opacity:.88}100%{opacity:0;transform:scale(1.82)}}
@@ -965,3 +966,4 @@ body.learning .trial-entry-row,body.show-data .trial-entry-row{display:none}
 .mole-grass-fruit.fruit-only{left:29%;top:55%;width:42%;height:35%}
 
 .mole-whack-toy:not(.mole-whack-grass){width:clamp(45px,18.7cqw,169px)}
+
