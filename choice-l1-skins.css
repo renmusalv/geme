@@ -14,16 +14,12 @@
  background-position:center;
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board :is(.selection-material,.selection-prompt-panel){
- isolation:isolate;position:relative;background:var(--choice-paper);color:var(--choice-ink);
- border:clamp(3px,.66cqw,9px) solid var(--choice-frame);
- border-radius:clamp(12px,2.25cqw,34px);box-shadow:0 .65cqw 0 var(--choice-card-shadow),inset 0 0 0 .38cqw var(--choice-frame-edge);
+ background:var(--choice-paper);color:var(--choice-ink);
+ box-shadow:inset 0 0 0 var(--choice-material-border) var(--choice-frame),inset 0 0 0 calc(var(--choice-material-border) + .35cqw) var(--choice-frame-edge),0 .65cqw 0 var(--choice-card-shadow);
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board :is(.selection-material,.selection-prompt-panel)::before,
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board :is(.selection-material,.selection-prompt-panel)::after{
  content:"";position:absolute;pointer-events:none;
-}
-#stage.stage[data-game="selection"][data-skin="2"] .selection-board :is(.selection-material,.selection-prompt-panel){
- padding-block-start:clamp(17px,3.7cqw,44px);
 }
 #stage.stage[data-game="selection"][data-skin="2"] .selection-board :is(.selection-material,.selection-prompt-panel)::before{
  inset:0 0 auto;height:clamp(9px,1.8cqw,24px);
@@ -36,9 +32,6 @@
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M9 6h44q5 0 5 5v42q0 5-5 5H9q-5 0-5-5V11q0-5 5-5Z' fill='%23fff5db' stroke='%23d48f71' stroke-width='3' stroke-dasharray='2 4'/%3E%3Crect x='13' y='19' width='36' height='25' rx='4' fill='%23efab9c'/%3E%3Cpath d='m14 21 17 12 17-12' stroke='%23fff8e9' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat;
  rotate:-11deg;
 }
-#stage.stage[data-game="selection"][data-skin="3"] .selection-board :is(.selection-material,.selection-prompt-panel){
- padding-block-start:clamp(11px,2.15cqw,31px);
-}
 #stage.stage[data-game="selection"][data-skin="3"] .selection-board :is(.selection-material,.selection-prompt-panel)::before{
  inset:clamp(2px,.38cqw,5px);border:clamp(1px,.19cqw,3px) dashed #5b9f8db3;border-radius:inherit;
 }
@@ -47,13 +40,12 @@
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M37 40l16 16' stroke='%23dbac6e' stroke-width='11' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='25' r='19' fill='%23d1f4f5' stroke='%234a9d89' stroke-width='7'/%3E%3Cpath d='M16 24a10 10 0 0 1 8-8' fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-material-listen{
- top:clamp(9px,2.4cqw,33px);right:clamp(3px,.75cqw,10px);
- background:var(--choice-sound);border:1px solid var(--choice-sound-edge);border-radius:.9cqw;
+ background:var(--choice-sound);box-shadow:inset 0 0 0 1px var(--choice-sound-edge);
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-material-listen:is(:hover,.is-playing){background:var(--choice-sound-edge)}
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board .selection-card{
   --choice-outline:var(--choice-button-stroke);--choice-button:var(--choice-button-shade);
-  border-color:var(--choice-card-edge);background:var(--choice-card-base);box-shadow:0 clamp(3px,.6cqw,10px) var(--choice-card-shadow);
+  background:var(--choice-card-base);box-shadow:inset 0 0 0 var(--choice-opt-border) var(--choice-card-edge),0 var(--choice-opt-depth) var(--choice-card-shadow);
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card .selection-answer.tile,
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card .selection-letter{color:var(--choice-ink)}
@@ -66,4 +58,15 @@
 @media(max-width:570px) and (orientation:portrait){
  #stage.stage[data-game="selection"][data-skin="2"]{background-position:11% center}
  #stage.stage[data-game="selection"][data-skin="3"]{background-position:89% center}
+}
+
+/* Forest furniture colors, using exactly the same box model as the other skins. */
+#stage.stage[data-game="selection"][data-skin="1"] .selection-material {
+ background:#fff9ec;color:#553f2c;box-shadow:inset 0 0 0 var(--choice-material-border) #e3bb7e;
+}
+#stage.stage[data-game="selection"][data-skin="1"] .selection-card {
+ background:#fff6df;box-shadow:inset 0 0 0 var(--choice-opt-border) #e8c48c,0 var(--choice-opt-depth) #c19568;
+}
+#stage.stage[data-game="selection"][data-skin="1"] .selection-card:not([data-selected="good"]):not([data-selected="bad"]) {
+ --choice-button:#865d38;--choice-outline:#704b2d;
 }
