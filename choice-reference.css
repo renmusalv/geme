@@ -296,12 +296,3 @@
  .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{animation:none!important}
 }
 
-/* The feedback character must stay with the rail, not cover the answer row. */
-#stage.stage[data-game="selection"] .lf-result :is(.lf-celebration,.lf-simple-feedback){
- transform-origin:left bottom;
- scale:.44;
-}
-#stage.stage[data-game="selection"] .lf-result .lf-celebration.lf-video-ip{
- width:calc(var(--lf-unit) * 206);
- scale:1;
-}
