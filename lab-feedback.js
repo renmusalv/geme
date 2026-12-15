@@ -140,11 +140,12 @@
   const {outcome,explanation,answers,action,actionText,streak,timedOut=false,preview=false,repaint=false}=args;
   clear();
   if(timer&&!preview){timer.state.labRemaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));const value=stage.querySelector('.lf-clock-value');if(value)value.textContent=formatCount(timer.state.labRemaining);stopTimer();}
+  const corrected=!preview&&!timedOut&&outcome.tone==='corrected';
   const positive=!timedOut&&['correct','done'].includes(outcome.tone);
-  let variant=timedOut?'timeout':outcome.tone==='corrected'?'partial':positive?'correct':'wrong';
+  let variant=timedOut?'timeout':positive||corrected?'correct':'wrong';
   const options=preview?draft:cfg;
   if(preview)variant=options.variant;else if(positive&&['simple','lettering'].includes(options.variant))variant=options.variant;
-  const ok=preview?['correct','simple','lettering'].includes(variant):positive;
+  const ok=preview?['correct','simple','lettering'].includes(variant):positive||corrected;
   if(!preview&&['correct','done','corrected'].includes(outcome.tone)&&!timedOut){
    const slot=stage.querySelector('.lf-treasure[data-single-preview] .lf-treasure-slot');
    if(slot&&!slot.querySelector('.lf-earned')){
@@ -154,6 +155,7 @@
   }
   const title=preview?(variant==='simple'||variant==='lettering'?'回答正确':names[variant]):timedOut?names.timeout:outcome.tone==='corrected'?'订正答对':outcome.tone==='done'?'任务完成':ok?names.correct:names.wrong;
   const p=options.profiles[variant], modalLayout=options.layout, custom=options.pack[variant];
+  const showReward=p.reward&&!corrected;
   const film=p.ip&&!custom&&(variant==='wrong'?{
    start:'feedback-wrong-enter.webp',idle:'feedback-wrong-idle.webp',still:'feedback-wrong-still.webp',
    duration:767,voiceDelay:243,voice:wrongVoice
@@ -165,11 +167,11 @@
   const wrapper=node('div','lf-wrap'), rail=node('section','lf-result'), bar=node('div','lf-result-bar');
   rail.setAttribute('aria-label','整题反馈');
   rail.dataset.tone=ok?'correct':'incorrect';rail.dataset.status=variant==='simple'&&!p.ip?'correct':variant;
-  rail.classList.toggle('has-feedback-ip',Boolean(asset));rail.classList.toggle('has-reward',p.reward);
+  rail.classList.toggle('has-feedback-ip',Boolean(asset));rail.classList.toggle('has-reward',showReward);
   const lettering=variant==='lettering'&&p.ip;
   rail.classList.toggle('has-lettering',lettering);
   if(lettering){const artNode=img('feedback-lettering.png','lf-feedback-lettering');artNode.alt=title;bar.append(artNode);}
-  if(p.reward){const reward=node('span','lf-reward'),icon=node('span','lf-reward-art');icon.append(img(options.currencyType==='gem'?'feedback-gem.svg':'nav-'+options.currencyType+'.svg'));reward.dataset.currency=options.currencyType;reward.append(icon,node('span','',ok?'+5':'0'));bar.append(reward);}
+  if(showReward){const reward=node('span','lf-reward'),icon=node('span','lf-reward-art');icon.append(img(options.currencyType==='gem'?'feedback-gem.svg':'nav-'+options.currencyType+'.svg'));reward.dataset.currency=options.currencyType;reward.append(icon,node('span','',ok?'+5':'0'));bar.append(reward);}
   if(!lettering){const name=node('strong','',title);name.setAttribute('role','status');bar.append(name);}
   const openButton=button('lf-explain','',openReview);
   openButton.setAttribute('aria-haspopup','dialog');openButton.append(img('feedback-explain-'+(ok?'good':'bad')+'.svg'),node('span','','解析'));
@@ -180,7 +182,7 @@
   rail.append(bar);
   const useVideoIP=Boolean(film);
   let ipTimer=0,voiceTimer=0,voiceStarted=false,voiceCancelled=false,stopVoice=()=>{};
-  const voiceEnabled=useVideoIP&&!repaint&&(preview||outcome.tone===variant);
+  const voiceEnabled=useVideoIP&&!repaint&&(preview||outcome.tone===variant||corrected);
   function playVoice(){
    if(!voiceEnabled||voiceCancelled||voiceStarted||!rail.isConnected)return;
    clearTimeout(voiceTimer);voiceStarted=true;
@@ -228,7 +230,7 @@
   const recap=!preview?answers?.():null;if(recap)wrapper.append(recap);
   wrapper.append(rail);stage.classList.add('has-verdict');stage.append(wrapper);
   if(voiceEnabled)voiceTimer=setTimeout(playVoice,matchMedia('(prefers-reduced-motion: reduce)').matches?0:350+film.voiceDelay);
-  if(!preview&&!repaint&&ok&&p.reward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
+  if(!preview&&!repaint&&ok&&showReward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
   let review=null, auto=0, closing=0, moved=[], closed=false, previewInert=[];
   if(preview){previewInert=[...stage.children].filter(el=>el!==wrapper).map(el=>[el,el.inert]);for(const [el] of previewInert)el.inert=true;}
   function schedule(){clearTimeout(auto);if(!p.next&&!preview&&!review)auto=setTimeout(advance,4000);}
