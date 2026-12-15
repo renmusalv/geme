@@ -184,11 +184,32 @@ function enterReferenceSelection(){
   const queue={state,steps,blocked:false};state.choiceNarration=queue;advanceChoiceNarration(queue);
  },pause);
 }
+const selectionAnswerSounds={};
+let selectionAnswerSoundPlaying=null;
+function stopSelectionAnswerSound(){
+ const audio=selectionAnswerSoundPlaying;selectionAnswerSoundPlaying=null;
+ if(audio){audio.pause();audio.currentTime=0;}
+}
+function setupSelectionAnswerSounds(){
+ if(typeof Audio!=='function'||selectionAnswerSounds.correct)return;
+ for(const [outcome,filename] of [['correct','choice-correct.mp3'],['wrong','choice-wrong.mp3']]){
+  const audio=new Audio(siteAsset(filename));audio.preload='auto';
+  audio.addEventListener('ended',()=>{if(selectionAnswerSoundPlaying===audio)selectionAnswerSoundPlaying=null;});
+  selectionAnswerSounds[outcome]=audio;
+ }
+}
+function playSelectionAnswerSound(correct){
+ setupSelectionAnswerSounds();stopSelectionAnswerSound();
+ const audio=selectionAnswerSounds[correct?'correct':'wrong'];if(!audio)return;
+ selectionAnswerSoundPlaying=audio;
+ audio.play()?.catch(()=>{if(selectionAnswerSoundPlaying===audio)selectionAnswerSoundPlaying=null;});
+}
 function finishReferenceSelection(index,card=null){
  const state=s,run=state.choiceRun;
  if(!run||state.choiceLocked||state.ended)return;
  state.choiceLocked=true;stopChoiceNarration();stopQuestionPrompt();globalThis.labFeedback?.stopTimer();
  const correct=index===m.answer;
+ if(index!==null)playSelectionAnswerSound(correct);
  state.selectionChoice=index;run.completed=run.index+1;
  if(correct)run.correct.add(run.index);
  updateProgress($('stage').querySelector('.progress'));
@@ -464,6 +485,7 @@ function selectionEditor(config,form){
 }
 
 PLAY.selection=()=>{
+ setupSelectionAnswerSounds();
  const state=s,model=m;
  const wrap=el('div','selection-board');wrap.dataset.layout=model.layout;wrap.dataset.options=String(s.order.length);
  wrap.style.setProperty('--choice-option-count',s.order.length);
@@ -520,7 +542,7 @@ PLAY.selection=()=>{
   const spoken=model.materialSpeech||model.materialText;
   if(model.materialAudio||spoken){
    const listen=button('selection-material-listen','',()=>{if(s===state&&!state.ended)choiceReferenceAudio(listen,model.materialAudio,spoken);});
-   listen.setAttribute('aria-label','朗读材料');listen.setAttribute('aria-pressed','false');listen.disabled=state.ended;
+   listen.dataset.clickSfx='off';listen.setAttribute('aria-label','朗读材料');listen.setAttribute('aria-pressed','false');listen.disabled=state.ended;
    const icon=el('img');icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';listen.append(icon);panel.append(listen);
   }
   wrap.append(panel);
@@ -542,6 +564,7 @@ PLAY.selection=()=>{
    if(state.choiceRun){finishReferenceSelection(i,card);return;}
    stopSelectionAudio();
    state.selectionChoice=i;
+   playSelectionAnswerSound(i===model.answer);
    if(i===model.answer){state.matched.add(i);finish(true,'答对了！');render();return;}
    mistake(c.retry?'再试试，选另一个答案。':'这个答案不对。');
    if(state.ended){render();return;}
@@ -550,7 +573,7 @@ PLAY.selection=()=>{
    const flash=state.selectionFlash=(state.selectionFlash||0)+1;
    after(()=>{if(state.selectionFlash===flash){card.dataset.selected='';}},520);
   },'selection-answer');
-  answer.dataset.focus='selection-'+i;
+  answer.dataset.focus='selection-'+i;answer.dataset.clickSfx='off';
   const label=item.text?(item.image&&item.alt&&item.alt!==item.text?item.text+'，'+item.alt:item.text):item.alt||'图片';
   answer.setAttribute('aria-label','选项 '+letter+'：'+label);
   const badge=el('span','selection-letter',letter);badge.setAttribute('aria-hidden','true');
