@@ -264,6 +264,25 @@ function playChoiceStars(card){
  stage.append(spark);
  after(()=>spark.remove(),455);
 }
+// Match the reference's two beats: the card sinks into its base, then
+// springs up as the correct state and its stars appear.
+const CHOICE_CORRECT_PRESS_MS=300;
+function pressCorrectChoice(card){
+ card.dataset.phase='press-correct';
+ const target=card.querySelector('.selection-answer');
+ const ripple=el('span','choice-lab-tap-ring');
+ ripple.setAttribute('aria-hidden','true');
+ const point=target.choiceTapPoint||[.58,.55];
+ ripple.style.left=(point[0]*100)+'%';
+ ripple.style.top=(point[1]*100)+'%';
+ target.append(ripple);
+ after(()=>ripple.remove(),CHOICE_CORRECT_PRESS_MS);
+}
+function revealCorrectChoice(card){
+ if(!card||!choiceMotion())return;
+ card.dataset.phase='correct';
+ playChoiceStars(card);
+}
 function finishReferenceSelection(index,card=null){
  const state=s,run=state.choiceRun;
  if(!run||state.choiceLocked||state.ended)return;
@@ -282,13 +301,12 @@ function finishReferenceSelection(index,card=null){
   state.hintUntil=0;render();
  };
  if(!card||!choiceMotion()){finishChoice();return;}
- card.dataset.phase='press';
+ if(correct)pressCorrectChoice(card);else card.dataset.phase='press';
  after(()=>{
-  card.dataset.phase=correct?'correct':'wrong';
   card.dataset.selected=correct?'good':'bad';
-  if(correct)playChoiceStars(card);
+  if(correct)revealCorrectChoice(card);else card.dataset.phase='wrong';
   after(finishChoice,correct?460:300);
- },260);
+ },correct?CHOICE_CORRECT_PRESS_MS:260);
 }
 
 let selectionAudioRequest=0,selectionAudio=null,selectionSpeech=null,selectionTalkButton=null,selectionAutomatic=false,selectionVoiceWatch=0;
@@ -637,8 +655,15 @@ PLAY.selection=()=>{
    state.selectionChoice=i;
    playSelectionAnswerSound(i===model.answer);
    if(i===model.answer){
-    state.matched.add(i);finish(true,'答对了！');render();
-    playChoiceStars($('stage').querySelector('.selection-card[data-selected="good"]'));
+    const commit=()=>{
+     if(s!==state||state.ended)return;
+     state.matched.add(i);finish(true,'答对了！');render();
+     revealCorrectChoice($('stage').querySelector('.selection-card[data-selected="good"]'));
+    };
+    if(!choiceMotion()){commit();return;}
+    state.choiceLocked=true;stopQuestionPrompt();globalThis.labFeedback?.stopTimer();
+    list.querySelectorAll('.selection-answer').forEach(b=>b.disabled=true);
+    pressCorrectChoice(card);after(commit,CHOICE_CORRECT_PRESS_MS);
     return;
    }
    if(c.retry)state.hadMistake=true;else mistake('这个答案不对。');
@@ -648,7 +673,13 @@ PLAY.selection=()=>{
    const flash=state.selectionFlash=(state.selectionFlash||0)+1;
    after(()=>{if(state.selectionFlash===flash){card.dataset.selected='';}},520);
   },'selection-answer');
-  answer.dataset.focus='selection-'+i;answer.dataset.clickSfx='off';
+  answer.dataset.focus='selection-'+i;answer.dataset.clickSfx='off'; 
+  answer.addEventListener('click',e=>{
+   if(!e.detail){answer.choiceTapPoint=null;return;}
+   const rect=answer.getBoundingClientRect();
+   const clamp=n=>Math.max(0,Math.min(1,n));
+   answer.choiceTapPoint=[clamp((e.clientX-rect.left)/rect.width),clamp((e.clientY-rect.top)/rect.height)];
+  },true);
   const label=item.text?(item.image&&item.alt&&item.alt!==item.text?item.text+'，'+item.alt:item.text):item.alt||'图片';
   answer.setAttribute('aria-label','选项 '+letter+'：'+label);
   const badge=el('span','selection-letter',letter);badge.setAttribute('aria-hidden','true');

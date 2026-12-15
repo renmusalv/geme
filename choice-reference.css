@@ -199,8 +199,40 @@
 @keyframes choice-lab-option{from{visibility:hidden;opacity:0;transform:translateY(2.73cqw)}to{visibility:visible}}
 .stage[data-game="selection"] .selection-card[data-phase="press"]{animation:choice-lab-press .24s ease-out both}
 @keyframes choice-lab-press{0%,100%{translate:0 0}28%,48%{translate:0 var(--choice-opt-depth,6px);box-shadow:inset 0 0 0 2px #cee7ff}}
-.stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .44s cubic-bezier(.22,.61,.36,1) both}
-@keyframes choice-lab-hop{0%,100%{translate:0 0}42%{translate:0 -1.48cqw}78%{translate:0 .17cqw}}
+/* Push the raised card into its base, hold, then rebound into green. */
+.stage[data-game="selection"] .selection-card[data-phase="press-correct"]{z-index:1;animation:choice-correct-press .3s ease-out both}
+@keyframes choice-correct-press{
+ 0%{translate:0 0;box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 var(--choice-opt-depth) #cee7ff}
+ 35%,100%{translate:0 var(--choice-opt-depth);box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 0 #cee7ff}
+}
+.stage[data-game="selection"] .selection-card[data-phase="press-correct"] .selection-answer{position:relative}
+.choice-lab-tap-ring{
+ position:absolute;z-index:2;width:clamp(36px,7.3cqw,112px);aspect-ratio:1;border-radius:50%;pointer-events:none;
+ border:clamp(2px,.26cqw,4px) solid #ffdf87;background:#fff2a10d;
+ box-shadow:inset 0 0 0 clamp(1px,.17cqw,3px) #fff7cd;
+ animation:choice-correct-ring .3s ease-out both;
+}
+@keyframes choice-correct-ring{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}
+ 20%{opacity:.94}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1)}
+}
+.stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .43s both}
+@keyframes choice-lab-hop{
+ 0%{translate:0 var(--choice-opt-depth);box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 0 #cee7ff;animation-timing-function:cubic-bezier(.16,.68,.35,1)}
+ 30%{translate:0 -.85cqw;animation-timing-function:ease-in-out}
+ 58%{translate:0 .25cqw;animation-timing-function:ease-in-out}
+ 80%{translate:0 -.12cqw}
+ 100%{translate:0 0}
+}
+.stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{
+ animation:choice-correct-check-in .23s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes choice-correct-check-in{
+ 0%{transform:translate(-50%,-50%) scale(.18)}
+ 55%{transform:translate(-50%,-50%) scale(1.12)}
+ 100%{transform:translate(-50%,-50%) scale(1)}
+}
 .stage[data-game="selection"] .selection-card[data-phase="wrong"]{animation:choice-lab-wobble .28s ease-out both}
 /* Reference clip: gold and cream stars fan out in a shallow arc, then float away. */
 .choice-lab-sparks{position:absolute;z-index:6;height:0;pointer-events:none}
@@ -232,5 +264,6 @@
 .choice-lab-finish-card button{padding:.91cqw 1.54cqw;margin:0 .23cqw;border:0;border-radius:1.08cqw;background:#fcda00;color:#544300;font-weight:750;min-height:38px}
 .choice-lab-finish-card .choice-finish-back{background:#e4f2df;color:#316031}
 @media(prefers-reduced-motion:reduce){
- .stage[data-game="selection"] :is(.choice-lab-prompt-enter,.selection-material,.choice-lab-enter .selection-card,.choice-lab-enter .selection-material > *,.selection-card[data-phase],.choice-lab-sparks i){animation:none!important}
+ .stage[data-game="selection"] :is(.choice-lab-prompt-enter,.selection-material,.choice-lab-enter .selection-card,.choice-lab-enter .selection-material > *,.selection-card[data-phase],.choice-lab-sparks i,.choice-lab-tap-ring),
+ .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{animation:none!important}
 }
