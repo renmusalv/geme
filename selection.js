@@ -108,17 +108,21 @@ const choiceOfflineVoices=new Map([
 ].map(([text,file])=>[choiceVoiceKey(text),file]));
 const choiceAnimalWords=new Map([['小狗','choice-option-dog-word.mp3'],['小兔','choice-option-rabbit-word.mp3']]);
 function selectionOptionNarration(item){
- const visible=item.text||item.alt||'';
- // A legacy example may keep a different sample clip after a text edit.
- // Keep uploaded recordings available as deliberate overrides.
- if(item.audio&&!item.audio.startsWith('sample:'))return [item.audio,item.speech||visible];
- const word=choiceAnimalWords.get(choiceVoiceKey(visible));
- if(word)return ['selection-recorded:'+word,visible];
- return [item.audio,item.speech||visible];
+ return [item.audio,item.speech||item.text||item.alt||''];
+}
+const choiceStockSpeech=new Map();
+for(const [id] of selectionExamples){
+ const {prompt,selection:x}=selectionPreset(id);
+ for(const [audio,words] of [[x.promptAudio,x.promptSpeech||prompt],[x.materialAudio,x.materialSpeech||x.materialText],...x.options.map(o=>[o.audio,o.speech||o.text||o.alt])]){
+  if(audio?.startsWith('sample:')&&words)choiceStockSpeech.set(audio,words);
+ }
 }
 function selectionVoiceSource(audio,words){
  if(audio?.startsWith('selection-recorded:'))return audio.slice('selection-recorded:'.length);
- if(audio)return selectionSource(audio,SELECTION_AUDIO_ASSETS);
+ if(audio&&!audio.startsWith('sample:'))return selectionSource(audio,SELECTION_AUDIO_ASSETS);
+ const recorded=globalThis.labNarration?.(words);
+ if(recorded)return recorded;
+ if(audio&&choiceStockSpeech.get(audio)===words)return selectionSource(audio,SELECTION_AUDIO_ASSETS);
  const key=choiceVoiceKey(words),animal=choiceAnimalWords.get(key);
  if(animal)return animal;
  const known=choiceOfflineVoices.get(key);

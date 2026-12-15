@@ -482,8 +482,20 @@ function playRecordedBubbleGuide(text){
   clip.onended=done;clip.onerror=fallback;clip.play()?.catch(fallback);
  }catch{fallback();}
 }
-function playGuideVoice(text){
- if(!text||!window.speechSynthesis)return;
+function playGuideVoice(text,systemOnly=false){
+ if(!text)return;
+ stopBubbleGuideVoice();
+ const source=!systemOnly&&globalThis.labNarration?.(text);
+ if(source){
+  const media=new Audio(source),ticket={stop:()=>{media.onended=media.onerror=null;media.pause();}};
+  bubbleGuideVoice=ticket;refreshBubbleMusicMix();
+  media.onended=()=>{if(bubbleGuideVoice===ticket)stopBubbleGuideVoice();};
+  const fallback=()=>{if(bubbleGuideVoice===ticket){stopBubbleGuideVoice();playGuideVoice(text,true);}};
+  media.onerror=fallback;
+  try{media.play()?.catch(fallback);}catch{fallback();}
+  return;
+ }
+ if(!window.speechSynthesis)return;
  try{
   const cue=new SpeechSynthesisUtterance(text);
   cue.lang='zh-CN';cue.rate=.88;cue.pitch=1.08;
@@ -581,7 +593,7 @@ function readQuestionPrompt({automatic=false}={}){
  const spoken=customSelection?(m.promptSpeech||text):text;
  const useDogClip=d.id==='bubble'&&!bubbleVoiceTrial&&text===dogPrompt;
  const source=d.id==='selection'?selectionVoiceSource(m.promptAudio,spoken):
-  useDogClip?siteAsset(dogPromptAsset):d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):'';
+  useDogClip?siteAsset(dogPromptAsset):d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):(globalThis.labNarration?.(spoken)||'');
  if(!source&&!spoken){readyToPlay();return;}
  stopChoiceAudio();bubbleVoice()?.stop();
  const ticket={state:s,epoch:generation,playing:false,watch:null,cleanup:null};

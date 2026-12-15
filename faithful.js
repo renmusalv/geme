@@ -203,7 +203,7 @@ PLAY.mole=()=>{
 PLAY.repeat=()=>{
  const x=scene('repeat-shot'),r=faithfulSkin()===0?[106,48,191,168]:[105,38,179,165],reveal=faithfulSkin()===0?[146,88,107,103]:[139,91,117,99],v=m.items[1];
 
- const b=rectButton(x,s.win?v:m.items[0],()=>{s.hits++;if(s.hits>=c.count){finish(true,'完成啦，奖励已解锁！');speak(v);}else say('继续点一点。','progress');render();},r,'object-shell');
+ const b=rectButton(x,s.win?v:m.items[0],()=>{s.hits++;if(s.hits>=c.count){finish(true,'完成啦，奖励已解锁！');playGuideVoice(v);}else say('继续点一点。','progress');render();},r,'object-shell');
  hideLabel(b);b.setAttribute('aria-label',(s.win?'奖励 ': '点击 ')+m.items[s.win?1:0]);
  if(courseThemed()){
   const egg=el('span','series-egg'+(s.win?' hatch-open':''));

@@ -2,7 +2,7 @@
 (() => {
 const $=id=>document.getElementById(id);
 const lines={cat:'这是小猫。听一听，汪汪叫的是谁？',rabbit:'这是小兔，长着长耳朵。再找找小狗吧！',fallback:'这个不是小狗，再找找吧！'};
-const audioNote='朗读使用当前设备的语音。仅在本次试玩生效，不保存到原项目。';
+const audioNote='示例提醒使用小叫叫配音；自定义文字使用设备朗读。仅本次试玩，不保存到原项目。';
 const synth=globalThis.speechSynthesis;let voiceVersion=0,activeSpeech,activePlayer;
 const recorded=new Map();
 function stopAudio(){voiceVersion++;if(synth)synth.cancel();activeSpeech=null;if(activePlayer){activePlayer.pause();activePlayer=null}}
@@ -24,11 +24,13 @@ function reminder(key){
  return {text:$('fallback').value.trim()||lines.fallback,clip:recorded.get('fallback')};
 }
 function playHint({text,clip}){
+ const uploaded=Boolean(clip);
+ clip=clip||globalThis.labNarration?.(text);
  if(!clip){speak(text);return}
  stopAudio();
  const version=voiceVersion,player=new Audio(clip);activePlayer=player;
  const current=()=>version===voiceVersion;
- player.onplaying=()=>{if(current())$('audioStatus').textContent='正在播放自定义录音…'};
+ player.onplaying=()=>{if(current())$('audioStatus').textContent=uploaded?'正在播放自定义录音…':'正在播放小叫叫配音…'};
  player.onended=()=>{if(current()){$('audioStatus').textContent=audioNote;activePlayer=null}};
  let failed=false;
  const fallback=()=>{if(current()&&!failed){failed=true;speak(text);}};
