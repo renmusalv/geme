@@ -8,9 +8,11 @@
  let cfg=defaults(),draft=defaults(), balance=1000, timer=null, current=null, hud=null, status='',uploadToken=0;
 
  // Keep the original speech separate from question narration and tap sounds.
- const successVoice=(()=>{
-  const path='feedback-ip-voice.mp3',Engine=window.AudioContext||window.webkitAudioContext;
-  let context,bytes,buffer,decode;
+ const Engine=window.AudioContext||window.webkitAudioContext;
+ let context;
+ window.addEventListener('pagehide',()=>{context?.suspend().catch(()=>{});});
+ function recordedVoice(path){
+  let bytes,buffer,decode;
   function warm(){
    if(!Engine||!window.fetch)return;
    bytes??=fetch(path,{mode:'same-origin'}).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
@@ -25,7 +27,6 @@
    }catch{}
   }
   for(const type of ['keydown','pointerup','click'])document.addEventListener(type,unlock,true);
-  window.addEventListener('pagehide',()=>{context?.suspend().catch(()=>{});});
   function play(rail,valid){
    let cancelled=false,stop=()=>{};
    const allowed=()=>!cancelled&&valid()&&!document.hidden;
@@ -51,7 +52,8 @@
    return ()=>{cancelled=true;stop();};
   }
   return {warm,play};
- })();
+ }
+ const successVoice=recordedVoice('feedback-ip-voice.mp3'),wrongVoice=recordedVoice('feedback-wrong-voice.mp3');
  const currencyNames={gem:'宝石',bean:'学豆',energy:'能量石'};
  const node=(tag,cls='',text='')=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text)n.textContent=text;return n;};
  const img=(name,cls='')=>{const n=node('img',cls);n.alt='';n.draggable=false;if(art[name])n.src=art[name];return n;};
@@ -152,7 +154,14 @@
   }
   const title=preview?(variant==='simple'||variant==='lettering'?'回答正确':names[variant]):timedOut?names.timeout:outcome.tone==='corrected'?'订正答对':outcome.tone==='done'?'任务完成':ok?names.correct:names.wrong;
   const p=options.profiles[variant], modalLayout=options.layout, custom=options.pack[variant];
-  const asset=p.ip&&(custom||(!['simple','lettering'].includes(variant)&&art['feedback-'+variant+'.png']));
+  const film=p.ip&&!custom&&(variant==='wrong'?{
+   start:'feedback-wrong-enter.webp',idle:'feedback-wrong-idle.webp',still:'feedback-wrong-still.webp',
+   duration:767,voiceDelay:243,voice:wrongVoice
+  }:variant==='correct'?{
+   start:'feedback-ip-enter.webp',idle:'feedback-ip-idle.webp',still:'feedback-ip-still.webp',
+   duration:967,voiceDelay:0,voice:successVoice
+  }:null);
+  const asset=p.ip&&(custom||(variant==='wrong'?film?.still:(!['simple','lettering'].includes(variant)&&art['feedback-'+variant+'.png'])));
   const wrapper=node('div','lf-wrap'), rail=node('section','lf-result'), bar=node('div','lf-result-bar');
   rail.setAttribute('aria-label','整题反馈');
   rail.dataset.tone=ok?'correct':'incorrect';rail.dataset.status=variant==='simple'&&!p.ip?'correct':variant;
@@ -169,13 +178,13 @@
   const next=button('lf-next',actionText,advance);
   next.setAttribute('aria-label',actionText);next.append(img('feedback-next.svg'));next.hidden=!p.next;
   rail.append(bar);
-  const useVideoIP=variant==='correct'&&p.ip&&!custom;
+  const useVideoIP=Boolean(film);
   let ipTimer=0,voiceTimer=0,voiceStarted=false,voiceCancelled=false,stopVoice=()=>{};
-  const voiceEnabled=useVideoIP&&!repaint&&(preview||outcome.tone==='correct');
+  const voiceEnabled=useVideoIP&&!repaint&&(preview||outcome.tone===variant);
   function playVoice(){
    if(!voiceEnabled||voiceCancelled||voiceStarted||!rail.isConnected)return;
    clearTimeout(voiceTimer);voiceStarted=true;
-   stopVoice=successVoice.play(rail,()=>rail.isConnected&&!voiceCancelled);
+   stopVoice=film.voice.play(rail,()=>rail.isConnected&&!voiceCancelled);
   }
   function cancelVoice(){voiceCancelled=true;clearTimeout(voiceTimer);stopVoice();}
 
@@ -185,7 +194,8 @@
    character.toggleAttribute('data-custom',Boolean(custom));
    if(useVideoIP){
     character.classList.add('lf-video-ip');
-    const still='feedback-ip-still.webp',idle='feedback-ip-idle.webp',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(variant==='wrong')character.classList.add('lf-wrong-video');
+    const {still,idle}=film,reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const defaultPose=()=>{sprite.onerror=null;sprite.onload=null;sprite.src=still;character.dataset.phase='still';};
     sprite.onerror=defaultPose;
     if(reduce){defaultPose();}
@@ -193,13 +203,15 @@
     else{
      character.dataset.phase='entrance';
      sprite.onload=()=>{
-      sprite.onload=null;playVoice();
+      sprite.onload=null;
+      if(film.voiceDelay&&voiceEnabled){clearTimeout(voiceTimer);voiceTimer=setTimeout(playVoice,film.voiceDelay);}
+      else playVoice();
       ipTimer=setTimeout(()=>{
        if(!character.isConnected)return;
        sprite.src=idle;character.dataset.phase='idle';
-      },967);
+      },film.duration);
      };
-     sprite.src='feedback-ip-enter.webp';
+     sprite.src=film.start;
     }
    }else sprite.src=asset;
    character.append(sprite);rail.append(character);
@@ -215,7 +227,7 @@
   if(streak){const adorn=streak();if(adorn){adorn.classList.add('lf-existing-streak');rail.append(adorn);}}
   const recap=!preview?answers?.():null;if(recap)wrapper.append(recap);
   wrapper.append(rail);stage.classList.add('has-verdict');stage.append(wrapper);
-  if(voiceEnabled)voiceTimer=setTimeout(playVoice,matchMedia('(prefers-reduced-motion: reduce)').matches?0:350);
+  if(voiceEnabled)voiceTimer=setTimeout(playVoice,matchMedia('(prefers-reduced-motion: reduce)').matches?0:350+film.voiceDelay);
   if(!preview&&!repaint&&ok&&p.reward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
   let review=null, auto=0, closing=0, moved=[], closed=false, previewInert=[];
   if(preview){previewInert=[...stage.children].filter(el=>el!==wrapper).map(el=>[el,el.inert]);for(const [el] of previewInert)el.inert=true;}
@@ -228,7 +240,7 @@
    const header=node('header','lf-explanation-header'),heading=node('h2','',ok?'答案解析':'错题解析');
    heading.id='lf-review-title';header.append(heading);
    if(modalLayout==='sheet'&&asset){
-    const ip=node('div','lf-sheet-celebration'),sprite=img('');sprite.src=custom||(variant==='correct'?art['sheet-ip.png']:asset);ip.setAttribute('aria-hidden','true');ip.append(sprite);header.append(ip);
+    const ip=node('div','lf-sheet-celebration'),sprite=img('');sprite.src=custom||(variant==='correct'?art['sheet-ip.png']:(film&&matchMedia('(prefers-reduced-motion: reduce)').matches?film.still:film?.idle)||asset);ip.setAttribute('aria-hidden','true');ip.append(sprite);header.append(ip);
    }
    const close=button('lf-close','',()=>closeReview());close.setAttribute('aria-label','关闭解析');
    close.append(img(modalLayout==='sheet'?'sheet-close.svg':'explanation-close.svg'));header.append(node('span','',title),close);
@@ -262,7 +274,7 @@
   schedule();return wrapper;
  }
  function init(api){
-  const host=by('lab-shared-content');if(!host)return;successVoice.warm();
+  const host=by('lab-shared-content');if(!host)return;successVoice.warm();wrongVoice.warm();
   const tabs=node('div','lf-setting-tabs'),nav=button('minor','导航栏',()=>select('nav')),feedback=button('minor','整题反馈',()=>select('feedback'));
   const panel=node('div','lf-settings-panel');host.append(tabs,panel);tabs.append(nav,feedback);
   let mode='nav';

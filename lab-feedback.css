@@ -324,3 +324,11 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
  #stage .lf-bubble-recap{--recap-size:clamp(55px,17cqw,90px);inset:23% 7% 34%}
  #stage .lf-bubble-recap[data-dense]{--recap-size:clamp(36px,17cqw,73px)}
 }
+
+/* The original wrong-answer film is wider and lower than the success character. */
+#stage .lf-celebration.lf-video-ip.lf-wrong-video{
+ width:calc(var(--lf-unit) * 520);aspect-ratio:322/156;
+}
+@media(max-width:570px) and (orientation:portrait){
+ #stage .lf-celebration.lf-video-ip.lf-wrong-video{width:calc(var(--lf-unit) * 410)}
+}
