@@ -41,7 +41,7 @@ function selectionPreset(id){
   case 'sentence':return make('听一听，选出正确表达的句子。',1,'听到的是 “Mummy has a smiling face.”，意思是“妈妈露出了笑容”。',{
    promptAudio:'sample:mummy',promptSpeech:'Mummy has a smiling face.',
    options:[{text:'Daddy has a smiling face.',audio:'sample:daddy',speech:'Daddy has a smiling face.'},{text:'Mummy has a smiling face.',audio:'sample:mummy',speech:'Mummy has a smiling face.'}]});
-  case 'scene':return make('哪幅图是在海边？',2,'有沙滩、海浪和椰树的图是在海边。',{
+  case 'scene':return make('哪幅图是在海边？',1,'有沙滩、海浪和椰树的图是在海边。',{
    options:[{image:'sample:forest',alt:'绿草地、树林和冒险小兔'},{image:'sample:island',alt:'蓝色海浪、沙滩和椰树'}]});
   default:throw Error('请选择一个示例。');
  }
@@ -153,7 +153,7 @@ function selectionEditor(config,form){
  const autoPictures=seed.options.every(item=>item.image&&!item.text);
  function section(title,help){
   const f=el('fieldset','teacher-section selection-editor');
-  f.append(el('legend','',title),el('p','teacher-note',help));form.append(f);return f;
+  f.append(el('legend','',title));if(help)f.append(el('p','teacher-note',help));form.append(f);return f;
  }
  function field(title,val='',max=300,tag='input'){
   const wrap=el('label','field'),input=el(tag);
@@ -191,7 +191,8 @@ function selectionEditor(config,form){
   parent.append(upload,action);sync();
   return {configured:()=>Boolean(embedded),read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
  }
- const presets=section('示例题与布局','选择示例即可切换试玩。若当前题目有自定义内容，替换前会请你确认。');
+ const presets=el('details','fieldset selection-editor selection-config-extra');
+ presets.append(el('summary','','布局与示例'));
  const currentPreset=selectionExamples.some(([id])=>id===seed.preset)?seed.preset:'';
  const picker=selectField('示例题',[['','请选择示例'],...selectionExamples],currentPreset);picker.input.options[0].disabled=true;
  picker.input.id='selection-example';
@@ -219,9 +220,9 @@ function selectionEditor(config,form){
  }
  const layoutHint=el('p','teacher-note');
  presets.append(picker.wrap,replacement,layout.wrap,layoutHint);
- const prompt=section('题干配图与语音','点右上角喇叭可听题干。未单独配语音时，由设备朗读。');
+ const prompt=el('div','selection-editor selection-prompt-settings');form.append(prompt);
  const essentialPrompt=el('div','selection-essential');
- const promptExtra=disclosure('补充题干图片或语音');
+ const promptExtra=disclosure('题干配图与语音（选填）');
  const promptImageGroup=el('div','selection-field-group');
  const promptImage=mediaControls(promptImageGroup,'图片',seed.promptImage);
  const promptAlt=field('题干图片说明（供读屏）',seed.promptAlt,140);promptImageGroup.append(promptAlt.wrap);
@@ -229,7 +230,7 @@ function selectionEditor(config,form){
  const promptAudio=mediaControls(promptAudioGroup,'语音',seed.promptAudio);
  const promptSpeech=field('题干朗读文字（选填）',seed.promptSpeech);promptAudioGroup.append(promptSpeech.wrap);
  promptExtra.body.append(promptAudioGroup);prompt.append(essentialPrompt,promptExtra.box);
- const material=section('阅读材料','纯选择题选「不显示材料」；也可用图片、文字，或两者一起。');
+ const material=section('阅读材料','');
  const materialType=selectField('材料类型',[['none','不显示材料'],['image','仅图片'],['text','仅文字'],['both','图片和文字']],seed.materialImage?(seed.materialText?'both':'image'):seed.materialText?'text':'none');
  const materialImageGroup=el('div','selection-field-group'),materialImage=mediaControls(materialImageGroup,'图片',seed.materialImage),materialAlt=field('图片说明（选填）',seed.materialAlt,140);
  materialImageGroup.append(materialAlt.wrap);
@@ -243,7 +244,7 @@ function selectionEditor(config,form){
   materialImageGroup.hidden=!['image','both'].includes(type);materialText.wrap.hidden=!['text','both'].includes(type);materialVoice.box.hidden=type==='none';
  }
  materialType.input.onchange=materialVisibility;materialVisibility();
- const options=section('作答选项','至少填 2 个选项，并勾选 1 个正确答案。');
+ const options=section('作答选项','勾选一个正确答案。');
  const stack=el('div','teacher-list');const add=button('teacher-add','＋ 添加选项',()=>{append({});rows.at(-1).primary.querySelector('textarea,input[type=file]')?.focus();});options.append(stack,add);
  const preview=button('teacher-small','试听题干语音',()=>{
   try{
@@ -264,7 +265,7 @@ function selectionEditor(config,form){
   const remove=button('teacher-small','移除',()=>{if(rows.length<=2)return;rows.splice(rows.findIndex(r=>r.card===card),1);card.remove();sync();});
   head.append(title,remove);card.append(head);
   const primary=el('div','selection-essential'),extra=disclosure('补充图片或语音');
-  const content=field('选项文字',entry.text,300,'textarea');
+  const content=field('选项文字',entry.text,300,'textarea');content.input.rows=1;
   const photo=el('div','selection-field-group'),image=mediaControls(photo,'图片',entry.image);
   const alt=field('图片说明（供读屏）',entry.alt,140);
   const voice=el('div','selection-field-group'),audio=mediaControls(voice,'语音',entry.audio);
@@ -278,7 +279,7 @@ function selectionEditor(config,form){
   });preview.setAttribute('aria-pressed','false');voice.append(preview);
   const answer=el('label','teacher-answer'),radio=el('input');radio.type='radio';radio.name='selection-correct';radio.checked=correct;
   answer.append(radio,el('span','','正确答案'));
-  card.append(primary,answer,extra.box);stack.append(card);
+  head.insertBefore(answer,remove);card.append(primary,extra.box);stack.append(card);
   rows.push({card,title,remove,radio,primary,extra,content,photo,alt,voice,image,audio,speech,read:()=>({text:content.input.value.trim(),image:image.read(),alt:alt.input.value.trim(),audio:audio.read(),speech:speech.input.value.trim()})});sync();updateLayout();
  }
  function updateLayout(){
@@ -299,7 +300,7 @@ function selectionEditor(config,form){
  }
  function updateBadges(){
   const split=layout.input.value==='split';
-  promptExtra.head.textContent=(split?'题干语音（选填）':'题干图片与语音（选填）')+((!split&&promptImage.configured())||promptAudio.configured()||promptSpeech.input.value.trim()?' · 已配置':'');
+  promptExtra.head.textContent=(split?'题干语音（选填）':'题干配图与语音（选填）')+((!split&&promptImage.configured())||promptAudio.configured()||promptSpeech.input.value.trim()?' · 已配置':'');
   for(const row of rows){
    const picture=row.pictureFirst;
    const extra=row.audio.configured()||row.speech.input.value.trim()||row.alt.input.value.trim()||(picture?row.content.input.value.trim():row.image.configured());
@@ -320,7 +321,7 @@ function selectionEditor(config,form){
    const stock=selectionPreset(currentPreset),draft=readSelection();
    const explanation=form.elements.explanation.value.trim();
    const standardExplanation=explanation===stock.explanation||(currentPreset==='word'&&explanation===d.explanation);
-   return form.elements.prompt.value.trim()!==stock.prompt||Number(form.elements.skin.value)!==stock.skin||!standardExplanation
+   return form.elements.prompt.value.trim()!==stock.prompt||c.skin!==stock.skin||!standardExplanation
     ||draft.layout!==stock.selection.layout||JSON.stringify(selectionModel({...draft,preset:currentPreset}))!==JSON.stringify(selectionModel(stock.selection));
   }catch{return true;}
  }
@@ -334,6 +335,7 @@ function selectionEditor(config,form){
   }
   switchExample();
  });
+ form.append(presets);
  return ()=>({selection:readSelection()});
 }
 

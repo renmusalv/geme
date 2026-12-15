@@ -195,3 +195,11 @@
  .selection-material-text{max-height:25cqw}
 }
 @media(prefers-reduced-motion:reduce){.selection-board .selection-card{animation:none!important}}
+
+/* Keep the teacher's main path to stem, material and answers. */
+.selection-prompt-settings{margin-block:0 8px}
+.selection-config-extra[open] > .field:first-of-type{margin-top:12px}
+.selection-editor .selection-editor-option .teacher-row-head{column-gap:8px;row-gap:4px;flex-wrap:wrap}
+.selection-editor .selection-editor-option .teacher-row-head .teacher-answer{margin:0 0 0 auto;min-width:0;font-size:12px}
+.selection-editor .selection-editor-option textarea{min-height:36px}
+.selection-editor .selection-editor-option .selection-extra{margin-top:4px}

@@ -6,7 +6,7 @@ let stagedLessonSkin=null,editorManagedSkin=null;
 function applyLibrarySkin(game,config,stored){
  const api=globalThis.skinAdminStore;if(!api?.platformDefault||skinPreviewParams.has('skinProject'))return;
  const state=api.read(),active=api.all(state,'platform',game.id).filter(x=>x.status==='active');
- const legacy=typeof stored?.skin==='number'&&!stored.skinChoice?api.list(game.id).find(x=>x.name===game.skins[stored.skin])?.id:null;
+ const legacy=game.id==='selection'&&stored?.skin===7&&!stored.skinChoice?'b-storybook':typeof stored?.skin==='number'&&!stored.skinChoice?api.list(game.id).find(x=>x.name===game.skins[stored.skin])?.id:null;
  const chosen=active.find(x=>x.id===(stored?.skinChoice||legacy));
  config.skinChoice=chosen?.id||'platform';
  const selected=chosen||api.platformDefault(state,game.id);
@@ -137,7 +137,7 @@ window.addEventListener('pagehide',bubbleMusic.leaving);
 window.addEventListener('pageshow',bubbleMusic.visibility);
 
 const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
-const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189',null,null,'../mole-grass-board'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['choice-lab/cabin','reading-select/island','reading-select/space',null,null,null,null,'reading-select/forest']};
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189',null,null,'../mole-grass-board'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['choice-lab/cabin','reading-select/forest']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'看一看人物的衣着，点出题目要找的职业。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const BUBBLE_DIFFICULTIES=[['low','低｜慢'],['medium','中｜标准'],['high','高｜快']];
@@ -374,7 +374,11 @@ function showEditor(){
    const state=api.read(),preferred=api.platformDefault(state,d.id);
    if(preferred){
     const slots=api.all(state,'platform',d.id).filter(x=>x.status==='active').map(x=>[x.id,x.name]);
-    form.append(sel('skinChoice','场景皮肤',[['platform','平台默认 · '+preferred.name],...slots]));
+    if(d.id==='selection'){
+     const picker=sel('skinChoice','场景皮肤',slots.map(([id,name])=>[id,name+(id===preferred.id?'（默认）':'')]));
+     picker.querySelector('select').value=slots.some(([id])=>id===c.skinChoice)?c.skinChoice:preferred.id;
+     form.append(picker);
+    }else form.append(sel('skinChoice','场景皮肤',[['platform','平台默认 · '+preferred.name],...slots]));
    }else form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
   }else form.append(sel('skin','场景皮肤',d.skins.map((x,i)=>[i,x])));
  }
