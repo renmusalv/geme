@@ -106,9 +106,22 @@ const choiceOfflineVoices=new Map([
  ['放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞借给了小兔，自己跑到了屋檐下躲雨。','story-custom'],
  ['放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。','q2-material']
 ].map(([text,file])=>[choiceVoiceKey(text),file]));
+const choiceAnimalWords=new Map([['小狗','choice-option-dog-word.mp3'],['小兔','choice-option-rabbit-word.mp3']]);
+function selectionOptionNarration(item){
+ const visible=item.text||item.alt||'';
+ // A legacy example may keep a different sample clip after a text edit.
+ // Keep uploaded recordings available as deliberate overrides.
+ if(item.audio&&!item.audio.startsWith('sample:'))return [item.audio,item.speech||visible];
+ const word=choiceAnimalWords.get(choiceVoiceKey(visible));
+ if(word)return ['selection-recorded:'+word,visible];
+ return [item.audio,item.speech||visible];
+}
 function selectionVoiceSource(audio,words){
+ if(audio?.startsWith('selection-recorded:'))return audio.slice('selection-recorded:'.length);
  if(audio)return selectionSource(audio,SELECTION_AUDIO_ASSETS);
- const known=choiceOfflineVoices.get(choiceVoiceKey(words));
+ const key=choiceVoiceKey(words),animal=choiceAnimalWords.get(key);
+ if(animal)return animal;
+ const known=choiceOfflineVoices.get(key);
  return known?'choice-voice-'+known+'.mp3':'';
 }
 function selectionSpeechVoice(utterance,words){
@@ -205,7 +218,7 @@ function enterReferenceSelection(){
   if(speech)steps.push([speech,m.materialAudio,m.materialSpeech||m.materialText]);
   for(const index of state.order){
    const option=m.items[index],control=stage.querySelector('[data-focus="selection-listen-'+index+'"]');
-   if(control)steps.push([control,option.audio,option.speech||option.text||option.alt]);
+   if(control)steps.push([control,...selectionOptionNarration(option)]);
   }
   const queue={state,steps,blocked:false};state.choiceNarration=queue;advanceChoiceNarration(queue);
  },pause);
@@ -453,7 +466,7 @@ function selectionEditor(config,form){
   const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='不填就读选项文字；也可上传录音';voice.append(speech.wrap);
   const preview=button('teacher-small','试听此选项',()=>{
    try{
-    const sound=selectionMedia(audio.read(),'语音',true);const words=speech.input.value.trim()||content.input.value.trim();
+    const [sound,words]=selectionOptionNarration({audio:selectionMedia(audio.read(),'语音',true),speech:speech.input.value.trim(),text:content.input.value.trim(),alt:alt.input.value.trim()});
     if(!sound&&!words){audio.note.textContent='请先填写选项文字、朗读文字，或上传录音。';return;}
     selectionPlayAudio(sound,words,preview,msg=>{audio.note.textContent=msg;});
    }catch(err){audio.note.textContent=err.message;}
@@ -602,7 +615,7 @@ PLAY.selection=()=>{
    state.selectionChoice=i;
    playSelectionAnswerSound(i===model.answer);
    if(i===model.answer){state.matched.add(i);finish(true,'答对了！');render();return;}
-   mistake(c.retry?'再试试，选另一个答案。':'这个答案不对。');
+   if(c.retry)state.hadMistake=true;else mistake('这个答案不对。');
    if(state.ended){render();return;}
    list.querySelectorAll('[data-selected="bad"]').forEach(elm=>{elm.dataset.selected='';});
    card.dataset.selected='bad';
@@ -617,11 +630,11 @@ PLAY.selection=()=>{
   if(item.image)answer.append(figure(item.image,'','option'));
   if(item.text)answer.append(el('span','selection-label',item.text));
   answers.push(answer);card.append(answer);
-  const spoken=item.speech||item.text||item.alt;
-  if(item.audio||spoken){
+  const [clip,spoken]=selectionOptionNarration(item);
+  if(clip||spoken){
    const listen=button('selection-listen','',()=>{
     if(s!==state||state.ended)return;
-    choiceReferenceAudio(listen,item.audio,spoken);
+    choiceReferenceAudio(listen,clip,spoken);
    });
    listen.dataset.clickSfx='off';listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
