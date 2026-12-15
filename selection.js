@@ -305,8 +305,9 @@ function selectedOptionVoice(index,card,correct,commit=null){
  }else onVoiceDone();
  return ()=>{visibleReady=true;finish();};
 }
+const CHOICE_STARS_STILL_MS=440;
 function playChoiceStars(card){
- if(!card||!choiceMotion())return;
+ if(!card)return;
  const stage=$('stage'),bounds=stage.getBoundingClientRect(),target=card.getBoundingClientRect();
  const xScale=bounds.width/(stage.offsetWidth||bounds.width),yScale=bounds.height/(stage.offsetHeight||bounds.height);
  if(!xScale||!yScale)return;
@@ -317,7 +318,7 @@ function playChoiceStars(card){
  spark.setAttribute('aria-hidden','true');
  for(let i=0;i<9;i++)spark.append(el('i'));
  stage.append(spark);
- after(()=>spark.remove(),365);
+ after(()=>spark.remove(),choiceMotion()?365:CHOICE_STARS_STILL_MS);
 }
 // Match the reference's two beats: the card sinks into its base, then
 // springs up as the correct state and its stars appear.
@@ -334,9 +335,9 @@ function pressCorrectChoice(card){
  after(()=>ripple.remove(),CHOICE_CORRECT_PRESS_MS);
 }
 function revealCorrectChoice(card){
- if(!card||!choiceMotion())return;
+ if(!card)return;
  playChoiceStars(card);
- card.dataset.phase='correct';
+ if(choiceMotion())card.dataset.phase='correct';
 }
 // Fit the material and answers together above the fixed feedback rail.
 globalThis.fitSelectionVerdict=(stage,rail)=>{
@@ -388,7 +389,7 @@ function finishReferenceSelection(index,card=null){
   card.dataset.selected=correct?'good':'bad';
   if(correct)revealCorrectChoice(card);else card.dataset.phase='wrong';
  };
- if(!card||!choiceMotion()){showChoice();doneWithMotion();return;}
+ if(!card||!choiceMotion()){showChoice();if(card&&correct)after(doneWithMotion,CHOICE_STARS_STILL_MS);else doneWithMotion();return;}
  if(correct)pressCorrectChoice(card);else card.dataset.phase='press';
  after(()=>{
   showChoice();
@@ -755,7 +756,7 @@ PLAY.selection=()=>{
     const doneWithMotion=selectedOptionVoice(i,card,correct,commit);
     const showCorrect=()=>{card.dataset.selected='good';revealCorrectChoice(card);};
     if(!correct){showWrong();doneWithMotion();}
-    else if(!choiceMotion()){showCorrect();doneWithMotion();}
+    else if(!choiceMotion()){showCorrect();after(doneWithMotion,CHOICE_STARS_STILL_MS);}
     else{
      pressCorrectChoice(card);
      after(()=>{

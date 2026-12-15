@@ -294,5 +294,9 @@
  #stage.stage[data-game="selection"] .selection-board.choice-verdict-fit{animation:none;max-height:var(--choice-verdict-view);padding-bottom:0}
  .stage[data-game="selection"] :is(.choice-lab-prompt-enter,.selection-material,.choice-lab-enter .selection-card,.choice-lab-enter .selection-material > *,.selection-card[data-phase],.choice-lab-sparks i,.choice-lab-tap-ring),
  .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{animation:none!important}
+ /* Present the same cue without moving it when the device requests less motion. */
+ .stage[data-game="selection"] .choice-lab-sparks i{
+  opacity:1;transform:translate(-50%,calc(-30 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt));
+ }
 }
 
