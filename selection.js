@@ -250,6 +250,20 @@ function playSelectionAnswerSound(correct){
  selectionAnswerSoundPlaying=audio;
  audio.play()?.catch(()=>{if(selectionAnswerSoundPlaying===audio)selectionAnswerSoundPlaying=null;});
 }
+function playChoiceStars(card){
+ if(!card||!choiceMotion())return;
+ const stage=$('stage'),bounds=stage.getBoundingClientRect(),target=card.getBoundingClientRect();
+ const xScale=bounds.width/(stage.offsetWidth||bounds.width),yScale=bounds.height/(stage.offsetHeight||bounds.height);
+ if(!xScale||!yScale)return;
+ const spark=el('span','choice-lab-sparks');
+ spark.style.left=((target.left-bounds.left)/xScale-stage.clientLeft)+'px';
+ spark.style.top=((target.top-bounds.top)/yScale-stage.clientTop)+'px';
+ spark.style.width=(target.width/xScale)+'px';
+ spark.setAttribute('aria-hidden','true');
+ for(let i=0;i<9;i++)spark.append(el('i'));
+ stage.append(spark);
+ after(()=>spark.remove(),455);
+}
 function finishReferenceSelection(index,card=null){
  const state=s,run=state.choiceRun;
  if(!run||state.choiceLocked||state.ended)return;
@@ -272,6 +286,7 @@ function finishReferenceSelection(index,card=null){
  after(()=>{
   card.dataset.phase=correct?'correct':'wrong';
   card.dataset.selected=correct?'good':'bad';
+  if(correct)playChoiceStars(card);
   after(finishChoice,correct?460:300);
  },260);
 }
@@ -621,7 +636,11 @@ PLAY.selection=()=>{
    stopSelectionAudio();
    state.selectionChoice=i;
    playSelectionAnswerSound(i===model.answer);
-   if(i===model.answer){state.matched.add(i);finish(true,'答对了！');render();return;}
+   if(i===model.answer){
+    state.matched.add(i);finish(true,'答对了！');render();
+    playChoiceStars($('stage').querySelector('.selection-card[data-selected="good"]'));
+    return;
+   }
    if(c.retry)state.hadMistake=true;else mistake('这个答案不对。');
    if(state.ended){render();return;}
    list.querySelectorAll('[data-selected="bad"]').forEach(elm=>{elm.dataset.selected='';});
@@ -647,11 +666,6 @@ PLAY.selection=()=>{
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
    icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon,selectionSpeakerFrames());listen.append(circle);card.append(listen);
-  }
-  if(state.choiceRun){
-   const sparks=el('span','choice-lab-sparks');sparks.setAttribute('aria-hidden','true');
-   for(let j=0;j<5;j++)sparks.append(el('i'));
-   card.append(sparks);
   }
   list.append(card);
  });

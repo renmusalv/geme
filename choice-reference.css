@@ -202,15 +202,29 @@
 .stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .44s cubic-bezier(.22,.61,.36,1) both}
 @keyframes choice-lab-hop{0%,100%{translate:0 0}42%{translate:0 -1.48cqw}78%{translate:0 .17cqw}}
 .stage[data-game="selection"] .selection-card[data-phase="wrong"]{animation:choice-lab-wobble .28s ease-out both}
-.choice-lab-sparks{position:absolute;inset:0;pointer-events:none}
-.choice-lab-sparks i{position:absolute;top:28%;left:var(--spark-left);width:1.26cqw;height:1.26cqw;opacity:0;background:var(--spark-fill,#ffda54);clip-path:polygon(50% 0,63% 35%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 35%)}
-.choice-lab-sparks i:nth-child(1){--spark-left:15%;--sx:-1.82cqw;--sy:-3.25cqw}
-.choice-lab-sparks i:nth-child(2){--spark-left:32%;--sx:-.68cqw;--sy:-4.56cqw;--spark-fill:#fff4b7}
-.choice-lab-sparks i:nth-child(3){--spark-left:48%;--sx:.28cqw;--sy:-5.07cqw}
-.choice-lab-sparks i:nth-child(4){--spark-left:65%;--sx:1.03cqw;--sy:-3.87cqw;--spark-fill:#fff4b7}
-.choice-lab-sparks i:nth-child(5){--spark-left:78%;--sx:1.94cqw;--sy:-3.19cqw}
-.selection-card[data-phase="correct"] .choice-lab-sparks i{animation:choice-lab-spark .44s ease-out both}
-@keyframes choice-lab-spark{0%{opacity:0;transform:scale(.25)}32%,62%{opacity:1}100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(28deg) scale(.65)}}
+/* Reference clip: gold and cream stars fan out in a shallow arc, then float away. */
+.choice-lab-sparks{position:absolute;z-index:6;height:0;pointer-events:none}
+.choice-lab-sparks i{
+ position:absolute;top:0;left:var(--star-x);width:calc(var(--star-size) * var(--cu));aspect-ratio:1;
+ opacity:0;background:var(--star-color,#ffe049);
+ clip-path:polygon(50% 0,64% 31%,100% 50%,67% 65%,50% 100%,34% 67%,0 50%,33% 34%);
+ animation:choice-lab-spark .37s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
+}
+.choice-lab-sparks i:nth-child(1){--star-x:3%;--star-size:15;--star-rise:.65;--star-tilt:-25deg;--star-delay:32ms}
+.choice-lab-sparks i:nth-child(2){--star-x:12%;--star-size:22;--star-rise:.91;--star-tilt:-14deg;--star-color:#fff1a5;--star-delay:14ms}
+.choice-lab-sparks i:nth-child(3){--star-x:22%;--star-size:30;--star-rise:.83;--star-tilt:16deg;--star-delay:32ms}
+.choice-lab-sparks i:nth-child(4){--star-x:30%;--star-size:14;--star-rise:1;--star-tilt:23deg;--star-color:#fff5b9}
+.choice-lab-sparks i:nth-child(5){--star-x:39%;--star-size:22;--star-rise:1.1;--star-tilt:-17deg;--star-delay:19ms}
+.choice-lab-sparks i:nth-child(6){--star-x:49%;--star-size:32;--star-rise:1.04;--star-tilt:17deg;--star-color:#fff3ae}
+.choice-lab-sparks i:nth-child(7){--star-x:59%;--star-size:15;--star-rise:.87;--star-tilt:14deg;--star-delay:36ms}
+.choice-lab-sparks i:nth-child(8){--star-x:67%;--star-size:23;--star-rise:.73;--star-tilt:-12deg;--star-color:#fff5b9;--star-delay:16ms}
+.choice-lab-sparks i:nth-child(9){--star-x:77%;--star-size:33;--star-rise:.6;--star-tilt:21deg;--star-delay:28ms}
+@keyframes choice-lab-spark{
+ 0%{opacity:0;transform:translate(-50%,10%) rotate(var(--star-tilt)) scale(.3)}
+ 32%{opacity:1;transform:translate(-50%,calc(-28 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(1.06)}
+ 62%{opacity:1;transform:translate(-50%,calc(-42 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.98)}
+ 100%{opacity:0;transform:translate(-50%,calc(-63 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.74)}
+}
 .choice-lab-finish{position:absolute;z-index:9;inset:0;display:grid;place-items:center;background:#0b392c80}
 .choice-lab-finish-card{background:#fffdf0;color:#294d31;text-align:center;padding:2.16cqw 4.1cqw;border-radius:2.62cqw;font-size:clamp(13px,1.88cqw,32px);box-shadow:0 1.37cqw 3.42cqw #05291c48}
 .choice-lab-finish-card h2{font-size:clamp(24px,3.7cqw,62px);margin:0}
