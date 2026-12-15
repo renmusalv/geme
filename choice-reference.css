@@ -182,3 +182,38 @@ S:has(.lf-clock) > .game-top.prompt-audio-rail > .progress:not([hidden]){left:ca
  #stage.stage[data-game="selection"][data-skin="0"] .selection-board[data-layout="gallery"] .selection-card.selection-image-only{padding:calc(14 * var(--cu))}
  #stage.stage[data-game="selection"][data-skin="0"] .selection-board[data-layout="gallery"] .selection-card.selection-image-only .selection-listen{flex-basis:calc(80 * var(--cu));min-height:calc(80 * var(--cu))}
 }
+
+/* Choice interaction sequence: unfold, press, judge, then whole-question feedback. */
+.stage[data-game="selection"] .choice-lab-enter{--choice-delay:0ms}
+.stage[data-game="selection"] .choice-lab-enter:has(.selection-material){--choice-delay:740ms}
+.choice-lab-prompt-enter{animation:choice-lab-stem .26s ease-out}
+@keyframes choice-lab-stem{from{opacity:0;translate:0 -8px}}
+.choice-lab-enter .selection-material{animation:choice-lab-material .48s cubic-bezier(.22,.76,.26,1) both}
+@keyframes choice-lab-material{from{clip-path:inset(0 50% round var(--choice-material-r,1rem))}to{clip-path:inset(0 round var(--choice-material-r,1rem))}}
+.choice-lab-enter .selection-material > :is(.selection-picture,.selection-material-listen,.selection-material-text){animation:choice-lab-copy .26s ease-out .48s both}
+@keyframes choice-lab-copy{from{visibility:hidden;opacity:0}to{visibility:visible;opacity:1}}
+.choice-lab-enter .selection-card:not([data-phase]){animation:choice-lab-option .36s cubic-bezier(.22,.76,.26,1) var(--choice-delay) both}
+@keyframes choice-lab-option{from{visibility:hidden;opacity:0;transform:translateY(2.73cqw)}to{visibility:visible}}
+.stage[data-game="selection"] .selection-card[data-phase="press"]{animation:choice-lab-press .24s ease-out both}
+@keyframes choice-lab-press{0%,100%{translate:0 0}28%,48%{translate:0 var(--choice-opt-depth,6px);box-shadow:inset 0 0 0 2px #cee7ff}}
+.stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .44s cubic-bezier(.22,.61,.36,1) both}
+@keyframes choice-lab-hop{0%,100%{translate:0 0}42%{translate:0 -1.48cqw}78%{translate:0 .17cqw}}
+.stage[data-game="selection"] .selection-card[data-phase="wrong"]{animation:choice-lab-wobble .28s ease-out both}
+.choice-lab-sparks{position:absolute;inset:0;pointer-events:none}
+.choice-lab-sparks i{position:absolute;top:28%;left:var(--spark-left);width:1.26cqw;height:1.26cqw;opacity:0;background:var(--spark-fill,#ffda54);clip-path:polygon(50% 0,63% 35%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 35%)}
+.choice-lab-sparks i:nth-child(1){--spark-left:15%;--sx:-1.82cqw;--sy:-3.25cqw}
+.choice-lab-sparks i:nth-child(2){--spark-left:32%;--sx:-.68cqw;--sy:-4.56cqw;--spark-fill:#fff4b7}
+.choice-lab-sparks i:nth-child(3){--spark-left:48%;--sx:.28cqw;--sy:-5.07cqw}
+.choice-lab-sparks i:nth-child(4){--spark-left:65%;--sx:1.03cqw;--sy:-3.87cqw;--spark-fill:#fff4b7}
+.choice-lab-sparks i:nth-child(5){--spark-left:78%;--sx:1.94cqw;--sy:-3.19cqw}
+.selection-card[data-phase="correct"] .choice-lab-sparks i{animation:choice-lab-spark .44s ease-out both}
+@keyframes choice-lab-spark{0%{opacity:0;transform:scale(.25)}32%,62%{opacity:1}100%{opacity:0;transform:translate(var(--sx),var(--sy)) rotate(28deg) scale(.65)}}
+.choice-lab-finish{position:absolute;z-index:9;inset:0;display:grid;place-items:center;background:#0b392c80}
+.choice-lab-finish-card{background:#fffdf0;color:#294d31;text-align:center;padding:2.16cqw 4.1cqw;border-radius:2.62cqw;font-size:clamp(13px,1.88cqw,32px);box-shadow:0 1.37cqw 3.42cqw #05291c48}
+.choice-lab-finish-card h2{font-size:clamp(24px,3.7cqw,62px);margin:0}
+.choice-lab-finish-card p{margin:.8cqw 0 1.54cqw}
+.choice-lab-finish-card button{padding:.91cqw 1.54cqw;margin:0 .23cqw;border:0;border-radius:1.08cqw;background:#fcda00;color:#544300;font-weight:750;min-height:38px}
+.choice-lab-finish-card .choice-finish-back{background:#e4f2df;color:#316031}
+@media(prefers-reduced-motion:reduce){
+ .stage[data-game="selection"] :is(.choice-lab-prompt-enter,.selection-material,.choice-lab-enter .selection-card,.choice-lab-enter .selection-material > *,.selection-card[data-phase],.choice-lab-sparks i){animation:none!important}
+}

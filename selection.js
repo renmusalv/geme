@@ -16,9 +16,9 @@ function referenceChoice(id){
   materialImage:'sample:skunk',materialAlt:'臭鼬翘起尾巴',materialSpeech:'臭鼬正在林子里散步。遇到危险时，它翘起尾巴，向敌人喷出臭气，把敌人赶走。',materialAudio:'sample:skunkMaterial',
   options:[row('向敌人喷出臭气','skunkA'),row('展示漂亮的尾巴','skunkB')]});
  if(id==='story')return make('小熊把伞借给了谁？','storyPrompt','小熊看到小兔淋湿了，就把自己的伞借给了小兔。',{
-  materialImage:'sample:old-scene',materialAlt:'小熊把雨伞递给小兔',materialText:'放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。',materialAudio:'sample:storyMaterial',correct:1,
+  materialImage:'sample:skunk',materialAlt:'臭鼬翘起尾巴',materialText:'放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。',materialAudio:'sample:storyMaterial',correct:1,
   options:[row('小熊','bear'),row('小兔','rabbit'),row('小猫','cat')]});
- if(id==='fox')return make('哪幅图讲的是狐假虎威？','foxPrompt','第一幅图里，狐狸走在老虎前面，借着老虎的威风吓跑了小动物。',{
+ if(id==='fox')return make('哪幅图讲的是狐假虎威？','foxPrompt','第一幅图里，狐狸走在老虎前面。狐狸借着老虎的威风吓跑了小动物。',{
   layout:'gallery',options:[{image:'sample:foxTiger',alt:'狐狸走在老虎前面',audio:'sample:foxA'},{image:'sample:foxAlone',alt:'狐狸独自在森林里',audio:'sample:foxB'}]});
 }
 function migrateReadingChoice(config){
@@ -92,40 +92,158 @@ function selectionSource(source,assets){
  if(assets===SELECTION_PICTURE_ASSETS&&source.startsWith('sample:old-'))return readingPictures[source.slice(11)];
  return source.startsWith('sample:')?selectionAsset(assets[source.slice(7)]):source;
 }
+
+const selectionReferenceIds=['skunk','story','fox'];
+let selectionRun=null;
+const choiceMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function sourceChoicePreset(config){
+ const seed=config?.selection,id=seed?.preset;
+ if(!selectionReferenceIds.includes(id))return '';
+ const stock=referenceChoice(id);
+ if(config.prompt!==stock.prompt)return '';
+ const oldFox='第一幅图里，狐狸走在老虎前面，借着老虎的威风吓跑了小动物。';
+ if(config.explanation!==stock.explanation&&!(id==='fox'&&config.explanation===oldFox))return '';
+ try{
+  const a=selectionModel(seed),b=selectionModel(stock.selection);
+  if(id==='story'&&a.materialImage==='sample:old-scene'&&a.materialAlt==='小熊把雨伞递给小兔'){
+   a.materialImage=b.materialImage;a.materialAlt=b.materialAlt;
+  }
+  return seed.layout===stock.selection.layout&&JSON.stringify(a)===JSON.stringify(b)?id:'';
+ }catch{return '';}
+}
+function setChoiceReferenceQuestion(id){
+ const stock=referenceChoice(id);
+ c={...c,prompt:stock.prompt,explanation:stock.explanation,selection:stock.selection,shuffle:false};
+ if(selectionRun)selectionRun.config=c;
+}
+function prepSelectionRun(resume=false){
+ if(d.id!=='selection'||isLearning()||skinPreviewParams.has('skinEmbed')){selectionRun=null;return;}
+ if(resume&&selectionRun)return;
+ const id=sourceChoicePreset(c);
+ if(!id){selectionRun=null;return;}
+ const index=selectionRun?.config===c?selectionRun.start:selectionReferenceIds.indexOf(id);
+ selectionRun={start:index,index,completed:index,correct:new Set()};
+ setChoiceReferenceQuestion(selectionReferenceIds[index]);
+ globalThis.labFeedback?.resetBalance();
+}
+function stepReferenceChoice(){
+ const run=s?.choiceRun;if(!run||run!==selectionRun||!s.ended)return;
+ if(run.index+1<selectionReferenceIds.length){
+  run.index++;setChoiceReferenceQuestion(selectionReferenceIds[run.index]);showEditor();reset(false,true);
+  $('stage').querySelector('.selection-answer')?.focus({preventScroll:true});return;
+ }
+ globalThis.lessonUI?.clear();stopQuestion();
+ const stage=$('stage');
+ for(const child of stage.querySelectorAll('.game-body,.game-top,.in-game-hint')){child.hidden=true;child.inert=true;}
+ const wrap=el('section','choice-lab-finish');wrap.setAttribute('aria-label','选择题完成');
+ const card=el('div','choice-lab-finish-card'),title=el('h2','','全部答完啦！');
+ title.tabIndex=-1;
+ const again=button('','再玩一次',()=>{run.start=0;showEditor();reset();showEditor();});
+ const back=button('choice-finish-back','返回合集',()=>{location.hash='';$('games').querySelector('[data-game="selection"]')?.focus({preventScroll:true});});
+ card.append(title,el('p','','共完成 '+selectionReferenceIds.length+' 道题，答对 '+run.correct.size+' 道。'),again,back);wrap.append(card);stage.append(wrap);title.focus({preventScroll:true});
+}
+function stopChoiceNarration(){
+ if(s?.choiceNarration)s.choiceNarration=null;
+ stopSelectionAudio();
+}
+function choiceReferenceAudio(control,audio,words){
+ if(s?.ended||s?.choiceLocked)return;
+ const queue=s?.choiceNarration;
+ if(queue?.blocked&&queue.steps[0]?.[0]===control){advanceChoiceNarration(queue);return;}
+ if(s)s.choiceNarration=null;
+ selectionPlayAudio(audio,words,control);
+}
+function advanceChoiceNarration(queue){
+ if(queue.state!==s||s.choiceNarration!==queue||s.ended)return;
+ while(queue.steps.length&&(!queue.steps[0][0]?.isConnected||queue.steps[0][0].hidden))queue.steps.shift();
+ if(!queue.steps.length){s.choiceNarration=null;return;}
+ const [control,audio,words]=queue.steps[0];
+ queue.blocked=false;
+ selectionPlayAudio(audio,words,control,()=>{},()=>{queue.steps.shift();advanceChoiceNarration(queue);},()=>{queue.blocked=true;});
+}
+function enterReferenceSelection(){
+ const state=s,stage=$('stage'),board=stage.querySelector('.selection-board');
+ const prompt=stage.querySelector('.prompt'),voice=stage.querySelector('.prompt-audio');
+ if(choiceMotion()){board?.classList.add('choice-lab-enter');prompt?.classList.add('choice-lab-prompt-enter');}
+ globalThis.labFeedback?.startTimer(state,()=>{
+  if(s!==state||state.choiceLocked||state.ended)return;
+  state.labTimeout=true;finishReferenceSelection(null);
+ });
+ const pause=choiceMotion()?(board?.dataset.hasMaterial?1100:360):0;
+ const serial=selectionAudioRequest;
+ after(()=>{
+  if(s!==state||state.choiceLocked||state.ended||selectionAudioRequest!==serial)return;
+  const steps=[];
+  if(voice&&!voice.hidden)steps.push([voice,m.promptAudio,m.promptSpeech||c.prompt]);
+  const speech=stage.querySelector('.selection-material-listen');
+  if(speech)steps.push([speech,m.materialAudio,m.materialSpeech||m.materialText]);
+  for(const index of state.order){
+   const option=m.items[index],control=stage.querySelector('[data-focus="selection-listen-'+index+'"]');
+   if(control)steps.push([control,option.audio,option.speech||option.text||option.alt]);
+  }
+  const queue={state,steps,blocked:false};state.choiceNarration=queue;advanceChoiceNarration(queue);
+ },pause);
+}
+function finishReferenceSelection(index,card=null){
+ const state=s,run=state.choiceRun;
+ if(!run||state.choiceLocked||state.ended)return;
+ state.choiceLocked=true;stopChoiceNarration();stopQuestionPrompt();globalThis.labFeedback?.stopTimer();
+ const correct=index===m.answer;
+ state.selectionChoice=index;run.completed=run.index+1;
+ if(correct)run.correct.add(run.index);
+ updateProgress($('stage').querySelector('.progress'));
+ const board=$('stage').querySelector('.selection-board');
+ board.querySelectorAll('.selection-answer').forEach(b=>b.disabled=true);
+ const finishChoice=()=>{
+  if(s!==state||state.ended)return;
+  if(correct)state.matched.add(index);
+  finish(correct,index===null?'答题超时':correct?'回答正确':'回答错误');
+  state.hintUntil=0;render();
+ };
+ if(!card||!choiceMotion()){finishChoice();return;}
+ card.dataset.phase='press';
+ after(()=>{
+  card.dataset.phase=correct?'correct':'wrong';
+  card.dataset.selected=correct?'good':'bad';
+  after(finishChoice,correct?460:300);
+ },260);
+}
+
 let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null;
 function stopSelectionAudio(){
  selectionAudioRequest++;
  if(selectionAudio){const x=selectionAudio;selectionAudio=null;x.onended=null;x.onerror=null;try{x.pause();x.removeAttribute('src');x.load();}catch{}}
- if(selectionTalkButton){selectionTalkButton.classList.remove('is-playing');selectionTalkButton.removeAttribute('aria-busy');selectionTalkButton.setAttribute('aria-pressed','false');selectionTalkButton=null;}
+ if(selectionTalkButton){selectionTalkButton.classList.remove('is-playing','playing');selectionTalkButton.removeAttribute('aria-busy');selectionTalkButton.setAttribute('aria-pressed','false');selectionTalkButton=null;}
  window.speechSynthesis?.cancel();
 }
-function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notice')){
+function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notice'),onDone=null,onBlocked=null){
  // A second tap stops playback without submitting an answer.
  if(control&&selectionTalkButton===control){stopSelectionAudio();return;}
  stopSelectionAudio();
  const serial=selectionAudioRequest;
  selectionTalkButton=control;
- control?.classList.add('is-playing');control?.setAttribute('aria-busy','true');control?.setAttribute('aria-pressed','true');
+ control?.classList.add('is-playing','playing');control?.setAttribute('aria-busy','true');control?.setAttribute('aria-pressed','true');
  const sole=()=>serial===selectionAudioRequest;
- const done=()=>{if(!sole())return;selectionAudio=null;selectionTalkButton=null;control?.classList.remove('is-playing');control?.removeAttribute('aria-busy');control?.setAttribute('aria-pressed','false');};
+ const done=()=>{if(!sole())return;selectionAudio=null;selectionTalkButton=null;control?.classList.remove('is-playing','playing');control?.removeAttribute('aria-busy');control?.setAttribute('aria-pressed','false');};
+ const complete=()=>{if(!sole())return;done();onDone?.();};
  const fallback=()=>{
   if(!sole())return;
-  if(!speech||!window.speechSynthesis||typeof SpeechSynthesisUtterance!=='function'){done();report('语音暂时无法播放，请检查音频来源或设备的朗读设置。');return;}
+  if(!speech||!window.speechSynthesis||typeof SpeechSynthesisUtterance!=='function'){complete();report('语音暂时无法播放，请检查音频来源或设备的朗读设置。');return;}
   try{
    const u=new SpeechSynthesisUtterance(speech);
    u.lang=/[\u3400-\u9fff]/.test(speech)?'zh-CN':'en-US';
    u.rate=.94;
-   u.onend=done;u.onerror=e=>{if(!sole())return;done();if(e.error!=='interrupted'&&e.error!=='canceled')report('语音暂时无法播放，请检查设备音量和朗读设置。');};
+   u.onend=complete;u.onerror=e=>{if(!sole())return;complete();if(e.error!=='interrupted'&&e.error!=='canceled')report('语音暂时无法播放，请检查设备音量和朗读设置。');};
    window.speechSynthesis.speak(u);
-  }catch{done();report('语音暂时无法播放。');}
+  }catch{complete();report('语音暂时无法播放。');}
  };
  if(!audio){fallback();return;}
  let failed=false;
  try{
   const media=new Audio(selectionSource(audio,SELECTION_AUDIO_ASSETS));
-  const unavailable=()=>{if(!sole()||failed)return;failed=true;media.pause();media.onerror=null;media.onended=null;selectionAudio=null;fallback();};
+  const unavailable=error=>{if(!sole()||failed)return;failed=true;media.pause();media.onerror=null;media.onended=null;selectionAudio=null;if(error?.name==='NotAllowedError'&&onBlocked){done();onBlocked();}else fallback();};
   media.preload='auto';
-  media.onended=done;media.onerror=unavailable;selectionAudio=media;
+  media.onended=complete;media.onerror=unavailable;selectionAudio=media;
   const started=media.play();started?.catch(unavailable);
  }catch{fallback();}
 }
@@ -359,7 +477,7 @@ PLAY.selection=()=>{
  const refresh=()=>{
   if(s!==state)return;
   const waiting=images.some(entry=>entry.state==='pending'), failed=images.some(entry=>entry.state==='error');
-  answers.forEach(x=>{x.disabled=state.ended||waiting||failed;});
+  answers.forEach(x=>{x.disabled=state.ended||state.choiceLocked||waiting||failed;});
   status.hidden=state.ended||(!waiting&&!failed);retry.hidden=!failed;
   statusText.textContent=failed?'图片未加载，暂不能作答。':waiting?'正在加载题目图片…':'';
  };
@@ -401,7 +519,7 @@ PLAY.selection=()=>{
   }
   const spoken=model.materialSpeech||model.materialText;
   if(model.materialAudio||spoken){
-   const listen=button('selection-material-listen','',()=>{if(s===state&&!state.ended)selectionPlayAudio(model.materialAudio,spoken,listen);});
+   const listen=button('selection-material-listen','',()=>{if(s===state&&!state.ended)choiceReferenceAudio(listen,model.materialAudio,spoken);});
    listen.setAttribute('aria-label','朗读材料');listen.setAttribute('aria-pressed','false');listen.disabled=state.ended;
    const icon=el('img');icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';listen.append(icon);panel.append(listen);
   }
@@ -416,11 +534,12 @@ PLAY.selection=()=>{
  const list=el('div','selection-options');list.setAttribute('role','group');list.setAttribute('aria-label','作答选项');
  s.order.forEach((i,visibleIndex)=>{
   const item=model.items[i],letter=String.fromCharCode(65+visibleIndex);
-  const card=el('div','selection-card');card.dataset.selected=state.matched.has(i)?'good':state.selectionChoice===i&&state.ended?'bad':'';
+  const card=el('div','selection-card');card.dataset.selected=state.matched.has(i)?'good':state.selectionChoice===i&&state.ended&&!state.choiceRun?'bad':'';
   if(item.image&&!item.text)card.classList.add('selection-image-only');
   if(item.image&&item.text)card.classList.add('selection-mixed');
   const answer=tile('',()=>{
-   if(s!==state||blocked())return;
+   if(s!==state||blocked()||state.choiceLocked)return;
+   if(state.choiceRun){finishReferenceSelection(i,card);return;}
    stopSelectionAudio();
    state.selectionChoice=i;
    if(i===model.answer){state.matched.add(i);finish(true,'答对了！');render();return;}
@@ -443,12 +562,17 @@ PLAY.selection=()=>{
   if(item.audio||spoken){
    const listen=button('selection-listen','',()=>{
     if(s!==state||state.ended)return;
-    selectionPlayAudio(item.audio,spoken,listen);
+    choiceReferenceAudio(listen,item.audio,spoken);
    });
    listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
    icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);
+  }
+  if(state.choiceRun){
+   const sparks=el('span','choice-lab-sparks');sparks.setAttribute('aria-hidden','true');
+   for(let j=0;j<5;j++)sparks.append(el('i'));
+   card.append(sparks);
   }
   list.append(card);
  });

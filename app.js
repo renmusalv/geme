@@ -297,7 +297,7 @@ function openGame(){
  const managed=resolveManagedSkin(d);if(managed)c.skin=managed.index;
  if($('game-skin-upload'))$('game-skin-upload').href='skin-admin.html?game='+encodeURIComponent(d.id);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
- showEditor();$('editor').scrollTop=0;reset();
+ showEditor();$('editor').scrollTop=0;reset();if(s.choiceRun)showEditor();
  if(managed&&window.parent!==window&&skinPreviewParams.get('skinEmbed')==='1'){
   const ticket=skinPreviewParams.get('previewTicket');const report=ok=>window.parent.postMessage({type:'geme-skin-preview',id:managed.id,version:managed.version,ticket,ok},location.origin);
   const srcs=managed.pack?Object.values(managed.pack.assets):[managed.background||managed.frameArt].filter(Boolean);
@@ -435,7 +435,7 @@ $('defaults').onclick=()=>apply({...defaults(d),skinChoice:'platform'},'已恢�
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
 $('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection','find'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||(x.game!==d.id&&!(id==='selection'&&x.game==='reading'))||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(id==='selection'&&x.game==='reading'?migrateReadingChoice(x.config):x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
 }
-$('restart').onclick=()=>reset();
+$('restart').onclick=()=>{const show=Boolean(s?.choiceRun);reset();if(show)showEditor();};
 const bubbleGuideReplay=$('replay-bubble-guide');
 if(bubbleGuideReplay)bubbleGuideReplay.onclick=()=>{if(d&&!isLearning()&&gameIntroCue(d.id))reset(true);};
 $('explain').onclick=()=>{const p=$('explanation');p.hidden=!p.hidden;$('explain').textContent=p.hidden?'看解析':'收起解析';};
@@ -512,8 +512,10 @@ function gameIntroCue(id){
  if(id==='mole')return globalThis.operationGuide?.scripts.mole;
  return '';
 }
-function reset(replayGuide=false){
- globalThis.lessonUI?.clear();stopQuestion();m=resolve(d,c);s=ready();
+function reset(replayGuide=false,resumeChoice=false){
+ globalThis.lessonUI?.clear();stopQuestion();if(typeof prepSelectionRun==='function')prepSelectionRun(resumeChoice);
+ m=resolve(d,c);s=ready();
+ if(d.id==='selection'&&typeof selectionRun!=='undefined'&&selectionRun)s.choiceRun=selectionRun;
  $('explain').hidden=true;$('explain').textContent='看解析';$('explanation').hidden=true;
  const practice=$('replay-bubble-guide');
  if(d.id==='bubble'){prepareBubbleCorrectSound();if(!bubbleVoiceTrial)prepareBubbleWrongSound();}
@@ -530,6 +532,7 @@ function reset(replayGuide=false){
  }
  say(hints[d.id]);
  render();
+ if(s.choiceRun){enterReferenceSelection();return;}
  if(!isLearning()&&(d.id==='mole'||globalThis.labFeedback?.timed()))readQuestionPrompt({automatic:true});
 }
 // One playback ticket per question, tied to the real start/end events.
@@ -557,6 +560,7 @@ function stopQuestionPrompt(){
 }
 function readQuestionPrompt({automatic=false}={}){
  if(!s||s.guide||s.ended)return;
+ if(s.choiceRun){if(!automatic)choiceReferenceAudio($('stage').querySelector('.prompt-audio'),m.promptAudio,m.promptSpeech||c.prompt);return;}
  const stage=$('stage'), text=(stage.dataset.spoken||stage.querySelector('.game-top .prompt-copy')?.textContent||c.prompt||'').trim();
  const gate=d.id==='bubble'&&!s.bubbleWave?.length?'bubble':d.id==='mole'&&!s.running?'mole':'';
  const readyToPlay=(err=false)=>{
@@ -639,7 +643,7 @@ function updateProgress(progress){
  if(!progress)return;
  const lesson=globalThis.lessonUI?.questionProgress();
  const preview=!isLearning()&&!bubbleVoiceTrial&&!skinPreviewParams.has('skinEmbed')&&!document.body.classList.contains('skin-embed');
- const value=lesson??(preview?'1/1':'');
+ const value=lesson??(s.choiceRun?s.choiceRun.completed+'/'+selectionReferenceIds.length:preview?'1/1':'');
  progress.hidden=!value;
  progress.textContent=value;
  if(value)progress.setAttribute('aria-label',(lesson?'学习':'试玩')+'题目进度：'+value);

@@ -67,7 +67,7 @@
  function showVerdict(outcome){
   if(!s.ended||overlay)return;
   if(globalThis.labFeedback){
-   overlay=globalThis.labFeedback.show(stage,{outcome,timedOut:s.labTimeout===true,explanation:c.explanation,answers:()=>buildBubbleRecap(),action:()=>run?continueLesson():reset(),actionText:run?(run.index+1===run.deck.length?'完成':'继续'):'重玩',streak:outcome.showStreak?()=>badge(outcome):null});
+   overlay=globalThis.labFeedback.show(stage,{outcome,timedOut:s.labTimeout===true,explanation:c.explanation,answers:()=>buildBubbleRecap(),action:()=>run?continueLesson():s.choiceRun?stepReferenceChoice():reset(),actionText:run?(run.index+1===run.deck.length?'完成':'继续'):s.choiceRun?'继续':'重玩',streak:outcome.showStreak?()=>badge(outcome):null});
    return;
   }
   const graded=outcome.tone==='correct',warm=outcome.tone==='wrong'||outcome.tone==='corrected';
@@ -118,7 +118,7 @@
    if(track())globalThis.gameDataBoard?.finish(d.id,won,wasMistake);
    lesson.streak=outcome.streak;lesson.results.push(outcome.tone);lesson.resultIndex=lesson.index;
    after(()=>showVerdict(outcome),motion.matches?0:520);
-  }else if(!lesson)after(()=>showVerdict(lessonOutcome(0,won,wasMistake,graded)),motion.matches?0:470);
+  }else if(!lesson)after(()=>showVerdict(lessonOutcome(0,won,wasMistake,graded)),motion.matches||s.choiceRun?0:470);
  }
  function open(restart=false){
   if(run)return;
