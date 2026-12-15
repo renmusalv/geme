@@ -258,6 +258,7 @@
   if(streak){const adorn=streak();if(adorn){adorn.classList.add('lf-existing-streak');rail.append(adorn);}}
   const recap=!preview?answers?.():null;if(recap)wrapper.append(recap);
   wrapper.append(rail);stage.classList.add('has-verdict');stage.append(wrapper);
+  const releaseChoiceFit=globalThis.fitSelectionVerdict?.(stage,rail);
   if(voiceEnabled)voiceTimer=setTimeout(playVoice,matchMedia('(prefers-reduced-motion: reduce)').matches?0:350+film.voiceDelay);
   if(!preview&&!repaint&&ok&&showReward){balance+=5;const el=stage.querySelector('.lf-balance');if(el)el.textContent=balance;}
   let review=null, auto=0, closing=0, moved=[], closed=false, previewInert=[];
@@ -300,7 +301,7 @@
    const finish=()=>{if(review===old)review=null;old.remove();schedule();};
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)finish();else closing=setTimeout(finish,340);
   }
-  current={isPreview:preview,refresh:()=>show(stage,{...args,repaint:true}),cleanup(){closed=true;cancelVoice();clearTimeout(ipTimer);clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
+  current={isPreview:preview,refresh:()=>show(stage,{...args,repaint:true}),cleanup(){closed=true;releaseChoiceFit?.();cancelVoice();clearTimeout(ipTimer);clearTimeout(auto);clearTimeout(closing);for(const [el,v] of [...moved,...previewInert])el.inert=v;wrapper.remove();stage.classList.remove('has-verdict');}};
   if(!preview) (p.next?next:!openButton.hidden?openButton:stage).focus({preventScroll:true});
   schedule();return wrapper;
  }

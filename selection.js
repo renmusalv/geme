@@ -262,11 +262,11 @@ function playChoiceStars(card){
  spark.setAttribute('aria-hidden','true');
  for(let i=0;i<9;i++)spark.append(el('i'));
  stage.append(spark);
- after(()=>spark.remove(),455);
+ after(()=>spark.remove(),365);
 }
 // Match the reference's two beats: the card sinks into its base, then
 // springs up as the correct state and its stars appear.
-const CHOICE_CORRECT_PRESS_MS=300;
+const CHOICE_CORRECT_PRESS_MS=333, CHOICE_SHRINK_BEAT_MS=355;
 function pressCorrectChoice(card){
  card.dataset.phase='press-correct';
  const target=card.querySelector('.selection-answer');
@@ -280,9 +280,38 @@ function pressCorrectChoice(card){
 }
 function revealCorrectChoice(card){
  if(!card||!choiceMotion())return;
- card.dataset.phase='correct';
  playChoiceStars(card);
+ card.dataset.phase='correct';
 }
+// Fit the material and answers together above the fixed feedback rail.
+globalThis.fitSelectionVerdict=(stage,rail)=>{
+ const board=stage.querySelector('.selection-board');
+ if(!board||stage.dataset.game!=='selection')return;
+ board.classList.add('choice-verdict-measure');
+ const content=[...board.children].filter(el=>!el.hidden&&!el.classList.contains('selection-media-warning'));
+ const measure=()=>{
+  if(!board.isConnected||!rail.isConnected)return;
+  const box=board.getBoundingClientRect();
+  if(!box.height||!board.offsetHeight)return;
+  const scaleNow=box.height/board.offsetHeight;
+  const stageBox=stage.getBoundingClientRect();
+  const stageScale=stageBox.height/stage.offsetHeight||1;
+  const deckDepth=Math.max(1,...content.map(el=>(el.getBoundingClientRect().bottom-box.top)/scaleNow+board.scrollTop));
+  const railTop=stageBox.top+(stage.clientTop+rail.offsetTop)*stageScale;
+  const available=Math.max(1,(railTop-box.top)/stageScale-Math.max(8,stage.clientWidth*.014));
+  const maxScale=matchMedia('(max-width:570px) and (orientation:portrait)').matches?.94:.88;
+  const fit=Math.min(maxScale,Math.max(.64,available/deckDepth));
+  const view=available/fit;
+  board.style.setProperty('--choice-verdict-scale',String(fit));
+  board.style.setProperty('--choice-verdict-view',view+'px');
+  board.classList.add('choice-verdict-fit');
+  if(deckDepth<=view+1)board.scrollTop=0;
+ };
+ measure();
+ const observer=new ResizeObserver(measure);
+ observer.observe(stage);for(const child of content)observer.observe(child);
+ return ()=>{observer.disconnect();board.classList.remove('choice-verdict-fit','choice-verdict-measure');};
+};
 function finishReferenceSelection(index,card=null){
  const state=s,run=state.choiceRun;
  if(!run||state.choiceLocked||state.ended)return;
@@ -305,7 +334,7 @@ function finishReferenceSelection(index,card=null){
  after(()=>{
   card.dataset.selected=correct?'good':'bad';
   if(correct)revealCorrectChoice(card);else card.dataset.phase='wrong';
-  after(finishChoice,correct?460:300);
+  after(finishChoice,correct?CHOICE_SHRINK_BEAT_MS:300);
  },correct?CHOICE_CORRECT_PRESS_MS:260);
 }
 
@@ -658,12 +687,17 @@ PLAY.selection=()=>{
     const commit=()=>{
      if(s!==state||state.ended)return;
      state.matched.add(i);finish(true,'答对了！');render();
-     revealCorrectChoice($('stage').querySelector('.selection-card[data-selected="good"]'));
+
     };
     if(!choiceMotion()){commit();return;}
     state.choiceLocked=true;stopQuestionPrompt();globalThis.labFeedback?.stopTimer();
     list.querySelectorAll('.selection-answer').forEach(b=>b.disabled=true);
-    pressCorrectChoice(card);after(commit,CHOICE_CORRECT_PRESS_MS);
+    pressCorrectChoice(card);
+    after(()=>{
+     if(s!==state||state.ended)return;
+     card.dataset.selected='good';revealCorrectChoice(card);
+     after(commit,CHOICE_SHRINK_BEAT_MS);
+    },CHOICE_CORRECT_PRESS_MS);
     return;
    }
    if(c.retry)state.hadMistake=true;else mistake('这个答案不对。');

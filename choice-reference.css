@@ -200,33 +200,34 @@
 .stage[data-game="selection"] .selection-card[data-phase="press"]{animation:choice-lab-press .24s ease-out both}
 @keyframes choice-lab-press{0%,100%{translate:0 0}28%,48%{translate:0 var(--choice-opt-depth,6px);box-shadow:inset 0 0 0 2px #cee7ff}}
 /* Push the raised card into its base, hold, then rebound into green. */
-.stage[data-game="selection"] .selection-card[data-phase="press-correct"]{z-index:1;animation:choice-correct-press .3s ease-out both}
+.stage[data-game="selection"] .selection-card[data-phase="press-correct"]{z-index:1;animation:choice-correct-press .333s ease-out both}
 @keyframes choice-correct-press{
  0%{translate:0 0;box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 var(--choice-opt-depth) #cee7ff}
- 35%,100%{translate:0 var(--choice-opt-depth);box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 0 #cee7ff}
+ 30%,64%{translate:0 var(--choice-opt-depth);box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 0 #cee7ff}
+ 94%,100%{translate:0 0;box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 var(--choice-opt-depth) #cee7ff}
 }
 .stage[data-game="selection"] .selection-card[data-phase="press-correct"] .selection-answer{position:relative}
 .choice-lab-tap-ring{
  position:absolute;z-index:2;width:clamp(36px,7.3cqw,112px);aspect-ratio:1;border-radius:50%;pointer-events:none;
  border:clamp(2px,.26cqw,4px) solid #ffdf87;background:#fff2a10d;
  box-shadow:inset 0 0 0 clamp(1px,.17cqw,3px) #fff7cd;
- animation:choice-correct-ring .3s ease-out both;
+ animation:choice-correct-ring .333s ease-out both;
 }
 @keyframes choice-correct-ring{
  0%{opacity:0;transform:translate(-50%,-50%) scale(.25)}
  20%{opacity:.94}
  100%{opacity:0;transform:translate(-50%,-50%) scale(1)}
 }
-.stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .43s both}
+.stage[data-game="selection"] .selection-card[data-phase="correct"]{z-index:1;animation:choice-lab-hop .32s both}
 @keyframes choice-lab-hop{
- 0%{translate:0 var(--choice-opt-depth);box-shadow:inset 0 0 0 var(--choice-opt-border) #cee7ff,0 0 #cee7ff;animation-timing-function:cubic-bezier(.16,.68,.35,1)}
- 30%{translate:0 -.85cqw;animation-timing-function:ease-in-out}
+ 0%{translate:0 0;animation-timing-function:cubic-bezier(.16,.68,.35,1)}
+ 38%{translate:0 -1.3cqw;animation-timing-function:ease-in-out}
  58%{translate:0 .25cqw;animation-timing-function:ease-in-out}
  80%{translate:0 -.12cqw}
  100%{translate:0 0}
 }
 .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{
- animation:choice-correct-check-in .23s cubic-bezier(.2,.75,.25,1) both;
+ animation:choice-correct-check-in .19s cubic-bezier(.2,.75,.25,1) both;
 }
 @keyframes choice-correct-check-in{
  0%{transform:translate(-50%,-50%) scale(.18)}
@@ -240,7 +241,7 @@
  position:absolute;top:0;left:var(--star-x);width:calc(var(--star-size) * var(--cu));aspect-ratio:1;
  opacity:0;background:var(--star-color,#ffe049);
  clip-path:polygon(50% 0,64% 31%,100% 50%,67% 65%,50% 100%,34% 67%,0 50%,33% 34%);
- animation:choice-lab-spark .37s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
+ animation:choice-lab-spark .315s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
 }
 .choice-lab-sparks i:nth-child(1){--star-x:3%;--star-size:15;--star-rise:.65;--star-tilt:-25deg;--star-delay:32ms}
 .choice-lab-sparks i:nth-child(2){--star-x:12%;--star-size:22;--star-rise:.91;--star-tilt:-14deg;--star-color:#fff1a5;--star-delay:14ms}
@@ -252,10 +253,35 @@
 .choice-lab-sparks i:nth-child(8){--star-x:67%;--star-size:23;--star-rise:.73;--star-tilt:-12deg;--star-color:#fff5b9;--star-delay:16ms}
 .choice-lab-sparks i:nth-child(9){--star-x:77%;--star-size:33;--star-rise:.6;--star-tilt:21deg;--star-delay:28ms}
 @keyframes choice-lab-spark{
- 0%{opacity:0;transform:translate(-50%,10%) rotate(var(--star-tilt)) scale(.3)}
+ 0%{opacity:0;transform:translate(-50%,calc(-9 * var(--cu))) rotate(var(--star-tilt)) scale(.3)}
  32%{opacity:1;transform:translate(-50%,calc(-28 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(1.06)}
  62%{opacity:1;transform:translate(-50%,calc(-42 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.98)}
  100%{opacity:0;transform:translate(-50%,calc(-63 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.74)}
+}
+/* Scale the complete deck as one layer, leaving the nav and result rail fixed. */
+#stage.stage[data-game="selection"] .selection-board{
+ transform-origin:50% 0;transition:scale .22s cubic-bezier(.22,.76,.26,1);
+}
+#stage.stage[data-game="selection"] .selection-board.choice-verdict-fit{
+ scale:var(--choice-verdict-scale,1);
+}
+#stage.stage[data-game="selection"] .selection-board.choice-verdict-fit{
+ animation:choice-fit-viewport .22s step-end forwards;
+}
+/* Keep the narrow portrait split intact; the material scrolls inside its frame. */
+@media(max-width:570px) and (orientation:portrait){
+ #stage.stage[data-game="selection"] .selection-board.choice-verdict-measure[data-layout="split"] .selection-material{
+  grid-template-columns:minmax(0,1fr);
+ }
+ #stage.stage[data-game="selection"] .selection-board.choice-verdict-measure[data-layout="split"] .selection-material-text{
+  max-height:calc(220 * var(--cu));
+ }
+}
+@keyframes choice-fit-viewport{
+ to{max-height:var(--choice-verdict-view);padding-bottom:0}
+}
+#stage.stage[data-game="selection"]:has(.choice-verdict-fit) .lf-result{
+ animation-delay:.125s;
 }
 .choice-lab-finish{position:absolute;z-index:9;inset:0;display:grid;place-items:center;background:#0b392c80}
 .choice-lab-finish-card{background:#fffdf0;color:#294d31;text-align:center;padding:2.16cqw 4.1cqw;border-radius:2.62cqw;font-size:clamp(13px,1.88cqw,32px);box-shadow:0 1.37cqw 3.42cqw #05291c48}
@@ -264,6 +290,18 @@
 .choice-lab-finish-card button{padding:.91cqw 1.54cqw;margin:0 .23cqw;border:0;border-radius:1.08cqw;background:#fcda00;color:#544300;font-weight:750;min-height:38px}
 .choice-lab-finish-card .choice-finish-back{background:#e4f2df;color:#316031}
 @media(prefers-reduced-motion:reduce){
+ #stage.stage[data-game="selection"] .selection-board{transition:none}
+ #stage.stage[data-game="selection"] .selection-board.choice-verdict-fit{animation:none;max-height:var(--choice-verdict-view);padding-bottom:0}
  .stage[data-game="selection"] :is(.choice-lab-prompt-enter,.selection-material,.choice-lab-enter .selection-card,.choice-lab-enter .selection-material > *,.selection-card[data-phase],.choice-lab-sparks i,.choice-lab-tap-ring),
  .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{animation:none!important}
+}
+
+/* The feedback character must stay with the rail, not cover the answer row. */
+#stage.stage[data-game="selection"] .lf-result :is(.lf-celebration,.lf-simple-feedback){
+ transform-origin:left bottom;
+ scale:.44;
+}
+#stage.stage[data-game="selection"] .lf-result .lf-celebration.lf-video-ip{
+ width:calc(var(--lf-unit) * 206);
+ scale:1;
 }
