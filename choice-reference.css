@@ -236,13 +236,13 @@
 }
 .stage[data-game="selection"] .selection-card[data-phase="wrong"]{animation:choice-lab-wobble .28s ease-out both}
 /* Reference clip: gold and cream stars fan out in a shallow arc, then float away. */
-.choice-lab-sparks{position:absolute;z-index:6;height:0;pointer-events:none}
+.choice-lab-sparks{position:absolute;z-index:12;height:0;pointer-events:none}
 .choice-lab-sparks i{
- position:absolute;top:0;left:var(--star-x);width:calc(var(--star-size) * var(--cu));aspect-ratio:1;
- opacity:0;background:var(--star-color,#ffe049);
- clip-path:polygon(50% 0,64% 31%,100% 50%,67% 65%,50% 100%,34% 67%,0 50%,33% 34%);
- animation:choice-lab-spark .315s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
+ position:absolute;top:0;left:var(--star-x);width:clamp(13px,calc(var(--star-size) * var(--cu) * 1.35),34px);aspect-ratio:1;
+ opacity:0;animation:choice-lab-spark .66s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
 }
+.choice-lab-sparks svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px #51260090)}
+.choice-lab-sparks path{fill:var(--star-color,#ffc529);stroke:#fff5bf;stroke-width:2.6;stroke-linejoin:round}
 .choice-lab-sparks i:nth-child(1){--star-x:3%;--star-size:15;--star-rise:.65;--star-tilt:-25deg;--star-delay:32ms}
 .choice-lab-sparks i:nth-child(2){--star-x:12%;--star-size:22;--star-rise:.91;--star-tilt:-14deg;--star-color:#fff1a5;--star-delay:14ms}
 .choice-lab-sparks i:nth-child(3){--star-x:22%;--star-size:30;--star-rise:.83;--star-tilt:16deg;--star-delay:32ms}
@@ -254,8 +254,8 @@
 .choice-lab-sparks i:nth-child(9){--star-x:77%;--star-size:33;--star-rise:.6;--star-tilt:21deg;--star-delay:28ms}
 @keyframes choice-lab-spark{
  0%{opacity:0;transform:translate(-50%,calc(-9 * var(--cu))) rotate(var(--star-tilt)) scale(.3)}
- 32%{opacity:1;transform:translate(-50%,calc(-28 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(1.06)}
- 62%{opacity:1;transform:translate(-50%,calc(-42 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.98)}
+ 19%{opacity:1;transform:translate(-50%,calc(-28 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(1.06)}
+ 73%{opacity:1;transform:translate(-50%,calc(-42 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.98)}
  100%{opacity:0;transform:translate(-50%,calc(-63 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.74)}
 }
 /* Scale the complete deck as one layer, leaving the nav and result rail fixed. */

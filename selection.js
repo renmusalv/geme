@@ -305,24 +305,33 @@ function selectedOptionVoice(index,card,correct,commit=null){
  }else onVoiceDone();
  return ()=>{visibleReady=true;finish();};
 }
-const CHOICE_STARS_STILL_MS=440;
+// Keep the stars in the foreground for an entire visual beat before the verdict.
+const CHOICE_STARS_MS=720,CHOICE_STARS_STILL_MS=620;
 function playChoiceStars(card){
- if(!card)return;
- const stage=$('stage'),bounds=stage.getBoundingClientRect(),target=card.getBoundingClientRect();
- const xScale=bounds.width/(stage.offsetWidth||bounds.width),yScale=bounds.height/(stage.offsetHeight||bounds.height);
- if(!xScale||!yScale)return;
+ if(!card?.isConnected)return;
+ const stage=$('stage'),bounds=stage.getBoundingClientRect();
+ const target=(card.querySelector('.selection-answer')||card).getBoundingClientRect();
+ const sx=bounds.width/stage.offsetWidth,sy=bounds.height/stage.offsetHeight;
+ if(!sx||!sy||!target.width)return;
  const spark=el('span','choice-lab-sparks');
- spark.style.left=((target.left-bounds.left)/xScale-stage.clientLeft)+'px';
- spark.style.top=((target.top-bounds.top)/yScale-stage.clientTop)+'px';
- spark.style.width=(target.width/xScale)+'px';
+ const top=Math.max(34,(target.top-bounds.top)/sy-stage.clientTop-4);
+ spark.style.left=((target.left-bounds.left)/sx-stage.clientLeft)+'px';
+ spark.style.top=top+'px';
+ spark.style.width=(target.width/sx)+'px';
  spark.setAttribute('aria-hidden','true');
- for(let i=0;i<9;i++)spark.append(el('i'));
+ const ns='http://www.w3.org/2000/svg';
+ for(let i=0;i<9;i++){
+  const piece=el('i'),svg=document.createElementNS(ns,'svg'),shape=document.createElementNS(ns,'path');
+  svg.setAttribute('viewBox','0 0 36 36');svg.setAttribute('focusable','false');
+  shape.setAttribute('d','M18 2 22.6 12 33.5 13.4 25.6 21.1 27.4 32 18 27 8.6 32 10.4 21.1 2.5 13.4 13.4 12Z');
+  svg.append(shape);piece.append(svg);spark.append(piece);
+ }
  stage.append(spark);
- after(()=>spark.remove(),choiceMotion()?365:CHOICE_STARS_STILL_MS);
+ after(()=>spark.remove(),choiceMotion()?CHOICE_STARS_MS:CHOICE_STARS_STILL_MS);
 }
 // Match the reference's two beats: the card sinks into its base, then
 // springs up as the correct state and its stars appear.
-const CHOICE_CORRECT_PRESS_MS=333, CHOICE_SHRINK_BEAT_MS=355;
+const CHOICE_CORRECT_PRESS_MS=333, CHOICE_SHRINK_BEAT_MS=CHOICE_STARS_MS;
 function pressCorrectChoice(card){
  card.dataset.phase='press-correct';
  const target=card.querySelector('.selection-answer');
