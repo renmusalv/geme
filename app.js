@@ -580,7 +580,7 @@ function readQuestionPrompt({automatic=false}={}){
  const customSelection=d.id==='selection'&&(m.promptAudio||m.promptSpeech);
  const spoken=customSelection?(m.promptSpeech||text):text;
  const useDogClip=d.id==='bubble'&&!bubbleVoiceTrial&&text===dogPrompt;
- const source=d.id==='selection'&&m.promptAudio?selectionSource(m.promptAudio,SELECTION_AUDIO_ASSETS):
+ const source=d.id==='selection'?selectionVoiceSource(m.promptAudio,spoken):
   useDogClip?siteAsset(dogPromptAsset):d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):'';
  if(!source&&!spoken){readyToPlay();return;}
  stopChoiceAudio();bubbleVoice()?.stop();
@@ -604,11 +604,11 @@ function readQuestionPrompt({automatic=false}={}){
    if(chickForest()||spoken===referencePromptText)u.rate=.86;
    const voices=window.speechSynthesis.getVoices?.()||[];
    const voice=voices.find(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase());
-   if(voice)u.voice=voice;
+   if(d.id==='selection')selectionSpeechVoice(u,spoken);else if(voice)u.voice=voice;
    ticket.cleanup=()=>{u.onstart=u.onend=u.onerror=null;window.speechSynthesis.cancel();};
    u.onstart=()=>markPlaying(Math.max(10000,[...spoken].length*680+5500));
    u.onend=()=>done();u.onerror=()=>done(true);
-   watch(()=>done(true),2500);window.speechSynthesis.speak(u);
+   watch(()=>done(true),d.id==='selection'?4000:2500);if(d.id==='selection')window.speechSynthesis.resume();window.speechSynthesis.speak(u);
   }catch{done(true);}
  };
  if(!source){system();return;}

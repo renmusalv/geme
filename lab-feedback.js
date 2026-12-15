@@ -4,7 +4,8 @@
  const types=['correct','wrong','timeout','partial','simple','lettering'];
  const labels=['回答正确','回答错误','答题超时','部分答错','简单反馈','花字反馈'];
  const names=Object.fromEntries(types.map((k,i)=>[k,labels[i]]));
- const defaults=()=>({timer:false,duration:60,progress:true,progressStyle:'numeric',text:true,voice:true,currency:false,currencyType:'gem',hint:false,layout:'sheet',variant:'correct',profiles:Object.fromEntries(types.map(k=>[k,{ip:true,reward:['correct','simple','lettering'].includes(k),explain:k!=='timeout',next:true}])),pack:{}});
+ const defaults=()=>({timer:false,duration:60,progress:true,progressStyle:'numeric',progressPosition:'left',text:true,voice:true,currency:false,currencyType:'gem',hint:false,layout:'sheet',variant:'correct',profiles:Object.fromEntries(types.map(k=>[k,{ip:true,reward:['correct','simple','lettering'].includes(k),explain:k!=='timeout',next:true}])),pack:{}});
+ let progressObserver=null;
  let cfg=defaults(),draft=defaults(), balance=1000, timer=null, current=null, hud=null, status='',uploadToken=0;
 
  // Keep the original speech separate from question narration and tap sounds.
@@ -65,7 +66,7 @@
   try {
    const saved=JSON.parse(localStorage.getItem(key)||'null');if(!saved)return d;
    for(const k of ['timer','progress','text','voice','currency','hint'])if(typeof saved[k]==='boolean')d[k]=saved[k];
-   for(const [k,values] of Object.entries({progressStyle:['numeric','treasure'],currencyType:Object.keys(currencyNames),layout:['sheet','dialog'],variant:types}))if(values.includes(saved[k]))d[k]=saved[k];
+   for(const [k,values] of Object.entries({progressStyle:['numeric','treasure'],progressPosition:['left','right'],currencyType:Object.keys(currencyNames),layout:['sheet','dialog'],variant:types}))if(values.includes(saved[k]))d[k]=saved[k];
    if(Number.isInteger(saved.duration)&&saved.duration>0&&saved.duration<=5999)d.duration=saved.duration;
    for(const k of types)for(const f of ['ip','reward','explain','next'])if(typeof saved.profiles?.[k]?.[f]==='boolean')d.profiles[k][f]=saved.profiles[k][f];
    for(const k of types.slice(0,4))if(validData(saved.pack?.[k]))d.pack[k]=saved.pack[k];
@@ -92,12 +93,17 @@
  }
  function decorate(head,prompt,copy,listen,progress,state,hint,details,hooks){
   hud={args:[head,prompt,copy,listen,progress,state,hint,details,hooks],head,state,hooks};
-  head.querySelectorAll('.lf-nav-left,.lf-nav-right').forEach(n=>n.remove());
+  progressObserver?.disconnect();progressObserver=null;
+  head.querySelectorAll('.lf-nav-left,.lf-nav-right,.lf-nav-progress').forEach(n=>n.remove());
+  delete head.dataset.lfProgressPosition;
+  for(const prop of ['--lf-progress-center','--lf-progress-width','--lf-progress-reserve'])head.style.removeProperty(prop);
   if(state.guide)return;
   hooks?.progress();
   copy.hidden=!cfg.text;listen.hidden=!cfg.voice;prompt.hidden=!cfg.text&&!cfg.voice;
   if(!cfg.progress)progress.hidden=true;
   const left=node('div','lf-nav-left'),right=node('div','lf-nav-right');
+  const rightAligned=cfg.progress&&cfg.progressPosition==='right';
+  const progressDock=rightAligned?node('div','lf-nav-progress'):left;
   if(cfg.timer){
    const badge=node('span','lf-pill lf-clock'),count=node('span','lf-clock-value',formatCount(timer?.state===state?Math.max(0,Math.ceil((timer.end-Date.now())/1000)):state.labTimeout?0:state.labRemaining??cfg.duration));
    badge.setAttribute('role','timer');badge.setAttribute('aria-label','倒计时');badge.append(img('d8f0f.svg'),count);left.append(badge);
@@ -119,7 +125,7 @@
    toggle.setAttribute('aria-controls',track.id);toggle.setAttribute('aria-label','展开答题进度');toggle.setAttribute('aria-expanded','false');
    close.setAttribute('aria-label','收起答题进度');
    function setOpen(on){track.hidden=!on;toggle.setAttribute('aria-expanded',String(on));toggle.setAttribute('aria-label',(on?'收起':'展开')+'答题进度');dock.classList.toggle('open',on);if(on){const s=slots.children[details.index];if(s)slots.scrollLeft=Math.max(0,s.offsetLeft-slots.clientWidth/2);}}
-   toggle.append(img('progress-ring.svg','lf-ring'),img('progress-chest.svg'));close.append(img('progress-collapse.svg'));track.append(slots,close);dock.append(track,toggle);left.append(dock);
+   toggle.append(img('progress-ring.svg','lf-ring'),img('progress-chest.svg'));close.append(img('progress-collapse.svg'));track.append(slots,close);dock.append(track,toggle);progressDock.append(dock);
   }
   if(cfg.currency){
    const pill=node('span','lf-pill lf-currency');pill.setAttribute('aria-label',currencyNames[cfg.currencyType]);
@@ -130,7 +136,30 @@
   }
   if(left.children.length)head.append(left);
   if(right.children.length)head.append(right);
-  head.classList.toggle('lf-has-tools',Boolean(left.children.length||right.children.length));
+  if(rightAligned&&progressDock.children.length)head.append(progressDock);
+  head.classList.toggle('lf-has-tools',Boolean(left.children.length||right.children.length||(rightAligned&&progressDock.children.length)));
+  if(rightAligned){
+   const indicator=progressDock.children.length?progressDock:progress;
+   head.dataset.lfProgressPosition='right';
+   const position=()=>{
+    if(!head.isConnected||indicator.hidden)return;
+    const base=head.getBoundingClientRect(),label=(prompt.hidden?head.querySelector('.figma-nav'):prompt)?.getBoundingClientRect();
+    if(!base.width||!label)return;
+    const scale=base.width/(head.offsetWidth||base.width);
+    const width=indicator.getBoundingClientRect().width/scale;
+    const center=(label.top+label.height/2-base.top)/scale;
+    const flank=right.isConnected?right.getBoundingClientRect():null;
+    const reserve=width+(flank&&Math.abs((flank.top+flank.height/2-base.top)/scale-center)<32?flank.width/scale:0);
+    head.style.setProperty('--lf-progress-center',center.toFixed(2)+'px');
+    head.style.setProperty('--lf-progress-width',width.toFixed(2)+'px');
+    head.style.setProperty('--lf-progress-reserve',reserve.toFixed(2)+'px');
+   };
+   position();
+   if(typeof ResizeObserver==='function'){
+    progressObserver=new ResizeObserver(position);
+    for(const el of [head,prompt,indicator,...(right.isConnected?[right]:[])])progressObserver.observe(el);
+   }
+  }
  }
  function clear(){
   if(!current)return;
@@ -318,7 +347,7 @@
     const l=node('label','lf-field','时长'),n=node('input');n.type='number';n.min=1;n.max=5999;n.step=1;n.value=draft.duration;
     n.onchange=()=>{draft.duration=Math.max(1,Math.min(5999,Math.round(Number(n.value)||60)));n.value=draft.duration;save();};l.append(n,node('span','','秒'));
     row(check('倒计时',draft.timer,v=>set('timer',v)),l);
-    row(check('答题进度',draft.progress,v=>set('progress',v)),choice('样式',[['numeric','数字'],['treasure','收集宝箱']],draft.progressStyle,v=>set('progressStyle',v)));
+    row(check('答题进度',draft.progress,v=>set('progress',v)),choice('样式',[['numeric','数字'],['treasure','收集宝箱']],draft.progressStyle,v=>set('progressStyle',v)),choice('位置',[['left','靠左'],['right','靠右']],draft.progressPosition,v=>set('progressPosition',v)));
     row(check('题干文字',draft.text,v=>set('text',v)),check('题干语音',draft.voice,v=>set('voice',v)));
     row(check('虚拟货币',draft.currency,v=>set('currency',v)),choice('类别',Object.entries(currencyNames),draft.currencyType,v=>set('currencyType',v)));
     row(check('解题思路',draft.hint,v=>set('hint',v)));

@@ -332,3 +332,36 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 @media(max-width:570px) and (orientation:portrait){
  #stage .lf-celebration.lf-video-ip.lf-wrong-video{width:calc(var(--lf-unit) * 410)}
 }
+
+
+/* Default left keeps existing coordinates. Right shares the question's center line. */
+#stage.stage[data-game] > .game-top[data-lf-progress-position="right"]{
+ --lf-progress-edge:6.264%;
+}
+#stage.stage[data-game] > .game-top[data-lf-progress-position="right"] > :is(.progress:not([hidden]),.lf-nav-progress){
+ position:absolute;inset:var(--lf-progress-center,7cqw) var(--lf-progress-edge) auto auto;
+ transform:translateY(-50%);margin:0;z-index:6;
+}
+#stage.stage[data-game] > .game-top[data-lf-progress-position="right"] > .lf-nav-progress{pointer-events:auto}
+#stage .lf-nav-progress .lf-treasure{width:calc(var(--lf-unit) * 80)}
+#stage .lf-nav-progress .lf-chest{left:0}
+#stage .lf-nav-progress .lf-treasure-panel{
+ left:auto;right:0;flex-direction:row-reverse;
+ padding:calc(var(--lf-unit) * 12) calc(var(--lf-unit) * 101) calc(var(--lf-unit) * 12) calc(var(--lf-unit) * 12);
+ animation:none;
+}
+#stage.stage[data-game] > .game-top[data-lf-progress-position="right"] > .prompt{
+ max-width:min(67%,max(37%,calc(100% - 2 * (var(--lf-progress-edge) + var(--lf-progress-reserve,0px) + 8px))));
+}
+@media (min-width:571px), (orientation:landscape){
+ #stage.stage[data-game] > .game-top[data-lf-progress-position="right"] > .lf-nav-right{
+  right:calc(var(--lf-progress-edge) + var(--lf-progress-width,0px) + .8cqw);
+ }
+}
+@media(max-width:570px) and (orientation:portrait){
+ #stage.stage[data-game] > .game-top[data-lf-progress-position="right"]{--lf-progress-edge:4%}
+ #stage.stage[data-game] > .game-top[data-lf-progress-position="right"] > .prompt{
+  max-width:min(76%,max(39%,calc(100% - 2 * (var(--lf-progress-edge) + var(--lf-progress-width,0px) + 5px))));
+ }
+}
+#lab-shared .lf-settings-panel[data-mode=nav] .lf-settings-row:has(> .lf-field:nth-child(3)){flex-wrap:wrap}

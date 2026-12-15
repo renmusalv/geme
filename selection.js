@@ -97,6 +97,30 @@ function selectionSource(source,assets){
  return selectionAsset(file);
 }
 
+// Use verified recordings for exact matches, including the editable story example.
+const choiceVoiceKey=words=>String(words||'').normalize('NFKC').replace(/[\s，。！？；、,.!?;：:]/gu,'');
+const choiceOfflineVoices=new Map([
+ ['臭鼬遇到危险时会做什么？','question'],['小熊把伞借给了谁？','q2'],['哪幅图讲的是狐假虎威？','q4'],
+ ['向敌人喷出臭气','option-a'],['展示漂亮的尾巴','option-b'],
+ ['小熊','bear'],['小兔','rabbit'],['小猫','cat'],['小狗','dog'],
+ ['放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞借给了小兔，自己跑到了屋檐下躲雨。','story-custom'],
+ ['放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。','q2-material']
+].map(([text,file])=>[choiceVoiceKey(text),file]));
+function selectionVoiceSource(audio,words){
+ if(audio)return selectionSource(audio,SELECTION_AUDIO_ASSETS);
+ const known=choiceOfflineVoices.get(choiceVoiceKey(words));
+ return known?'choice-voice-'+known+'.mp3':'';
+}
+function selectionSpeechVoice(utterance,words){
+ utterance.lang=/[\u3400-\u9fff]/.test(words)?'zh-CN':'en-US';
+ const target=utterance.lang.toLowerCase().split('-');
+ const voices=window.speechSynthesis?.getVoices?.()||[];
+ const locale=v=>v.lang.replace(/_/g,'-').toLowerCase();
+ const local=voices.filter(v=>v.localService);
+ const lang=[...local,...voices];
+ const preferred=lang.find(v=>locale(v)===utterance.lang.toLowerCase())||lang.find(v=>locale(v).split('-')[0]===target[0]);
+ if(preferred)utterance.voice=preferred;
+}
 const selectionReferenceIds=['skunk','story','fox'];
 let selectionRun=null;
 const choiceMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -232,7 +256,7 @@ function finishReferenceSelection(index,card=null){
  },260);
 }
 
-let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null,selectionAutomatic=false,selectionVoiceWatch=0;
+let selectionAudioRequest=0,selectionAudio=null,selectionSpeech=null,selectionTalkButton=null,selectionAutomatic=false,selectionVoiceWatch=0;
 function setSelectionSpeaker(control,active=false,pending=false){
  if(!control)return;
  control.classList.toggle('playing',active);control.classList.toggle('is-playing',active);
@@ -243,7 +267,7 @@ function stopSelectionAudio(){
  selectionAudioRequest++;clearTimeout(selectionVoiceWatch);selectionAutomatic=false;
  if(selectionAudio){const x=selectionAudio;selectionAudio=null;x.onplaying=x.onended=x.onerror=null;try{x.pause();x.removeAttribute('src');x.load();}catch{}}
  setSelectionSpeaker(selectionTalkButton);selectionTalkButton=null;
- window.speechSynthesis?.cancel();
+ if(selectionSpeech){const u=selectionSpeech;selectionSpeech=null;u.onstart=u.onend=u.onerror=null;window.speechSynthesis?.cancel();}
 }
 function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notice'),onDone=null,onBlocked=null){
  // A second tap stops playback without submitting an answer.
@@ -254,24 +278,25 @@ function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notic
  setSelectionSpeaker(control,false,true);
  const sole=()=>serial===selectionAudioRequest;
  const playing=()=>{if(sole()){clearTimeout(selectionVoiceWatch);setSelectionSpeaker(control,true);}};
- const done=()=>{if(!sole())return;clearTimeout(selectionVoiceWatch);selectionAudio=null;selectionTalkButton=null;selectionAutomatic=false;setSelectionSpeaker(control);};
+ const done=()=>{if(!sole())return;clearTimeout(selectionVoiceWatch);selectionAudio=null;selectionSpeech=null;selectionTalkButton=null;selectionAutomatic=false;setSelectionSpeaker(control);};
  const complete=()=>{if(!sole())return;done();onDone?.();};
  const fallback=()=>{
   if(!sole())return;
   if(!speech||!window.speechSynthesis||typeof SpeechSynthesisUtterance!=='function'){complete();report('语音暂时无法播放，请检查音频来源或设备的朗读设置。');return;}
   try{
    const u=new SpeechSynthesisUtterance(speech);
-   u.lang=/[\u3400-\u9fff]/.test(speech)?'zh-CN':'en-US';
-   u.rate=.94;
+   selectionSpeechVoice(u,speech);
+   u.rate=.94;selectionSpeech=u;
    u.onstart=playing;u.onend=complete;u.onerror=e=>{if(!sole())return;complete();if(e.error!=='interrupted'&&e.error!=='canceled')report('语音暂时无法播放，请检查设备音量和朗读设置。');};
    selectionVoiceWatch=setTimeout(()=>{if(!sole())return;stopSelectionAudio();report('语音暂时无法播放，请检查设备的朗读设置。');},4000);
-   window.speechSynthesis.speak(u);
+   window.speechSynthesis.resume();window.speechSynthesis.speak(u);
   }catch{complete();report('语音暂时无法播放。');}
  };
- if(!audio){fallback();return;}
+ const file=selectionVoiceSource(audio,speech);
+ if(!file){fallback();return;}
  let failed=false;
  try{
-  const media=new Audio(selectionSource(audio,SELECTION_AUDIO_ASSETS));
+  const media=new Audio(file);
   const unavailable=error=>{if(!sole()||failed)return;failed=true;clearTimeout(selectionVoiceWatch);media.onplaying=media.onerror=media.onended=null;media.pause();selectionAudio=null;if(error?.name==='NotAllowedError'&&onBlocked){done();onBlocked();}else fallback();};
   media.preload='auto';
   media.onplaying=playing;media.onended=complete;media.onerror=unavailable;selectionAudio=media;
