@@ -3,14 +3,14 @@
  --select-ground:#fae2d4;--choice-paper:#fff4df;--choice-frame:#f2ab83;--choice-frame-edge:#fff9e6;
  --choice-ink:#523829;--choice-button-shade:#fbd4ac;--choice-button-stroke:#c6845f;
  --choice-card-base:#fff6e0;--choice-card-edge:#f3b48e;--choice-card-shadow:#d89771;
- --choice-sound:#cf765d;--choice-sound-edge:#ae543f;--choice-mark:#f3aa99;
+ --choice-mark:#f3aa99;
  background-position:center;
 }
 #stage.stage[data-game="selection"][data-skin="3"]{
  --select-ground:#a5d9d2;--choice-paper:#effbf3;--choice-frame:#87c7b6;--choice-frame-edge:#edf9dc;
  --choice-ink:#214842;--choice-button-shade:#d1efe2;--choice-button-stroke:#609b8d;
  --choice-card-base:#f5fdef;--choice-card-edge:#a0cfc0;--choice-card-shadow:#6ea99c;
- --choice-sound:#368775;--choice-sound-edge:#256e60;--choice-mark:#a6cd79;
+ --choice-mark:#a6cd79;
  background-position:center;
 }
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board :is(.selection-material,.selection-prompt-panel){
@@ -39,10 +39,6 @@
  left:clamp(-8px,-.63cqw,-4px);top:clamp(-8px,-.73cqw,-3px);width:clamp(23px,4.35cqw,65px);aspect-ratio:1;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M37 40l16 16' stroke='%23dbac6e' stroke-width='11' stroke-linecap='round'/%3E%3Ccircle cx='26' cy='25' r='19' fill='%23d1f4f5' stroke='%234a9d89' stroke-width='7'/%3E%3Cpath d='M16 24a10 10 0 0 1 8-8' fill='none' stroke='%23fff' stroke-linecap='round' stroke-width='4'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-#stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-material-listen{
- background:var(--choice-sound);box-shadow:inset 0 0 0 1px var(--choice-sound-edge);
-}
-#stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-material-listen:is(:hover,.is-playing){background:var(--choice-sound-edge)}
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-board .selection-card{
   --choice-outline:var(--choice-button-stroke);--choice-button:var(--choice-button-shade);
   background:var(--choice-card-base);box-shadow:inset 0 0 0 var(--choice-opt-border) var(--choice-card-edge),0 var(--choice-opt-depth) var(--choice-card-shadow);
@@ -51,10 +47,6 @@
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card .selection-letter{color:var(--choice-ink)}
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card[data-selected="good"]{--choice-button:#c8edb6;--choice-outline:#518b46}
 #stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card[data-selected="bad"]{--choice-button:#ffccbf;--choice-outline:#ae4f37}
-#stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card .selection-listen{
-  background:var(--choice-sound);border-color:var(--choice-sound-edge);
-}
-#stage.stage[data-game="selection"]:is([data-skin="2"],[data-skin="3"]) .selection-card .selection-listen:is(:hover,.is-playing){background:var(--choice-sound-edge)}
 @media(max-width:570px) and (orientation:portrait){
  #stage.stage[data-game="selection"][data-skin="2"]{background-position:11% center}
  #stage.stage[data-game="selection"][data-skin="3"]{background-position:89% center}

@@ -251,7 +251,7 @@ function stopSelectionAnswerSound(){
 }
 function setupSelectionAnswerSounds(){
  if(typeof Audio!=='function'||selectionAnswerSounds.correct)return;
- for(const [outcome,filename] of [['correct','choice-correct.mp3'],['wrong','choice-wrong.mp3']]){
+ for(const [outcome,filename] of [['correct','choice-star-video.mp3'],['wrong','choice-wrong.mp3']]){
   const audio=new Audio(siteAsset(filename));audio.preload='auto';
   audio.addEventListener('ended',()=>{if(selectionAnswerSoundPlaying===audio)selectionAnswerSoundPlaying=null;});
   selectionAnswerSounds[outcome]=audio;
@@ -282,28 +282,17 @@ function lockSelectionAnswer(state){
  state.choiceLocked=true;globalThis.labFeedback?.stopTimer();
  $('stage').querySelectorAll('.selection-answer,.prompt-audio').forEach(b=>b.disabled=true);
 }
-function selectedOptionVoice(index,card,correct,commit=null){
- const state=s;
- stopChoiceNarration();stopQuestionPrompt();stopSelectionAnswerSound();
- const [clip,words]=selectionOptionNarration(m.items[index]);
- const speaker=card?.querySelector('.selection-listen')||null;
- const epoch=generation;
- let visibleReady=!commit,soundReady=false,voiceDone=false;
+function playSelectionChoiceFeedback(correct,commit=null){
+ const state=s,epoch=generation;
+ stopChoiceNarration();stopQuestionPrompt();
+ let visibleReady=false,soundReady=false;
  const live=()=>s===state&&generation===epoch&&!state.ended;
  const finish=()=>{if(visibleReady&&soundReady&&live())commit?.();};
- const onVoiceDone=()=>{
-  if(voiceDone||!live())return;
-  voiceDone=true;
-  playSelectionAnswerSound(correct,commit?()=>{soundReady=true;finish();}:null);
- };
- if(clip||words){
-  selectionPlayAudio(clip,words,speaker,()=>{},onVoiceDone,onVoiceDone);
-  const serial=selectionAudioRequest;
-  after(()=>{
-   if(!voiceDone&&live()&&serial===selectionAudioRequest){stopSelectionAudio();onVoiceDone();}
-  },Math.max(9000,Math.min(35000,4000+[...words].length*620)));
- }else onVoiceDone();
- return ()=>{visibleReady=true;finish();};
+ const startSound=()=>{if(live())playSelectionAnswerSound(correct,commit?()=>{soundReady=true;finish();}:null);};
+ if(!correct)startSound();
+ const motionDone=()=>{visibleReady=true;finish();};
+ motionDone.atReveal=()=>{if(correct)startSound();};
+ return motionDone;
 }
 // Keep the reference burst above the complete card and ahead of the verdict.
 const CHOICE_STARS_MS=470,CHOICE_STARS_STILL_MS=470;
@@ -392,9 +381,11 @@ function finishReferenceSelection(index,card=null){
   state.hintUntil=0;render();
  };
  if(index===null){stopChoiceNarration();stopQuestionPrompt();finishChoice();return;}
- const doneWithMotion=selectedOptionVoice(index,card,correct,finishChoice);
+ const doneWithMotion=playSelectionChoiceFeedback(correct,finishChoice);
  const showChoice=()=>{
-  if(!card||s!==state||state.ended)return;
+  if(s!==state||state.ended)return;
+  doneWithMotion.atReveal();
+  if(!card)return;
   card.dataset.selected=correct?'good':'bad';
   if(correct)revealCorrectChoice(card);else card.dataset.phase='wrong';
  };
@@ -762,8 +753,8 @@ PLAY.selection=()=>{
      else mistake('这个答案不对。');
      render();
     };
-    const doneWithMotion=selectedOptionVoice(i,card,correct,commit);
-    const showCorrect=()=>{card.dataset.selected='good';revealCorrectChoice(card);};
+    const doneWithMotion=playSelectionChoiceFeedback(correct,commit);
+    const showCorrect=()=>{card.dataset.selected='good';revealCorrectChoice(card);doneWithMotion.atReveal();};
     if(!correct){showWrong();doneWithMotion();}
     else if(!choiceMotion()){showCorrect();after(doneWithMotion,CHOICE_STARS_STILL_MS);}
     else{
@@ -775,7 +766,7 @@ PLAY.selection=()=>{
     }
     return;
    }
-   state.hadMistake=true;showWrong();selectedOptionVoice(i,card,false);
+   state.hadMistake=true;showWrong();playSelectionChoiceFeedback(false);
    const flash=state.selectionFlash=(state.selectionFlash||0)+1;
    after(()=>{if(state.selectionFlash===flash)card.dataset.selected='';},520);
   },'selection-answer');
@@ -802,7 +793,7 @@ PLAY.selection=()=>{
    listen.dataset.clickSfx='off';listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
-   icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon,selectionSpeakerFrames());listen.append(circle);card.append(listen);
+   icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon,selectionSpeakerFrames());listen.append(circle);card.append(listen);
   }
   list.append(card);
  });
