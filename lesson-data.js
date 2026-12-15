@@ -3,7 +3,7 @@
 function makeLessonDeck(catalog,savedConfig={},random=Math.random){
  const api=globalThis.skinAdminStore,snapshot=api?.platformDefault?api.read():null;
  const pick=n=>Math.floor(random()*n),deck=catalog.map(game=>{
-  const config=gameConfig(game,savedConfig[game.id]);
+  const config=gameConfig(game,savedConfig[game.id]||(game.id==='selection'&&savedConfig.reading?migrateReadingChoice(savedConfig.reading):null));
   const available=snapshot?api.all(snapshot,'platform',game.id).filter(x=>x.status==='active'):[];
   if(available.length){
    const skin=available[pick(available.length)];

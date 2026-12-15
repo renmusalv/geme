@@ -137,7 +137,7 @@ window.addEventListener('pagehide',bubbleMusic.leaving);
 window.addEventListener('pageshow',bubbleMusic.visibility);
 
 const layoutSkin=()=>typeof nativeSkin==='function'?nativeSkin(d,c.skin):c.skin;
-const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189',null,null,'../mole-grass-board'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['reading-select/forest','reading-select/island','reading-select/space']};
+const SKINS={bubble:['bubble-clean-space','bubble-clean-cloud','../bubble-scene-snow','../bubble-camp-tree','../bubble-bath-1','../bubble-bath-2'],mole:['492-1173','492-1189',null,null,'../mole-grass-board'],repeat:['492-1206','492-1222'],drag:['492-1239','492-1255'],flip:['492-1305','492-1321'],bridge:['547-440','547-456'],spell:['492-1338','492-1354'],order:['492-1404','492-1420'],group:['492-1371','492-1387'],trace:['492-1470','492-1486'],puzzle:['492-1272','492-1288'],voice:['492-1503','492-1519'],link:['721-1252','721-1164','721-1208'],single:['721-1164','721-1208'],reading:['reading-select/forest','reading-select/island','reading-select/space'],selection:['choice-lab/cabin','reading-select/island','reading-select/space',null,null,null,null,'reading-select/forest']};
 const hints={bubble:'泡泡会持续飘过。还没点够的目标会再出现。',mole:'地鼠会从不同洞口依次冒头，只点题目要找的对象。',repeat:'反复点同一个对象，看看会发生什么。',drag:'拖动物品，也可以先点物品再点接收对象。',flip:'一次翻两张，匹配成功就保留。',find:'看一看人物的衣着，点出题目要找的职业。',bridge:'每答对一次铺一块石头，走一步。',spell:'拖卡片入格，也可以先点卡片再点空格。',order:'拖卡片到编号位置，也可以点选后放入。',group:'拖进类别箱，也可以先点卡片再点箱子。',trace:'从亮绿起点出发，沿虚线描画。',puzzle:'拖碎片到拼板，也可以点选后放入。',voice:'可开麦作答，或用文字模拟识别结果。',link:'依次点两张相配的图文卡，也可拖放配对。',single:'点一个场景选项，直接判定。',reading:'先看材料，可试听，再点一个答案。',selection:'可先试听，点选项即作答。'};
 const MOLE_BOMB=-1,BUBBLE_MAX=8;
 const BUBBLE_DIFFICULTIES=[['low','低｜慢'],['medium','中｜标准'],['high','高｜快']];
@@ -286,11 +286,14 @@ function openGame(){
  }
  if(skinPreviewParams.has('stageTrial'))return;
  let id=decodeURIComponentSafe(location.hash.slice(1));
- if(id==='single'){id='selection';history.replaceState(history.state,'','#selection');}
+ const legacyReading=id==='reading';
+ if(id==='single'||legacyReading){id='selection';const url=new URL(location.href);if(legacyReading)url.searchParams.set('choiceExample','reading');url.hash=id;history.replaceState(history.state,'',url);}
  if(id==='data'&&globalThis.gameDataBoard){globalThis.lessonUI?.leave();stopQuestion();globalThis.gameDataBoard.route(true);return;}
  globalThis.gameDataBoard?.route(false,id||'bubble');
- if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];c=gameConfig(d,saved[d.id]);
- applyLibrarySkin(d,c,saved[d.id]);
+ if(id==='learn'&&globalThis.lessonUI){globalThis.lessonUI.open();return;}globalThis.lessonUI?.leave();d=CATALOG.find(x=>x.id===id)||CATALOG[0];const legacyChoice=d.id==='selection'&&new URLSearchParams(location.search).get('choiceExample')==='reading';
+ const authored=d.id==='selection'&&((legacyChoice&&saved.reading)?migrateReadingChoice(saved.reading):(!saved.selection&&saved.reading)?migrateReadingChoice(saved.reading):null);
+ c=gameConfig(d,authored||saved[d.id]||(legacyChoice?selectionPreset('story'):null));
+ applyLibrarySkin(d,c,authored||saved[d.id]||(legacyChoice?c:null));
  const managed=resolveManagedSkin(d);if(managed)c.skin=managed.index;
  if($('game-skin-upload'))$('game-skin-upload').href='skin-admin.html?game='+encodeURIComponent(d.id);
  $('mobile-games').value=d.id;$('title').textContent=d.name;$('summary').textContent=d.description;document.querySelectorAll('.game-tab').forEach(b=>{const yes=b.dataset.game===d.id;b.classList.toggle('active',yes);b.setAttribute('aria-pressed',String(yes));});
@@ -426,7 +429,7 @@ $('editor').onsubmit=e=>{
 };
 $('defaults').onclick=()=>apply({...defaults(d),skinChoice:'platform'},'已恢复默认。');
 $('download').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,game:d.id,config:c},null,2)],{type:'application/json'}));const a=el('a');a.href=url;a.download='gameplay-'+d.id+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);};
-$('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection','find'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||x.game!==d.id||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
+$('upload').onchange=async e=>{const f=e.target.files[0],id=d.id;e.target.value='';if(!f)return;try{if(f.size>(['reading','selection','find'].includes(id)?4000000:32000))throw Error('文件过大。');const x=JSON.parse(await f.text());if(d.id!==id)return;if(x.version!==1||(x.game!==d.id&&!(id==='selection'&&x.game==='reading'))||!x.config||typeof x.config!=='object')throw Error('请选择当前玩法导出的 JSON。');apply(id==='selection'&&x.game==='reading'?migrateReadingChoice(x.config):x.config,'配置已导入。');}catch(err){setNotice(err instanceof SyntaxError?'JSON 格式不正确。':err.message)}};
 }
 $('restart').onclick=()=>reset();
 const bubbleGuideReplay=$('replay-bubble-guide');
@@ -620,7 +623,7 @@ function readQuestionPrompt({automatic=false}={}){
  }catch{if(ticket.cleanup)fallback();else system();}
 }
 document.addEventListener('click',event=>{
- if(event.target.closest('.reading-audio,.reading-material-audio,.selection-audio'))stopQuestionPrompt();
+ if(event.target.closest('.reading-audio,.reading-material-audio,.selection-audio,.selection-listen,.selection-material-listen'))stopQuestionPrompt();
 },true);
 function selected(i){s.selected=s.selected===i?null:i;render();}
 function wrongGlow(i,t){s.glow=i;mistake(t);render();if(!s.ended)after(()=>{s.glow=null;if(dragger)$('stage').querySelectorAll('.bad').forEach(b=>b.classList.remove('bad'));else render()},380);}

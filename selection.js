@@ -1,13 +1,38 @@
 'use strict';
 
 const SELECTION_ASSET_PREFIX='assets/reading-select/';
-const SELECTION_PICTURE_ASSETS=Object.freeze({snack:'snack.png',forest:'forest.webp',island:'island.webp',space:'space.webp'});
-const SELECTION_AUDIO_ASSETS=Object.freeze({body:'body.mp3',yummy:'yummy.mp3',daddy:'daddy-smile.mp3',mummy:'mummy-smile.mp3'});
+const SELECTION_PICTURE_ASSETS=Object.freeze({snack:'snack.png',forest:'forest.webp',island:'island.webp',space:'space.webp',skunk:'../choice-lab/skunk.webp',foxTiger:'../choice-lab/fox-tiger.webp',foxAlone:'../choice-lab/fox-alone.webp','old-scene':'','old-bear':'','old-rabbit':'','old-squirrel':''});
+const SELECTION_AUDIO_ASSETS=Object.freeze({body:'body.mp3',yummy:'yummy.mp3',daddy:'daddy-smile.mp3',mummy:'mummy-smile.mp3',skunkPrompt:'../choice-lab/question.mp3',skunkA:'../choice-lab/option-a.mp3',skunkB:'../choice-lab/option-b.mp3',skunkMaterial:'../choice-lab/material.mp3',storyPrompt:'../choice-lab/q2.mp3',storyMaterial:'../choice-lab/q2-material.mp3',bear:'../choice-lab/bear.mp3',rabbit:'../choice-lab/rabbit.mp3',cat:'../choice-lab/cat.mp3',foxPrompt:'../choice-lab/q4.mp3',foxA:'../choice-lab/scene-a.mp3',foxB:'../choice-lab/scene-b.mp3'});
 const SELECTION_IMAGE_MAX=235000, SELECTION_AUDIO_MAX=225000, SELECTION_TOTAL_MAX=1800000;
 const SELECTION_IMAGE_DATA=/^data:image\/(?:png|jpe?g|webp|gif|avif);base64,[A-Za-z0-9+/]+={0,2}$/i;
 const SELECTION_AUDIO_DATA=/^data:audio\/(?:mpeg|mp4|wav|ogg);base64,[A-Za-z0-9+/]+={0,2}$/i;
-const selectionAsset=file=>siteAsset(SELECTION_ASSET_PREFIX+file);
+const selectionAsset=file=>siteAsset(file.startsWith('../choice-lab/')?'assets/'+file.slice(3):SELECTION_ASSET_PREFIX+file);
+
+const selectionExamples=[['skunk','看图读题 · 臭鼬'],['story','图文材料 · 小熊借伞'],['fox','无材料 · 看图选择'],['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']];
+function referenceChoice(id){
+ const row=(text,audio,extra={})=>({text,audio:'sample:'+audio,...extra});
+ const make=(prompt,promptAudio,explanation,detail)=>({prompt,skin:0,skinChoice:'platform',explanation,selection:{preset:id,layout:'auto',promptImage:'',promptAlt:'',promptAudio:'sample:'+promptAudio,promptSpeech:'',materialText:'',materialImage:'',materialAudio:'',correct:0,...detail}});
+ if(id==='skunk')return make('臭鼬遇到危险时会做什么？','skunkPrompt','臭鼬遇到危险会翘起尾巴，用喷出的臭气赶走敌人。',{
+  materialImage:'sample:skunk',materialAlt:'臭鼬翘起尾巴',materialSpeech:'臭鼬正在林子里散步。遇到危险时，它翘起尾巴，向敌人喷出臭气，把敌人赶走。',materialAudio:'sample:skunkMaterial',
+  options:[row('向敌人喷出臭气','skunkA'),row('展示漂亮的尾巴','skunkB')]});
+ if(id==='story')return make('小熊把伞借给了谁？','storyPrompt','小熊看到小兔淋湿了，就把自己的伞借给了小兔。',{
+  materialImage:'sample:old-scene',materialAlt:'小熊把雨伞递给小兔',materialText:'放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。',materialAudio:'sample:storyMaterial',correct:1,
+  options:[row('小熊','bear'),row('小兔','rabbit'),row('小猫','cat')]});
+ if(id==='fox')return make('哪幅图讲的是狐假虎威？','foxPrompt','第一幅图里，狐狸走在老虎前面，借着老虎的威风吓跑了小动物。',{
+  layout:'gallery',options:[{image:'sample:foxTiger',alt:'狐狸走在老虎前面',audio:'sample:foxA'},{image:'sample:foxAlone',alt:'狐狸独自在森林里',audio:'sample:foxB'}]});
+}
+function migrateReadingChoice(config){
+ const data=config.reading,mat=data?.material;
+ if(!mat||!Array.isArray(data.options))return selectionPreset('story');
+ const image=v=>/^sample:(scene|bear|rabbit|squirrel)$/.test(v||'')?'sample:old-'+v.slice(7):v;
+ const options=data.options.map(opt=>({...opt,image:image(opt.image)}));
+ const previous=config.skinChoice;
+ const skinChoice=previous==='b-forest'?'b-storybook':previous||(['b-storybook','b-island','b-space','b-mobile','b-tent'][config.skin]||'platform');
+ return {...config,skinChoice,selection:{preset:'',layout:data.layout==='split'?'split':'stacked',materialText:mat.text?(mat.title?mat.title+'\n'+mat.text:mat.text):'',materialImage:image(mat.image),materialAlt:mat.alt,options,correct:data.correct}};
+}
+
 function selectionPreset(id){
+ const reference=referenceChoice(id);if(reference)return reference;
  const make=(prompt,skin,explanation,details)=>({prompt,skin,explanation,selection:{preset:id,layout:'auto',promptImage:'',promptAlt:'',promptAudio:'',promptSpeech:'',...details,correct:1}});
  switch(id){
   case 'word':return make('看图选词和音。',0,'“yummy” 表示“美味的、好吃的”，适合形容图里的点心。',{
@@ -21,7 +46,7 @@ function selectionPreset(id){
   default:throw Error('请选择一个示例。');
  }
 }
-const selectionDefaults=()=>selectionPreset('word').selection;
+const selectionDefaults=()=>selectionPreset('skunk').selection;
 
 function selectionString(v,name,limit){
  if(v==null)return '';
@@ -46,7 +71,9 @@ function selectionModel(raw){
  if(!Number.isInteger(raw.correct)||raw.correct<0||raw.correct>=raw.options.length)throw Error('请指定一个正确答案。');
  const promptImage=selectionMedia(raw.promptImage,'题干图片'),promptAlt=selectionString(raw.promptAlt,'题干图片说明',140);
  const promptAudio=selectionMedia(raw.promptAudio,'题干语音',true),promptSpeech=selectionString(raw.promptSpeech,'题干朗读文字',300);
- let mediaSize=promptImage.length+promptAudio.length;
+ const materialImage=selectionMedia(raw.materialImage,'材料图片'),materialText=selectionString(raw.materialText,'材料文字',1600),materialAlt=selectionString(raw.materialAlt,'材料图片说明',140);
+ const materialAudio=selectionMedia(raw.materialAudio,'材料语音',true),materialSpeech=selectionString(raw.materialSpeech,'材料朗读文字',1600);
+ let mediaSize=promptImage.length+promptAudio.length+materialImage.length+materialAudio.length;
  const items=Array.from(raw.options,(entry,i)=>{
   const n='选项 '+String.fromCharCode(65+i)+' ';
   const text=selectionString(entry?.text,n+'文字',300),image=selectionMedia(entry?.image,n+'图片');
@@ -57,11 +84,12 @@ function selectionModel(raw){
  });
  if(mediaSize>SELECTION_TOTAL_MAX)throw Error('本题图片和语音合计过大，请减少文件数量或换用较小的文件。');
  const inferred=items.every(x=>x.image&&!x.text)?'gallery':items.some(x=>x.text.length>16||x.text.includes('\n'))?'list':'compact';
- const layout=raw.layout==='split'?(promptImage?'split':'list'):['gallery','list','compact'].includes(raw.layout)?raw.layout:inferred;
- return {items,answer:raw.correct,promptImage,promptAlt,promptAudio,promptSpeech,layout,preset:raw.preset};
+ const layout=raw.layout==='split'?(promptImage||materialImage||materialText?'split':'list'):['gallery','list','compact','stacked'].includes(raw.layout)?raw.layout:inferred;
+ return {items,answer:raw.correct,promptImage,promptAlt,promptAudio,promptSpeech,materialImage,materialText,materialAlt,materialAudio,materialSpeech,layout,preset:raw.preset};
 }
 
 function selectionSource(source,assets){
+ if(assets===SELECTION_PICTURE_ASSETS&&source.startsWith('sample:old-'))return readingPictures[source.slice(11)];
  return source.startsWith('sample:')?selectionAsset(assets[source.slice(7)]):source;
 }
 let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null;
@@ -164,8 +192,8 @@ function selectionEditor(config,form){
   return {configured:()=>Boolean(embedded),read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
  }
  const presets=section('示例题与布局','选择示例即可切换试玩。若当前题目有自定义内容，替换前会请你确认。');
- const currentPreset=['word','sentence','scene'].includes(seed.preset)?seed.preset:'word';
- const picker=selectField('示例题',[['word','看图选词和音'],['sentence','听题选长句'],['scene','看场景图选择']],currentPreset);
+ const currentPreset=selectionExamples.some(([id])=>id===seed.preset)?seed.preset:'';
+ const picker=selectField('示例题',[['','请选择示例'],...selectionExamples],currentPreset);picker.input.options[0].disabled=true;
  picker.input.id='selection-example';
  const replacement=el('div','selection-field-group');replacement.hidden=true;
  const replacementNotice=el('p','teacher-note');
@@ -184,7 +212,7 @@ function selectionEditor(config,form){
  });
  const switchingActions=el('div','selection-media-actions');switchingActions.append(confirmSwitch,cancelSwitch);
  replacement.append(replacementNotice,switchingActions);
- const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项'],['split','左图右选项']],seed.layout||'auto');
+ const layout=selectField('选项布局',[['auto','根据内容自动选择'],['gallery','大图卡'],['list','纵排长文'],['compact','并排短选项'],['stacked','上材料下选项'],['split','左材料右选项']],seed.layout||'auto');
  function disclosure(label){
   const box=el('details','selection-extra'),head=el('summary','',label),body=el('div','selection-extra-body');
   box.append(head,body);return {box,head,body};
@@ -201,6 +229,20 @@ function selectionEditor(config,form){
  const promptAudio=mediaControls(promptAudioGroup,'语音',seed.promptAudio);
  const promptSpeech=field('题干朗读文字（选填）',seed.promptSpeech);promptAudioGroup.append(promptSpeech.wrap);
  promptExtra.body.append(promptAudioGroup);prompt.append(essentialPrompt,promptExtra.box);
+ const material=section('阅读材料','纯选择题选「不显示材料」；也可用图片、文字，或两者一起。');
+ const materialType=selectField('材料类型',[['none','不显示材料'],['image','仅图片'],['text','仅文字'],['both','图片和文字']],seed.materialImage?(seed.materialText?'both':'image'):seed.materialText?'text':'none');
+ const materialImageGroup=el('div','selection-field-group'),materialImage=mediaControls(materialImageGroup,'图片',seed.materialImage),materialAlt=field('图片说明（选填）',seed.materialAlt,140);
+ materialImageGroup.append(materialAlt.wrap);
+ const materialText=field('材料文字',seed.materialText,1600,'textarea');
+ const materialVoice=disclosure('材料语音（选填）');
+ const materialAudio=mediaControls(materialVoice.body,'语音',seed.materialAudio),materialSpeech=field('朗读文字（选填）',seed.materialSpeech,1600,'textarea');
+ materialVoice.body.append(materialSpeech.wrap);
+ material.append(materialType.wrap,materialImageGroup,materialText.wrap,materialVoice.box);
+ function materialVisibility(){
+  const type=materialType.input.value;
+  materialImageGroup.hidden=!['image','both'].includes(type);materialText.wrap.hidden=!['text','both'].includes(type);materialVoice.box.hidden=type==='none';
+ }
+ materialType.input.onchange=materialVisibility;materialVisibility();
  const options=section('作答选项','至少填 2 个选项，并勾选 1 个正确答案。');
  const stack=el('div','teacher-list');const add=button('teacher-add','＋ 添加选项',()=>{append({});rows.at(-1).primary.querySelector('textarea,input[type=file]')?.focus();});options.append(stack,add);
  const preview=button('teacher-small','试听题干语音',()=>{
@@ -243,7 +285,7 @@ function selectionEditor(config,form){
   const mode=layout.input.value;
   const imageFirst=mode==='gallery'||(mode==='auto'&&autoPictures);
   const split=mode==='split';
-  layoutHint.textContent=split?'上传题干图片，选项排在右侧。没有图时改为纵排。':imageFirst?'每个选项先配置大图，文字和语音按需补充。':'先填选项和勾选答案，其他内容按需展开。';
+  layoutHint.textContent=split?'材料或题干配图放左侧，选项放右侧。没有材料或图时改为纵排。':imageFirst?'每个选项先配置大图，文字和语音按需补充。':'先填选项和勾选答案，其他内容按需展开。';
   essentialPrompt.hidden=!split;
   if(split)essentialPrompt.append(promptImageGroup);else promptExtra.body.insertBefore(promptImageGroup,promptAudioGroup);
 
@@ -268,7 +310,11 @@ function selectionEditor(config,form){
  layout.input.addEventListener('change',updateLayout);
  seed.options.forEach((entry,i)=>append(entry,i===seed.correct));
  updateLayout();
- const readSelection=()=>({preset:seed.preset,layout:layout.input.value,promptImage:promptImage.read(),promptAlt:promptAlt.input.value.trim(),promptAudio:promptAudio.read(),promptSpeech:promptSpeech.input.value.trim(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)});
+ const readSelection=()=>{
+ const type=materialType.input.value;const im=['image','both'].includes(type)?materialImage.read():'';const txt=['text','both'].includes(type)?materialText.input.value.trim():'';
+ if(type==='image'&&!im||type==='both'&&!im)throw Error('请上传材料图片。');
+ if(type==='text'&&!txt||type==='both'&&!txt)throw Error('请填写材料文字。');
+ return {preset:seed.preset,materialImage:im,materialText:txt,materialAlt:im?materialAlt.input.value.trim():'',materialAudio:type==='none'?'':materialAudio.read(),materialSpeech:type==='none'?'':materialSpeech.input.value.trim(),layout:layout.input.value,promptImage:promptImage.read(),promptAlt:promptAlt.input.value.trim(),promptAudio:promptAudio.read(),promptSpeech:promptSpeech.input.value.trim(),options:rows.map(r=>r.read()),correct:rows.findIndex(r=>r.radio.checked)};};
  function customized(){
   try{
    const stock=selectionPreset(currentPreset),draft=readSelection();
@@ -329,7 +375,23 @@ PLAY.selection=()=>{
   const entry={holder,source:selectionSource(image,SELECTION_PICTURE_ASSETS),desc,attempt:0,state:'pending'};
   images.push(entry);loadImage(entry);return holder;
  };
- if(model.promptImage){
+ if(model.materialImage||model.materialText){
+  wrap.dataset.hasMaterial='true';
+  wrap.dataset.material=model.materialImage?(model.materialText?'both':'image'):'text';
+  const panel=el('section','selection-material');
+  panel.setAttribute('aria-label','题目材料');
+  if(model.materialImage)panel.append(figure(model.materialImage,model.materialAlt||'材料图片','material'));
+  if(model.materialText){
+   const words=el('p','selection-material-text',model.materialText);words.tabIndex=0;panel.append(words);
+  }
+  const spoken=model.materialSpeech||model.materialText;
+  if(model.materialAudio||spoken){
+   const listen=button('selection-material-listen','',()=>{if(s===state&&!state.ended)selectionPlayAudio(model.materialAudio,spoken,listen);});
+   listen.setAttribute('aria-label','朗读材料');listen.setAttribute('aria-pressed','false');listen.disabled=state.ended;
+   const icon=el('img');icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';listen.append(icon);panel.append(listen);
+  }
+  wrap.append(panel);
+ }else if(model.promptImage){
   wrap.dataset.promptPicture='true';
   const panel=el('div','selection-prompt-panel');
   if(model.promptImage==='sample:snack')panel.classList.add('selection-demo-snack');
@@ -362,7 +424,7 @@ PLAY.selection=()=>{
   if(item.image)answer.append(figure(item.image,'','option'));
   if(item.text)answer.append(el('span','selection-label',item.text));
   answers.push(answer);card.append(answer);
-  const spoken=item.speech||item.text;
+  const spoken=item.speech||item.text||item.alt;
   if(item.audio||spoken){
    const listen=button('selection-listen','',()=>{
     if(s!==state||state.ended)return;

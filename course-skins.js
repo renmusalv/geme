@@ -10,6 +10,7 @@ const COURSE_SKIN_NAMES={
 };
 function courseSkin(game,skin){
  const labels=COURSE_SKIN_NAMES[game?.id], start=game?.skins.length-(game?.id==='mole'?3:2);
+ if(game?.id==='selection')return skin===3||skin===5?'l1':skin===4||skin===6?'en':null;
  if(!labels||skin<start||skin>start+1)return null;
  return skin===start?'l1':'en';
 }
@@ -25,6 +26,7 @@ function courseFeedScene(config,edition){
 function courseSkinBackdrop(game,skin,config){
  const edition=courseSkin(game,skin);
  if(!edition)return null;
+ if(game.id==='selection'&&[5,6].includes(skin))return 'skin-reading-'+edition+'.webp';
  if(game.id==='mole')return edition==='en'?'skin-mole-en-ocean.webp':'skin-mole-l1.webp';
  return (game.id==='drag'&&courseFeedScene(config,edition)?.image)||'skin-'+game.id+'-'+edition+'.webp';
 }
@@ -41,6 +43,7 @@ function decorateCourseSkin(stage,edition,art,game){
 for(const game of CATALOG){
  const labels=COURSE_SKIN_NAMES[game.id];
  if(labels)game.skins.push('阅读 L1 · '+labels[0],'英语 · '+labels[1]);
+ if(game.id==='selection')game.skins.push('阅读 L1 · 流动绘本车','英语 · 帐篷故事角','林间绘本');
  if(game.id==='mole')game.skins.push('欢乐草地');
 }
 // The independent voice experiment does not load this file.

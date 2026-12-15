@@ -1,7 +1,7 @@
 'use strict';
 (() => {
  const KEY='geme-skin-library-v1';
- const LIST= {"bubble":[["space","星际气泡舱"],["cloud","云端气球节"],["snow","阅读 L1 · 雪原"],["camp","阅读 L1 · 营地"],["bath-duck","英语 · 小黄鸭浴室"],["bath-mint","英语 · 薄荷绿浴室"],["chick-forest","森林 · 小黄鸡"]],"mole":[["coral","海底珊瑚洞"],["cookie","烘焙饼干屋"],["shell","阅读 L1 · 贝壳沙坑"],["ocean","英语 · 海底寻宝"],["grass","欢乐草地"]],"repeat":[["egg","彩蛋孵化屋"],["gift","惊喜礼盒屋"],["stage","阅读 L1 · 彩蛋小剧场"],["farm","英语 · 农场孵化屋"]],"drag":[["tub","玩具浴缸"],["space","星际补给站"],["river","阅读 L1 · 河边喂河马"],["pool","英语 · 河马水池"]],"flip":[["forest","森林叶片卡"],["robot","机器人芯片卡"],["leaves","阅读 L1 · 叶片记忆"],["animal","英语 · 动物图卡"]],"find":[["street","通用界面"]],"bridge":[["oasis","沙漠绿洲"],["lava","熔岩洞窟"],["creek","阅读 L1 · 溪边踏石"],["story","英语 · 故事里的小桥"]],"spell":[["shell","沙滩贝壳拼词"],["snow","雪山营地"],["coast","阅读 L1 · 海岸贝壳"],["craft","英语 · 拼词手作台"]],"order":[["journal","绘本手账排序"],["train","轨道车厢排序"],["flower","阅读 L1 · 花圃成长记"],["seed","英语 · 种子手账"]],"group":[["castle","城堡宝箱分类"],["cargo","太空货舱分类"],["organizer","阅读 L1 · 小小收纳站"],["class","英语 · 教室分类架"]],"trace":[["sand","海底沙画板"],["laser","宇宙激光描画"],["sea","阅读 L1 · 浅海画板"],["paper","英语 · 纸上描画"]],"puzzle":[["pirate","海盗藏宝拼板"],["magnet","太空磁力拼板"],["voyage","阅读 L1 · 航海拼板"],["desk","英语 · 桌边拼图"]],"voice":[["picnic","田园野餐"],["moon","月球早餐站"],["grass","阅读 L1 · 草地野餐"],["breakfast","英语 · 早餐故事"]],"link":[["island","海岛寻宝"],["forest","森林寻物"],["space","星际卡舱"],["coast","阅读 L1 · 海边寻物"],["repair","英语 · 玩具修理台"]],"reading":[["forest","林间绘本"],["island","海岛故事书"],["space","星空阅读舱"],["mobile","阅读 L1 · 流动绘本车"],["tent","英语 · 帐篷故事角"]],"selection":[["forest","林间绘本"],["island","海岛故事书"],["space","星空阅读舱"],["chalk","阅读 L1 · 粉笔游戏场"],["mat","英语 · 教室地垫"]]};
+ const LIST= {"bubble":[["space","星际气泡舱"],["cloud","云端气球节"],["snow","阅读 L1 · 雪原"],["camp","阅读 L1 · 营地"],["bath-duck","英语 · 小黄鸭浴室"],["bath-mint","英语 · 薄荷绿浴室"],["chick-forest","森林 · 小黄鸡"]],"mole":[["coral","海底珊瑚洞"],["cookie","烘焙饼干屋"],["shell","阅读 L1 · 贝壳沙坑"],["ocean","英语 · 海底寻宝"],["grass","欢乐草地"]],"repeat":[["egg","彩蛋孵化屋"],["gift","惊喜礼盒屋"],["stage","阅读 L1 · 彩蛋小剧场"],["farm","英语 · 农场孵化屋"]],"drag":[["tub","玩具浴缸"],["space","星际补给站"],["river","阅读 L1 · 河边喂河马"],["pool","英语 · 河马水池"]],"flip":[["forest","森林叶片卡"],["robot","机器人芯片卡"],["leaves","阅读 L1 · 叶片记忆"],["animal","英语 · 动物图卡"]],"find":[["street","通用界面"]],"bridge":[["oasis","沙漠绿洲"],["lava","熔岩洞窟"],["creek","阅读 L1 · 溪边踏石"],["story","英语 · 故事里的小桥"]],"spell":[["shell","沙滩贝壳拼词"],["snow","雪山营地"],["coast","阅读 L1 · 海岸贝壳"],["craft","英语 · 拼词手作台"]],"order":[["journal","绘本手账排序"],["train","轨道车厢排序"],["flower","阅读 L1 · 花圃成长记"],["seed","英语 · 种子手账"]],"group":[["castle","城堡宝箱分类"],["cargo","太空货舱分类"],["organizer","阅读 L1 · 小小收纳站"],["class","英语 · 教室分类架"]],"trace":[["sand","海底沙画板"],["laser","宇宙激光描画"],["sea","阅读 L1 · 浅海画板"],["paper","英语 · 纸上描画"]],"puzzle":[["pirate","海盗藏宝拼板"],["magnet","太空磁力拼板"],["voyage","阅读 L1 · 航海拼板"],["desk","英语 · 桌边拼图"]],"voice":[["picnic","田园野餐"],["moon","月球早餐站"],["grass","阅读 L1 · 草地野餐"],["breakfast","英语 · 早餐故事"]],"link":[["island","海岛寻宝"],["forest","森林寻物"],["space","星际卡舱"],["coast","阅读 L1 · 海边寻物"],["repair","英语 · 玩具修理台"]],"reading":[["forest","林间绘本"],["island","海岛故事书"],["space","星空阅读舱"],["mobile","阅读 L1 · 流动绘本车"],["tent","英语 · 帐篷故事角"]],"selection":[["forest","太空答题舱"],["island","海岛故事书"],["space","星空阅读舱"],["chalk","阅读 L1 · 粉笔游戏场"],["mat","英语 · 教室地垫"],["mobile","阅读 L1 · 流动绘本车"],["tent","英语 · 帐篷故事角"],["storybook","林间绘本"]]};
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const seeds=[
   {id:'reading-l1',name:'阅读 L1',style:'绘本插画 · 自然场景',color:'#357d68'},
@@ -15,13 +15,27 @@
    const example=seeds.find(x=>x.id===p.id);
    return !example||p.legacyRetained||p.name!==example.name||p.style!==example.style||p.color!==example.color||s.skins.some(x=>x.project===p.id)||Object.keys(s.bindings).some(k=>k.startsWith(p.id+':'))||Object.keys(s.usage||{}).some(k=>k.startsWith(p.id+':'));
   }).map(p=>seeds.some(x=>x.id===p.id)?{...p,legacyRetained:true}:p);
-  const usage={...s.usage};
+  const usage={...s.usage},bindings={...s.bindings};
+  const former=id=>id==='b-forest'?'b-storybook':id,uniq=a=>[...new Set(a)];
+  for(const p of projects){
+   const from=p.id+':reading',to=p.id+':selection';
+   const old=usage[from],current=usage[to];
+   if(old||bindings[from]){
+    usage[to]={enabled:current?.enabled===true||old?.enabled===true||(!old&&Boolean(bindings[from])),
+      ids:uniq([...(current?.ids||[]),...(old?.ids||(bindings[from]?[bindings[from]]:[])).map(former)])};
+    if(!bindings[to]&&bindings[from])bindings[to]=former(bindings[from]);
+    delete usage[from];delete bindings[from];
+   }
+  }
+  const defaults={...s.platformDefaults},disabled={...s.disabledBuiltins};
+  if(defaults.reading&&!defaults.selection)defaults.selection=former(defaults.reading);
+  delete defaults.reading;
   const order=Object.keys(LIST);
   for(const p of projects)for(const g of order){
-   const k=p.id+':'+g;const existing=s.bindings[k];
+   const k=p.id+':'+g;const existing=bindings[k];
    if(typeof existing==='string'&&!own(usage,k))usage[k]={enabled:true,ids:[existing]};
   }
-  return {...s,projects,usage,platformDefaults:{...s.platformDefaults},disabledBuiltins:{...s.disabledBuiltins},skins:s.skins.map(({project,...skin})=>skin)};
+  return {...s,projects,usage,bindings,platformDefaults:defaults,disabledBuiltins:disabled,skins:s.skins.map(({project,...skin})=>skin.game==='reading'?{...skin,game:'selection',base:former(skin.base)}:skin)};
  }
  const safeImage=s=>typeof s==='string'&&s.length<610000&&/^data:image\/(webp|png|jpeg);base64,[A-Za-z0-9+/]+={0,2}$/.test(s);
  const list=(g)=>((own(LIST,g)&&LIST[g])||[]).map(([id,name],i)=>({id:'b-'+id,name,game:g,source:'builtin',status:'active',isDefault:!i,version:1}));
