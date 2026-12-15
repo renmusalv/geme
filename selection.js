@@ -134,6 +134,13 @@ function selectionSpeechVoice(utterance,words){
  const preferred=lang.find(v=>locale(v)===utterance.lang.toLowerCase())||lang.find(v=>locale(v).split('-')[0]===target[0]);
  if(preferred)utterance.voice=preferred;
 }
+function selectionSpeakerFrames(){
+ const active=el('span','chick-speaker-active');
+ active.setAttribute('aria-hidden','true');
+ for(let i=0;i<3;i++)active.append(el('i','chick-speaker-frame'));
+ return active;
+}
+
 const selectionReferenceIds=['skunk','story','fox'];
 let selectionRun=null;
 const choiceMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -592,7 +599,7 @@ PLAY.selection=()=>{
   if(model.materialAudio||spoken){
    const listen=button('selection-material-listen','',()=>{if(s===state&&!state.ended)choiceReferenceAudio(listen,model.materialAudio,spoken);});
    listen.dataset.clickSfx='off';listen.setAttribute('aria-label','朗读材料');listen.setAttribute('aria-pressed','false');listen.disabled=state.ended;
-   const icon=el('img');icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';listen.append(icon);panel.append(listen);
+   const icon=el('img');icon.src=selectionAsset('../choice-lab/speaker.svg');icon.alt='';listen.append(icon,selectionSpeakerFrames());panel.append(listen);
   }
   wrap.append(panel);
  }else if(model.promptImage){
@@ -639,7 +646,7 @@ PLAY.selection=()=>{
    listen.dataset.clickSfx='off';listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
-   icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);
+   icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon,selectionSpeakerFrames());listen.append(circle);card.append(listen);
   }
   if(state.choiceRun){
    const sparks=el('span','choice-lab-sparks');sparks.setAttribute('aria-hidden','true');

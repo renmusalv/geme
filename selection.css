@@ -204,18 +204,12 @@
 .selection-editor .selection-editor-option textarea{min-height:36px}
 .selection-editor .selection-editor-option .selection-extra{margin-top:4px}
 
-
-/* Indicate actual narration without moving any hit targets. */
-.selection-board :is(.selection-material-listen,.selection-listen).playing {
- outline:2px solid #fff; outline-offset:-4px;
+/* Keep the original idle icon and use the stem's three frames while playing. */
+.selection-board .selection-material-listen > .chick-speaker-active{
+ position:absolute;left:50%;top:50%;width:calc(65 * var(--cu));aspect-ratio:1;transform:translate(-50%,-50%);pointer-events:none;
 }
-.selection-board :is(.selection-material-listen,.selection-listen).playing img {
- animation:choice-speaker-wave .72s ease-in-out infinite;
+.selection-board .selection-listen-circle{position:relative}
+.selection-board .selection-listen-circle > .chick-speaker-active{
+ position:absolute;inset:-12.5%;pointer-events:none;
 }
-@keyframes choice-speaker-wave {
- 0%,100% { transform:scale(.88); opacity:.76; }
- 50% { transform:scale(1.12); opacity:1; }
-}
-@media(prefers-reduced-motion:reduce) {
- .selection-board :is(.selection-material-listen,.selection-listen).playing img { animation:none; }
-}
+.selection-board :is(.selection-material-listen,.selection-listen).playing img{visibility:hidden}

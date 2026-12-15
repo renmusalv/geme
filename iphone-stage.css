@@ -150,23 +150,23 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
 #stage .prompt-audio .chick-speaker-wave{
  top:25%;width:45.568%;height:49.293%;
 }
-#stage .prompt-audio .chick-speaker-frame{
+#stage .chick-speaker-active > .chick-speaker-frame{
  display:block;position:absolute;top:10%;left:10%;width:80%;height:80%;opacity:0;
  background-position:center;background-size:100% 100%;background-repeat:no-repeat;
 }
 #stage .prompt-audio.playing .chick-speaker-idle{opacity:0}
-#stage .prompt-audio .chick-speaker-frame:nth-child(1){background-image:var(--speaker-frame-1)}
-#stage .prompt-audio .chick-speaker-frame:nth-child(2){background-image:var(--speaker-frame-2)}
-#stage .prompt-audio .chick-speaker-frame:nth-child(3){background-image:var(--speaker-frame-3);top:7.5%;height:83.685%}
-#stage .prompt-audio.playing .chick-speaker-frame{animation:demo-speaker-frame .9s step-end infinite}
-#stage .prompt-audio.playing .chick-speaker-frame:nth-child(2){animation-delay:.3s}
-#stage .prompt-audio.playing .chick-speaker-frame:nth-child(3){animation-delay:.6s}
+#stage .chick-speaker-active > .chick-speaker-frame:nth-child(1){background-image:var(--speaker-frame-1)}
+#stage .chick-speaker-active > .chick-speaker-frame:nth-child(2){background-image:var(--speaker-frame-2)}
+#stage .chick-speaker-active > .chick-speaker-frame:nth-child(3){background-image:var(--speaker-frame-3);top:7.5%;height:83.685%}
+#stage :is(.prompt-audio,.selection-material-listen,.selection-listen).playing .chick-speaker-active > .chick-speaker-frame{animation:demo-speaker-frame .9s step-end infinite}
+#stage :is(.prompt-audio,.selection-material-listen,.selection-listen).playing .chick-speaker-active > .chick-speaker-frame:nth-child(2){animation-delay:.3s}
+#stage :is(.prompt-audio,.selection-material-listen,.selection-listen).playing .chick-speaker-active > .chick-speaker-frame:nth-child(3){animation-delay:.6s}
 @keyframes demo-speaker-frame{0%{opacity:1}33.333%,100%{opacity:0}}
 #stage.chick-forest .chick-npc.chick-entering{animation:chick-enter .72s cubic-bezier(.21,.62,.28,1) both}
 @keyframes chick-enter{from{transform:translateX(-35cqw)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){
- #stage .prompt-audio.playing .chick-speaker-frame,#stage.chick-forest .chick-npc.chick-entering{animation:none}
- #stage .prompt-audio.playing .chick-speaker-frame:nth-child(3){opacity:1}
+ #stage :is(.prompt-audio,.selection-material-listen,.selection-listen).playing .chick-speaker-active > .chick-speaker-frame,#stage.chick-forest .chick-npc.chick-entering{animation:none}
+ #stage :is(.prompt-audio,.selection-material-listen,.selection-listen).playing .chick-speaker-active > .chick-speaker-frame:nth-child(3){opacity:1}
 }
 
 /* Keep the authored drawing and its hit areas on one clear plane.
