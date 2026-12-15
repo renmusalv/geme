@@ -289,7 +289,6 @@ globalThis.fitSelectionVerdict=(stage,rail)=>{
  if(!board||stage.dataset.game!=='selection')return;
  board.classList.add('choice-verdict-measure');
  const content=[...board.children].filter(el=>!el.hidden&&!el.classList.contains('selection-media-warning'));
- const figures=[...rail.querySelectorAll('.lf-celebration,.lf-simple-feedback')];
  const measure=()=>{
   if(!board.isConnected||!rail.isConnected)return;
   const box=board.getBoundingClientRect();
@@ -297,15 +296,11 @@ globalThis.fitSelectionVerdict=(stage,rail)=>{
   const scaleNow=box.height/board.offsetHeight;
   const stageBox=stage.getBoundingClientRect();
   const stageScale=stageBox.height/stage.offsetHeight||1;
-  const deckDepth=Math.max(1,...content.map(el=>(el.getBoundingClientRect().bottom-box.top)/scaleNow+board.scrollTop))+Math.max(4,stage.clientWidth*.008);
+  const deckDepth=Math.max(1,...content.map(el=>(el.getBoundingClientRect().bottom-box.top)/scaleNow+board.scrollTop));
   const railTop=stageBox.top+(stage.clientTop+rail.offsetTop)*stageScale;
-  // Keep the IP at its original size. Its artwork can rise above the bar.
-  // Measure that overhang relative to the bar, independent of its entrance.
-  const railBox=rail.getBoundingClientRect();
-  const guardTop=Math.min(railTop,...figures.map(fig=>railTop+fig.getBoundingClientRect().top-railBox.top));
-  const available=Math.max(1,(guardTop-box.top)/stageScale-Math.max(6,stage.clientWidth*.009));
+  const available=Math.max(1,(railTop-box.top)/stageScale-Math.max(8,stage.clientWidth*.014));
   const maxScale=matchMedia('(max-width:570px) and (orientation:portrait)').matches?.94:.88;
-  const fit=Math.min(maxScale,Math.max(.52,available/deckDepth));
+  const fit=Math.min(maxScale,Math.max(.64,available/deckDepth));
   const view=available/fit;
   board.style.setProperty('--choice-verdict-scale',String(fit));
   board.style.setProperty('--choice-verdict-view',view+'px');
@@ -314,7 +309,7 @@ globalThis.fitSelectionVerdict=(stage,rail)=>{
  };
  measure();
  const observer=new ResizeObserver(measure);
- observer.observe(stage);for(const child of [...content,...figures])observer.observe(child);
+ observer.observe(stage);for(const child of content)observer.observe(child);
  return ()=>{observer.disconnect();board.classList.remove('choice-verdict-fit','choice-verdict-measure');};
 };
 function finishReferenceSelection(index,card=null){
