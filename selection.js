@@ -167,18 +167,24 @@ function selectionEditor(config,form){
   items.forEach(([id,name])=>{const entry=el('option','',name);entry.value=id;input.append(entry);});
   input.value=value;wrap.append(el('span','',title),input);return {wrap,input};
  }
- function mediaControls(parent,kind,seedSource){
+ function mediaControls(parent,kind,seedSource,imageFallback=''){
   const audio=kind==='语音';
   let embedded=seedSource||'',pending=false;
   const file=el('input');file.type='file';file.accept=audio?'audio/mpeg,audio/mp4,audio/wav,audio/ogg,.mp3,.m4a,.wav,.ogg':'image/png,image/jpeg,image/webp,image/gif,image/avif';
-  const upload=el('label','field selection-file');upload.append(el('span','',audio?'上传短音频（最大 160 KB）':'上传图片'),file);
+  const upload=el('label','field selection-file'),label=el('span');upload.append(label,file);
+  const current=()=>embedded||imageFallback;
+  const thumbnail=audio?null:el('img','selection-editor-thumb');
+  if(thumbnail){thumbnail.alt='当前配置的图片';thumbnail.loading='lazy';thumbnail.width=152;thumbnail.height=88;thumbnail.style.objectFit='contain';thumbnail.style.maxWidth='100%';thumbnail.referrerPolicy='no-referrer';}
   const note=el('span','teacher-note selection-media-status');note.setAttribute('role','status');
-  const remove=button('teacher-small','移除'+kind,()=>{embedded='';sync();parent.dispatchEvent(new Event('selection-media-change',{bubbles:true}));});
+  const remove=button('teacher-small',imageFallback?'恢复示例图':'移除'+kind,()=>{embedded='';sync();parent.dispatchEvent(new Event('selection-media-change',{bubbles:true}));});
   const action=el('div','selection-media-actions');
   action.append(remove,note);
   function sync(override){
-   const status=embedded.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?(embedded.startsWith('https://')?'已保留原'+kind+'，可上传替换。':'已选本地'+kind+'。'):'';
-   note.textContent=override??status;remove.disabled=pending||!embedded;
+   const value=current();
+   const status=value.startsWith('sample:')?'当前使用示例'+kind+'。':embedded?'已配置'+kind+'。':'';
+   label.textContent=audio?'上传短音频（最大 160 KB）':value?'上传图片替换':'上传图片';
+   note.textContent=override??status;remove.disabled=pending||!embedded||embedded===imageFallback;
+   if(thumbnail){thumbnail.hidden=!value;if(value)thumbnail.src=selectionSource(value,SELECTION_PICTURE_ASSETS);else thumbnail.removeAttribute('src');}
   }
   file.addEventListener('change',async()=>{
    const next=file.files[0];file.value='';if(!next)return;
@@ -188,8 +194,8 @@ function selectionEditor(config,form){
    catch(err){error=err.message;}
    finally{pending=false;file.disabled=false;sync(error);parent.dispatchEvent(new Event('selection-media-change',{bubbles:true}));}
   });
-  parent.append(upload,action);sync();
-  return {configured:()=>Boolean(embedded),read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return embedded;},note};
+  if(thumbnail)parent.append(thumbnail);parent.append(upload,action);sync();
+  return {configured:()=>Boolean(embedded),read:()=>{if(pending)throw Error(kind+'仍在处理，请稍后再应用。');return current();},note};
  }
  const presets=el('details','fieldset selection-editor selection-config-extra');
  presets.append(el('summary','','布局与示例'));
@@ -232,7 +238,7 @@ function selectionEditor(config,form){
  promptExtra.body.append(promptAudioGroup);prompt.append(essentialPrompt,promptExtra.box);
  const material=section('阅读材料','');
  const materialType=selectField('材料类型',[['none','不显示材料'],['image','仅图片'],['text','仅文字'],['both','图片和文字']],seed.materialImage?(seed.materialText?'both':'image'):seed.materialText?'text':'none');
- const materialImageGroup=el('div','selection-field-group'),materialImage=mediaControls(materialImageGroup,'图片',seed.materialImage),materialAlt=field('图片说明（选填）',seed.materialAlt,140);
+ const materialImageGroup=el('div','selection-field-group'),materialImage=mediaControls(materialImageGroup,'图片',seed.materialImage,'sample:skunk'),materialAlt=field('图片说明（选填）',seed.materialAlt,140);
  materialImageGroup.append(materialAlt.wrap);
  const materialText=field('材料文字',seed.materialText,1600,'textarea');
  const materialVoice=disclosure('材料语音（选填）');
@@ -342,6 +348,8 @@ function selectionEditor(config,form){
 PLAY.selection=()=>{
  const state=s,model=m;
  const wrap=el('div','selection-board');wrap.dataset.layout=model.layout;wrap.dataset.options=String(s.order.length);
+ wrap.style.setProperty('--choice-option-count',s.order.length);
+ wrap.dataset.optionType=model.items.every(x=>x.image&&!x.text)?'image':'text';
  const images=[],answers=[];
  const status=el('div','selection-media-warning');status.hidden=true;
  const statusText=el('span');statusText.setAttribute('role','status');
@@ -382,6 +390,11 @@ PLAY.selection=()=>{
   wrap.dataset.material=model.materialImage?(model.materialText?'both':'image'):'text';
   const panel=el('section','selection-material');
   panel.setAttribute('aria-label','题目材料');
+  if(layoutSkin()===0){
+   const decor=el('div','choice-reference-panel-art');decor.setAttribute('aria-hidden','true');
+   for(const piece of ['grid-v','grid-h','vent-left','vent-right','edge','trim-left','trim-right','marks'])decor.append(el('i','choice-reference-'+piece));
+   panel.append(decor);
+  }
   if(model.materialImage)panel.append(figure(model.materialImage,model.materialAlt||'材料图片','material'));
   if(model.materialText){
    const words=el('p','selection-material-text',model.materialText);words.tabIndex=0;panel.append(words);
@@ -435,7 +448,7 @@ PLAY.selection=()=>{
    listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
-   icon.src=selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);
+   icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);
   }
   list.append(card);
  });
