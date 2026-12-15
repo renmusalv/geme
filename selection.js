@@ -107,8 +107,16 @@ const choiceOfflineVoices=new Map([
  ['放学时，外面下起了雨。小熊看到小兔站在树下，耳朵都淋湿了，就把伞递给了小兔，自己跑到了屋檐下躲雨。','q2-material']
 ].map(([text,file])=>[choiceVoiceKey(text),file]));
 const choiceAnimalWords=new Map([['小狗','choice-option-dog-word.mp3'],['小兔','choice-option-rabbit-word.mp3']]);
+// Older English presets populated the optional narration field with the same
+// sentence as the label. Treat that preset duplicate as automatic, not as a
+// custom script carried forward after a teacher changes the option.
+const choiceAutofilledOptionSamples=new Set(['sample:body','sample:yummy','sample:daddy','sample:mummy']);
+function selectionOptionOverride(item){
+ const speech=item.speech||'';
+ return speech&&choiceAutofilledOptionSamples.has(item.audio)&&choiceStockSpeech.get(item.audio)===speech?'':speech;
+}
 function selectionOptionNarration(item){
- return [item.audio,item.speech||item.text||item.alt||''];
+ return [item.audio,selectionOptionOverride(item)||item.text||item.alt||''];
 }
 const choiceStockSpeech=new Map();
 for(const [id] of selectionExamples){
@@ -582,7 +590,7 @@ function selectionEditor(config,form){
   const photo=el('div','selection-field-group'),image=mediaControls(photo,'图片',entry.image);
   const alt=field('图片说明（供读屏）',entry.alt,140);
   const voice=el('div','selection-field-group'),audio=mediaControls(voice,'语音',entry.audio);
-  const speech=field('朗读文字（选填）',entry.speech);speech.input.placeholder='不填就读选项文字；也可上传录音';voice.append(speech.wrap);
+  const speech=field('朗读文字（选填）',selectionOptionOverride(entry));speech.input.placeholder='不填就读选项文字；也可上传录音';voice.append(speech.wrap);
   const preview=button('teacher-small','试听此选项',()=>{
    try{
     const [sound,words]=selectionOptionNarration({audio:selectionMedia(audio.read(),'语音',true),speech:speech.input.value.trim(),text:content.input.value.trim(),alt:alt.input.value.trim()});
