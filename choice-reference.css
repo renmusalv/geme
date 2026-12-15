@@ -235,28 +235,29 @@
  100%{transform:translate(-50%,-50%) scale(1)}
 }
 .stage[data-game="selection"] .selection-card[data-phase="wrong"]{animation:choice-lab-wobble .28s ease-out both}
-/* Reference clip: gold and cream stars fan out in a shallow arc, then float away. */
+/* Correct-answer reference: four-point stars expand through a shallow arc, then fade. */
 .choice-lab-sparks{position:absolute;z-index:12;height:0;pointer-events:none}
 .choice-lab-sparks i{
- position:absolute;top:0;left:var(--star-x);width:clamp(13px,calc(var(--star-size) * var(--cu) * 1.35),34px);aspect-ratio:1;
- opacity:0;animation:choice-lab-spark .66s cubic-bezier(.12,.71,.27,1) var(--star-delay,0ms) both;
+ position:absolute;top:0;left:var(--star-x);width:clamp(7px,calc(var(--star-size) * var(--cu)),34px);aspect-ratio:1;
+ opacity:0;animation:choice-lab-spark .416s linear var(--star-delay) both;
 }
-.choice-lab-sparks svg{display:block;width:100%;height:100%;filter:drop-shadow(0 1px 2px #51260090)}
-.choice-lab-sparks path{fill:var(--star-color,#ffc529);stroke:#fff5bf;stroke-width:2.6;stroke-linejoin:round}
-.choice-lab-sparks i:nth-child(1){--star-x:3%;--star-size:15;--star-rise:.65;--star-tilt:-25deg;--star-delay:32ms}
-.choice-lab-sparks i:nth-child(2){--star-x:12%;--star-size:22;--star-rise:.91;--star-tilt:-14deg;--star-color:#fff1a5;--star-delay:14ms}
-.choice-lab-sparks i:nth-child(3){--star-x:22%;--star-size:30;--star-rise:.83;--star-tilt:16deg;--star-delay:32ms}
-.choice-lab-sparks i:nth-child(4){--star-x:30%;--star-size:14;--star-rise:1;--star-tilt:23deg;--star-color:#fff5b9}
-.choice-lab-sparks i:nth-child(5){--star-x:39%;--star-size:22;--star-rise:1.1;--star-tilt:-17deg;--star-delay:19ms}
-.choice-lab-sparks i:nth-child(6){--star-x:49%;--star-size:32;--star-rise:1.04;--star-tilt:17deg;--star-color:#fff3ae}
-.choice-lab-sparks i:nth-child(7){--star-x:59%;--star-size:15;--star-rise:.87;--star-tilt:14deg;--star-delay:36ms}
-.choice-lab-sparks i:nth-child(8){--star-x:67%;--star-size:23;--star-rise:.73;--star-tilt:-12deg;--star-color:#fff5b9;--star-delay:16ms}
-.choice-lab-sparks i:nth-child(9){--star-x:77%;--star-size:33;--star-rise:.6;--star-tilt:21deg;--star-delay:28ms}
+.choice-lab-sparks svg{display:block;width:100%;height:100%}
+.choice-lab-sparks path{fill:var(--star-color)}
+.choice-lab-sparks i:nth-child(1){--star-x:1.7%;--star-size:16;--star-mid:26;--star-end:54;--star-in-x:17;--star-out-x:-6;--star-tilt:-22deg;--star-delay:12ms;--star-color:#ffd139}
+.choice-lab-sparks i:nth-child(2){--star-x:11.1%;--star-size:24;--star-mid:45;--star-end:76;--star-in-x:15;--star-out-x:-5;--star-tilt:15deg;--star-delay:23ms;--star-color:#fff5b2}
+.choice-lab-sparks i:nth-child(3){--star-x:20%;--star-size:32;--star-mid:34;--star-end:61;--star-in-x:10;--star-out-x:-4;--star-tilt:-19deg;--star-delay:10ms;--star-color:#ffcf2f}
+.choice-lab-sparks i:nth-child(4){--star-x:28.8%;--star-size:13;--star-mid:48;--star-end:87;--star-in-x:9;--star-out-x:-5;--star-tilt:15deg;--star-delay:33ms;--star-color:#fff5ad}
+.choice-lab-sparks i:nth-child(5){--star-x:37.3%;--star-size:27;--star-mid:54;--star-end:89;--star-in-x:0;--star-out-x:0;--star-tilt:-20deg;--star-delay:0ms;--star-color:#ffcf2f}
+.choice-lab-sparks i:nth-child(6){--star-x:46.1%;--star-size:32;--star-mid:57;--star-end:95;--star-in-x:-5;--star-out-x:3;--star-tilt:19deg;--star-delay:12ms;--star-color:#fff4ae}
+.choice-lab-sparks i:nth-child(7){--star-x:54.8%;--star-size:17;--star-mid:34;--star-end:72;--star-in-x:-12;--star-out-x:5;--star-tilt:-22deg;--star-delay:27ms;--star-color:#ffd134}
+.choice-lab-sparks i:nth-child(8){--star-x:63%;--star-size:21;--star-mid:38;--star-end:77;--star-in-x:-16;--star-out-x:7;--star-tilt:14deg;--star-delay:29ms;--star-color:#fff5b2}
+.choice-lab-sparks i:nth-child(9){--star-x:73%;--star-size:35;--star-mid:26;--star-end:52;--star-in-x:-21;--star-out-x:9;--star-tilt:-25deg;--star-delay:3ms;--star-color:#ffd033}
 @keyframes choice-lab-spark{
- 0%{opacity:0;transform:translate(-50%,calc(-9 * var(--cu))) rotate(var(--star-tilt)) scale(.3)}
- 19%{opacity:1;transform:translate(-50%,calc(-28 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(1.06)}
- 73%{opacity:1;transform:translate(-50%,calc(-42 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.98)}
- 100%{opacity:0;transform:translate(-50%,calc(-63 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt)) scale(.74)}
+ 0%{opacity:0;transform:translate(calc(-50% + var(--star-in-x) * var(--cu)),-50%) rotate(calc(var(--star-tilt) - 22deg)) scale(.16)}
+ 13%{opacity:.87}
+ 48%{opacity:1;transform:translate(-50%,calc(-50% - var(--star-mid) * var(--cu))) rotate(var(--star-tilt)) scale(1)}
+ 61%{opacity:1}
+ 100%{opacity:0;transform:translate(calc(-50% + var(--star-out-x) * var(--cu)),calc(-50% - var(--star-end) * var(--cu))) rotate(calc(var(--star-tilt) + 27deg)) scale(.54)}
 }
 /* Scale the complete deck as one layer, leaving the nav and result rail fixed. */
 #stage.stage[data-game="selection"] .selection-board{
@@ -296,7 +297,7 @@
  .stage[data-game="selection"] .selection-card[data-phase="correct"] .selection-letter::after{animation:none!important}
  /* Present the same cue without moving it when the device requests less motion. */
  .stage[data-game="selection"] .choice-lab-sparks i{
-  opacity:1;transform:translate(-50%,calc(-30 * var(--cu) * var(--star-rise))) rotate(var(--star-tilt));
+  opacity:1;transform:translate(-50%,calc(-50% - var(--star-mid) * var(--cu))) rotate(var(--star-tilt));
  }
 }
 

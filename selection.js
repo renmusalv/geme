@@ -305,16 +305,16 @@ function selectedOptionVoice(index,card,correct,commit=null){
  }else onVoiceDone();
  return ()=>{visibleReady=true;finish();};
 }
-// Keep the stars in the foreground for an entire visual beat before the verdict.
-const CHOICE_STARS_MS=720,CHOICE_STARS_STILL_MS=620;
+// Keep the reference burst above the complete card and ahead of the verdict.
+const CHOICE_STARS_MS=470,CHOICE_STARS_STILL_MS=470;
 function playChoiceStars(card){
  if(!card?.isConnected)return;
  const stage=$('stage'),bounds=stage.getBoundingClientRect();
- const target=(card.querySelector('.selection-answer')||card).getBoundingClientRect();
+ const target=card.getBoundingClientRect();
  const sx=bounds.width/stage.offsetWidth,sy=bounds.height/stage.offsetHeight;
  if(!sx||!sy||!target.width)return;
  const spark=el('span','choice-lab-sparks');
- const top=Math.max(34,(target.top-bounds.top)/sy-stage.clientTop-4);
+ const top=Math.max(38,(target.top-bounds.top)/sy-stage.clientTop);
  spark.style.left=((target.left-bounds.left)/sx-stage.clientLeft)+'px';
  spark.style.top=top+'px';
  spark.style.width=(target.width/sx)+'px';
@@ -323,7 +323,7 @@ function playChoiceStars(card){
  for(let i=0;i<9;i++){
   const piece=el('i'),svg=document.createElementNS(ns,'svg'),shape=document.createElementNS(ns,'path');
   svg.setAttribute('viewBox','0 0 36 36');svg.setAttribute('focusable','false');
-  shape.setAttribute('d','M18 2 22.6 12 33.5 13.4 25.6 21.1 27.4 32 18 27 8.6 32 10.4 21.1 2.5 13.4 13.4 12Z');
+  shape.setAttribute('d','M18 1C19.8 11.7 24.3 16.2 35 18 24.3 19.8 19.8 24.3 18 35 16.2 24.3 11.7 19.8 1 18 11.7 16.2 16.2 11.7 18 1Z');
   svg.append(shape);piece.append(svg);spark.append(piece);
  }
  stage.append(spark);
