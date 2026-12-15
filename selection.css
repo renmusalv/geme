@@ -213,3 +213,19 @@
  position:absolute;inset:-12.5%;pointer-events:none;
 }
 .selection-board :is(.selection-material-listen,.selection-listen).playing img{visibility:hidden}
+
+/* A check occupies the letter's existing slot, so the answer never shifts. */
+.selection-board .selection-card[data-selected="good"] .selection-letter{
+ position:relative;color:transparent;
+}
+.selection-board .selection-card[data-selected="good"] .selection-letter::after{
+ content:"";position:absolute;z-index:2;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:clamp(16px,2.55cqw,38px);aspect-ratio:1;border-radius:50%;
+ background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 5 5 9-10' fill='none' stroke='%2329772e' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/72% no-repeat;
+ pointer-events:none;
+}
+#stage.stage[data-game="selection"] .selection-board .selection-card[data-selected="good"] .selection-letter{color:transparent}
+#stage.stage[data-game="selection"] .selection-board[data-layout] .selection-card.selection-image-only[data-selected="good"] .selection-letter{
+ display:block;position:absolute;z-index:2;inset:clamp(6px,1.8cqw,18px) clamp(6px,1.8cqw,18px) auto auto;
+ width:clamp(16px,2.55cqw,38px);height:auto;aspect-ratio:1;background:transparent;
+}
