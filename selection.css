@@ -203,3 +203,19 @@
 .selection-editor .selection-editor-option .teacher-row-head .teacher-answer{margin:0 0 0 auto;min-width:0;font-size:12px}
 .selection-editor .selection-editor-option textarea{min-height:36px}
 .selection-editor .selection-editor-option .selection-extra{margin-top:4px}
+
+
+/* Indicate actual narration without moving any hit targets. */
+.selection-board :is(.selection-material-listen,.selection-listen).playing {
+ outline:2px solid #fff; outline-offset:-4px;
+}
+.selection-board :is(.selection-material-listen,.selection-listen).playing img {
+ animation:choice-speaker-wave .72s ease-in-out infinite;
+}
+@keyframes choice-speaker-wave {
+ 0%,100% { transform:scale(.88); opacity:.76; }
+ 50% { transform:scale(1.12); opacity:1; }
+}
+@media(prefers-reduced-motion:reduce) {
+ .selection-board :is(.selection-material-listen,.selection-listen).playing img { animation:none; }
+}

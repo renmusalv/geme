@@ -90,7 +90,11 @@ function selectionModel(raw){
 
 function selectionSource(source,assets){
  if(assets===SELECTION_PICTURE_ASSETS&&source.startsWith('sample:old-'))return readingPictures[source.slice(11)];
- return source.startsWith('sample:')?selectionAsset(assets[source.slice(7)]):source;
+ if(!source.startsWith('sample:'))return source;
+ const file=assets[source.slice(7)];
+ // Keep prerecorded demo speech on normal same-origin media URLs.
+ if(assets===SELECTION_AUDIO_ASSETS&&file?.startsWith('../choice-lab/'))return siteAsset('choice-voice-'+file.split('/').pop());
+ return selectionAsset(file);
 }
 
 const selectionReferenceIds=['skunk','story','fox'];
@@ -148,8 +152,6 @@ function stopChoiceNarration(){
 }
 function choiceReferenceAudio(control,audio,words){
  if(s?.ended||s?.choiceLocked)return;
- const queue=s?.choiceNarration;
- if(queue?.blocked&&queue.steps[0]?.[0]===control){advanceChoiceNarration(queue);return;}
  if(s)s.choiceNarration=null;
  selectionPlayAudio(audio,words,control);
 }
@@ -230,22 +232,29 @@ function finishReferenceSelection(index,card=null){
  },260);
 }
 
-let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null;
+let selectionAudioRequest=0,selectionAudio=null,selectionTalkButton=null,selectionAutomatic=false,selectionVoiceWatch=0;
+function setSelectionSpeaker(control,active=false,pending=false){
+ if(!control)return;
+ control.classList.toggle('playing',active);control.classList.toggle('is-playing',active);
+ control.setAttribute('aria-pressed',String(active||pending));
+ if(pending)control.setAttribute('aria-busy','true');else control.removeAttribute('aria-busy');
+}
 function stopSelectionAudio(){
- selectionAudioRequest++;
- if(selectionAudio){const x=selectionAudio;selectionAudio=null;x.onended=null;x.onerror=null;try{x.pause();x.removeAttribute('src');x.load();}catch{}}
- if(selectionTalkButton){selectionTalkButton.classList.remove('is-playing','playing');selectionTalkButton.removeAttribute('aria-busy');selectionTalkButton.setAttribute('aria-pressed','false');selectionTalkButton=null;}
+ selectionAudioRequest++;clearTimeout(selectionVoiceWatch);selectionAutomatic=false;
+ if(selectionAudio){const x=selectionAudio;selectionAudio=null;x.onplaying=x.onended=x.onerror=null;try{x.pause();x.removeAttribute('src');x.load();}catch{}}
+ setSelectionSpeaker(selectionTalkButton);selectionTalkButton=null;
  window.speechSynthesis?.cancel();
 }
 function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notice'),onDone=null,onBlocked=null){
  // A second tap stops playback without submitting an answer.
- if(control&&selectionTalkButton===control){stopSelectionAudio();return;}
+ if(control&&selectionTalkButton===control&&!selectionAutomatic){stopSelectionAudio();return;}
  stopSelectionAudio();
  const serial=selectionAudioRequest;
- selectionTalkButton=control;
- control?.classList.add('is-playing','playing');control?.setAttribute('aria-busy','true');control?.setAttribute('aria-pressed','true');
+ selectionTalkButton=control;selectionAutomatic=Boolean(onBlocked);
+ setSelectionSpeaker(control,false,true);
  const sole=()=>serial===selectionAudioRequest;
- const done=()=>{if(!sole())return;selectionAudio=null;selectionTalkButton=null;control?.classList.remove('is-playing','playing');control?.removeAttribute('aria-busy');control?.setAttribute('aria-pressed','false');};
+ const playing=()=>{if(sole()){clearTimeout(selectionVoiceWatch);setSelectionSpeaker(control,true);}};
+ const done=()=>{if(!sole())return;clearTimeout(selectionVoiceWatch);selectionAudio=null;selectionTalkButton=null;selectionAutomatic=false;setSelectionSpeaker(control);};
  const complete=()=>{if(!sole())return;done();onDone?.();};
  const fallback=()=>{
   if(!sole())return;
@@ -254,7 +263,8 @@ function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notic
    const u=new SpeechSynthesisUtterance(speech);
    u.lang=/[\u3400-\u9fff]/.test(speech)?'zh-CN':'en-US';
    u.rate=.94;
-   u.onend=complete;u.onerror=e=>{if(!sole())return;complete();if(e.error!=='interrupted'&&e.error!=='canceled')report('语音暂时无法播放，请检查设备音量和朗读设置。');};
+   u.onstart=playing;u.onend=complete;u.onerror=e=>{if(!sole())return;complete();if(e.error!=='interrupted'&&e.error!=='canceled')report('语音暂时无法播放，请检查设备音量和朗读设置。');};
+   selectionVoiceWatch=setTimeout(()=>{if(!sole())return;stopSelectionAudio();report('语音暂时无法播放，请检查设备的朗读设置。');},4000);
    window.speechSynthesis.speak(u);
   }catch{complete();report('语音暂时无法播放。');}
  };
@@ -262,9 +272,10 @@ function selectionPlayAudio(audio,speech,control=null,report=msg=>say(msg,'notic
  let failed=false;
  try{
   const media=new Audio(selectionSource(audio,SELECTION_AUDIO_ASSETS));
-  const unavailable=error=>{if(!sole()||failed)return;failed=true;media.pause();media.onerror=null;media.onended=null;selectionAudio=null;if(error?.name==='NotAllowedError'&&onBlocked){done();onBlocked();}else fallback();};
+  const unavailable=error=>{if(!sole()||failed)return;failed=true;clearTimeout(selectionVoiceWatch);media.onplaying=media.onerror=media.onended=null;media.pause();selectionAudio=null;if(error?.name==='NotAllowedError'&&onBlocked){done();onBlocked();}else fallback();};
   media.preload='auto';
-  media.onended=complete;media.onerror=unavailable;selectionAudio=media;
+  media.onplaying=playing;media.onended=complete;media.onerror=unavailable;selectionAudio=media;
+  selectionVoiceWatch=setTimeout(unavailable,4500);
   const started=media.play();started?.catch(unavailable);
  }catch{fallback();}
 }
@@ -587,7 +598,7 @@ PLAY.selection=()=>{
     if(s!==state||state.ended)return;
     choiceReferenceAudio(listen,item.audio,spoken);
    });
-   listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
+   listen.dataset.clickSfx='off';listen.setAttribute('aria-pressed','false');listen.setAttribute('aria-label','试听选项 '+letter);listen.title='试听选项 '+letter;listen.dataset.focus='selection-listen-'+i;
    if(state.ended)listen.disabled=true;
    const circle=el('span','selection-listen-circle'),icon=el('img');
    icon.src=layoutSkin()===0?selectionAsset('../choice-lab/speaker.svg'):selectionAsset('speaker.svg');icon.alt='';icon.width=24;icon.height=24;circle.append(icon);listen.append(circle);card.append(listen);

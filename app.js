@@ -578,7 +578,7 @@ function readQuestionPrompt({automatic=false}={}){
   stopQuestionPrompt();readyToPlay();return;
  }
  const customSelection=d.id==='selection'&&(m.promptAudio||m.promptSpeech);
- const spoken=customSelection?(m.promptSpeech||''):text;
+ const spoken=customSelection?(m.promptSpeech||text):text;
  const useDogClip=d.id==='bubble'&&!bubbleVoiceTrial&&text===dogPrompt;
  const source=d.id==='selection'&&m.promptAudio?selectionSource(m.promptAudio,SELECTION_AUDIO_ASSETS):
   useDogClip?siteAsset(dogPromptAsset):d.id==='bubble'&&text===referencePromptText?siteAsset('bubble-reference-prompt.wav'):'';
