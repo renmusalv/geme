@@ -1326,7 +1326,7 @@ function remindBubble(button,field){
  const ring=el('span','bubble-idle-ring');
  ring.setAttribute('aria-hidden','true');
  button.append(ring);
- after(()=>ring.remove(),760);
+ after(()=>ring.remove(),1180);
  if(cue.voiceStarted||questionVoice||bubbleGuideVoice||globalThis.labFeedback?.voice()===false)return;
  cue.voiceStarted=true;
  const audio=new Audio(BUBBLE_IDLE_VOICE);
