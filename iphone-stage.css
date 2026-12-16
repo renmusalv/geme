@@ -239,3 +239,9 @@ body.game-expanded:not(:fullscreen) #stage.stage[data-game]{
   inset:auto 0 0;translate:none;width:100%;height:auto;aspect-ratio:16 / 9;
  }
 }
+
+/* Selection material and option speakers use white icons at rest. Keep the
+   animated glyph white as well, without recoloring the yellow prompt button. */
+#stage[data-game="selection"] :is(.selection-material-listen,.selection-listen) .chick-speaker-active{
+ filter:brightness(0) invert(1);
+}
