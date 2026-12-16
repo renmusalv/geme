@@ -811,7 +811,7 @@ function tapBridge(i,at=s.bridgeAt??0){
 // spawn so an answer is not consistently faster or slower than distractors.
 // Geometry from the reference bubble prototype; lab question rules stay independent.
 const referenceBubbleMotion=(()=>{
-const maxBubbleSway=16;
+const maxBubbleSway=19;
 const previousLowPositions=new WeakMap(),previousFourPositions=new WeakMap();
 const ranks=new Map();
 const bubbleSizes = [340, 340, 306, 306, 272, 272, 220, 220];
@@ -915,11 +915,11 @@ function staggerFourBubbles({ fourBubbleRows, npc }, size, previous) {
     const [upperLeft, upperRight, lowerLeft, lowerRight] = positions;
     if (Math.abs(upperLeft.x - lowerLeft.x) < 38 || Math.abs(upperRight.x - lowerRight.x) < 38) continue;
     if (distanceFromPrevious(positions) < 28) continue;
-    // Floating bubbles can close the gap by 20px horizontally and 16px vertically.
+    // Floating bubbles can close the gap by 24px horizontally and 16px vertically.
     const clear = positions.every(({ x, y }, index) => (
-      distanceFromNpc(x + radius - 10, y + radius, npc) >= radius
+      distanceFromNpc(x + radius - 12, y + radius, npc) >= radius
       && positions.slice(index + 1).every(other => Math.hypot(
-        Math.max(0, Math.abs(x - other.x) - 20),
+        Math.max(0, Math.abs(x - other.x) - 24),
         Math.max(0, Math.abs(y - other.y) - 16)
       ) >= size + 2)
     ));
@@ -1009,7 +1009,7 @@ function plan(count){
  const phone=count<=6?scatterBubbles(portraitBubbleLayout,count,Math.min(3,count),portraitBubbleSizes[count-1]):extra(true,portraitBubbleSizes[count-1]);
  setBubbleMotion(wide,rise);setBubbleMotion(phone,rise,1.25);
  return slots.map(i=>{
-  const lower=count<=3?10:6,upper=count<=3?16:10;
+  const lower=count<=3?12:7,upper=count<=3?19:12;
   const sway=(drift.indexOf(i)<Math.floor(count/2)?-direction:direction)*(lower+Math.random()*(upper-lower));
   return {wide:wide[i],phone:phone[i],rank:launch.indexOf(i),riseRank:rise.indexOf(i),sway,swayMs:5000+Math.random()*3200};
  });
