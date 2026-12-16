@@ -1293,8 +1293,7 @@ function bubblePositionLayout(items,previous=[],random=Math.random){
  return order.map((item,lane)=>({item,lane}));
 }
 
-// One cue per idle spell. A real answer tap (right or wrong) rearms it.
-const BUBBLE_IDLE_MS=8000;
+// A whole missed wave cues the next wave; either answer tap counts.
 const BUBBLE_IDLE_VOICE='https://oss-pro-fe-public.jojoread.com/application/aigc/mp3/e5a3814e-fd6e-4cb4-b87f-354f3b2ce975.mp3';
 let bubbleIdleVoice=null;
 function stopBubbleIdleVoice(){
@@ -1312,12 +1311,12 @@ function cancelBubbleIdleCue(){
 }
 function noteBubbleActivity(rearm=true){
  if(!s||d?.id!=='bubble'||bubbleVoiceTrial)return;
- s.bubbleIdleSince=performance.now();
- if(rearm)s.bubbleIdleReminded=false;
+ if(rearm)s.bubbleClickedThisWave=true;
  cancelBubbleIdleCue();
 }
 document.addEventListener('visibilitychange',()=>{
  if(d?.id!=='bubble'||!s?.bubbleWave?.length)return;
+ if(document.hidden)s.bubbleWaveInterrupted=true;
  noteBubbleActivity(false);
 });
 function remindBubble(button,field){
@@ -1339,12 +1338,13 @@ function remindBubble(button,field){
  audio.onended=audio.onerror=done;
  try{audio.play()?.catch(done);}catch{done();}
 }
-function updateBubbleIdleCue(first,now){
- s.bubbleIdleSince??=now;
- s.bubbleIdleCue=!first&&!bubbleVoiceTrial&&!s.guide&&!document.hidden&&!questionVoice&&
-  !s.bubbleIdleReminded&&now-s.bubbleIdleSince>=BUBBLE_IDLE_MS
+function updateBubbleIdleCue(first){
+ stopBubbleIdleVoice();
+ const missed=!first&&s.bubbleWave?.length&&!s.bubbleClickedThisWave&&!s.bubbleWaveInterrupted;
+ s.bubbleIdleCue=missed&&!bubbleVoiceTrial&&!s.guide&&!document.hidden
   ? {voiceStarted:false,cancelled:false} : null;
- if(s.bubbleIdleCue)s.bubbleIdleReminded=true;
+ s.bubbleClickedThisWave=false;
+ s.bubbleWaveInterrupted=document.hidden;
 }
 
 function nextBubbleWave(){
@@ -1361,7 +1361,7 @@ function nextBubbleWave(){
  s.bubblePhase=(phase+1)%BUBBLE_DRIFT_MS.length;
  s.bubbleDrift=bubbleDriftTimes(wave.length,phase);
  const first=!s.bubbleLayout;
- updateBubbleIdleCue(first,performance.now());
+ updateBubbleIdleCue(first);
  s.bubbleLayout=bubblePositionLayout(wave,first?lastBubbleOpening:s.bubbleLayout);
  s.referenceMotion=usesReferenceBubbleMotion()&&wave.length?referenceBubbleMotion.plan(wave.length):null;
  if(first)lastBubbleOpening=s.bubbleLayout;
