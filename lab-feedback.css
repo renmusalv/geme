@@ -374,7 +374,7 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 }
 #stage[data-game="bubble"] .show-answer-flash>.bubble-answer-flash{
  background-image:none!important;z-index:3;pointer-events:none;
- animation:bubble-answer-float 340ms cubic-bezier(.24,.66,.35,1) both;
+ animation:bubble-answer-float var(--bubble-answer-duration,480ms) cubic-bezier(.24,.66,.35,1) both;
 }
 #stage[data-game="bubble"] .show-answer-flash>.bubble-answer-flash::after{content:none}
 @keyframes bubble-pop-film{
@@ -384,8 +384,8 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 }
 @keyframes bubble-answer-float{
  0%{opacity:1;transform:translateY(0) scale(1)}
- 36%{opacity:1;transform:translateY(-2.8%) scale(1.065)}
- 55%{opacity:1;transform:translateY(-4%) scale(1.055)}
+ 28%{opacity:1;transform:translateY(-2.8%) scale(1.065)}
+ 64%{opacity:1;transform:translateY(-4%) scale(1.055)}
  100%{opacity:0;transform:translateY(-11%) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){

@@ -1445,7 +1445,8 @@ function flashBubbleAnswer(b){
  if(film){
   film.classList.add('bubble-pop-film');film.setAttribute('aria-hidden','true');b.prepend(film);
  }
- const duration=reduced?240:340;
+ const duration=reduced?360:480;
+ orb.style.setProperty('--bubble-answer-duration',duration+'ms');
  orb.classList.add('bubble-answer-flash');
  b.classList.add('show-answer-flash');
  s.lastBubbleBurst=Math.max(s.lastBubbleBurst??0,performance.now()+duration);
@@ -1525,11 +1526,14 @@ function tapBubble(i,b){
  if(s.ended||b.disabled||b.parentElement?.classList.contains('taking-flight')||s.bubblePopped.has(i)||s.matched.has(i))return;
  noteBubbleActivity();
  if(!m.answer.includes(i)){
-   mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
    if(bubbleVoiceTrial){
+    mistake(bubbleVoice()?.wrong(m.items[i])??'这个泡泡不是目标，再看看题干。');
     if(s.ended){render();return;}
     b.classList.add('bad');after(()=>b.classList.remove('bad'),450);return;
    }
+   // Wrong taps still count; the wobble and sound are enough on the playfield.
+   if(!c.retry)finish(false);
+   else{s.hadMistake=true;say('');}
    playBubbleWrongSound();wobbleWrongBubble(b);
    if(s.ended){
     clearTimeout(s.bubbleTimer);timers.delete(s.bubbleTimer);
