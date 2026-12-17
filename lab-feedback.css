@@ -366,19 +366,28 @@ body.learning .lab-shared,body.skin-embed .lab-shared,body.game-expanded .lab-sh
 }
 #lab-shared .lf-settings-panel[data-mode=nav] .lf-settings-row:has(> .lf-field:nth-child(3)){flex-wrap:wrap}
 
-/* Keep only the answer art visible for a beat after the bubble shell ruptures. */
+/* Pop the soap film without taking the answer artwork with it. */
 #stage[data-game="bubble"] .bubble-lane.popped .glass-bubble.show-answer-flash{opacity:1;transform:none}
-#stage .bubble-answer-flash{
- position:absolute;inset:0;z-index:3;display:grid;place-items:center;pointer-events:none;
- animation:bubble-answer-flash var(--answer-flash-duration,280ms) ease-out var(--answer-flash-delay,150ms) both;
+#stage[data-game="bubble"] .show-answer-flash>.bubble-pop-film{
+ animation:bubble-pop-film 128ms cubic-bezier(.2,.7,.3,1) both;
+ pointer-events:none;
 }
-#stage .bubble-answer-flash .bubble-label{text-shadow:0 0 .22em #fff,0 1px 3px #fff}
-@keyframes bubble-answer-flash{
- 0%{opacity:0;transform:scale(.93)}
- 19%,59%{opacity:1;transform:scale(1.08)}
- 100%{opacity:0;transform:translateY(-9%) scale(.96)}
+#stage[data-game="bubble"] .show-answer-flash>.bubble-answer-flash{
+ background-image:none!important;z-index:3;pointer-events:none;
+ animation:bubble-answer-float 340ms cubic-bezier(.24,.66,.35,1) both;
+}
+#stage[data-game="bubble"] .show-answer-flash>.bubble-answer-flash::after{content:none}
+@keyframes bubble-pop-film{
+ 0%{opacity:1;transform:scale(1)}
+ 32%{opacity:1;transform:scale(1.055,.97)}
+ 100%{opacity:0;transform:scale(1.16)}
+}
+@keyframes bubble-answer-float{
+ 0%{opacity:1;transform:translateY(0) scale(1)}
+ 36%{opacity:1;transform:translateY(-2.8%) scale(1.065)}
+ 55%{opacity:1;transform:translateY(-4%) scale(1.055)}
+ 100%{opacity:0;transform:translateY(-11%) scale(1)}
 }
 @media(prefers-reduced-motion:reduce){
- #stage .bubble-answer-flash{animation:none}
- #stage .show-answer-flash .bubble-glass-orb{visibility:hidden}
+ #stage[data-game="bubble"] .show-answer-flash>.bubble-answer-flash{animation:none}
 }

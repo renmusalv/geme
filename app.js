@@ -1438,17 +1438,20 @@ function speakBubbleAnswer(label){
 function flashBubbleAnswer(b){
  const orb=b.querySelector('.bubble-glass-orb');
  if(!orb)return;
- const content=el('span','bubble-answer-flash');
- content.setAttribute('aria-hidden','true');
- for(const child of orb.childNodes)content.append(child.cloneNode(true));
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const burst=currentBubblePack()?.motions.hit??BUBBLE_BURST_MS;
- const lead=reduced?0:Math.min(150,burst),duration=reduced?240:280;
- b.style.setProperty('--answer-flash-delay',lead+'ms');
- b.style.setProperty('--answer-flash-duration',duration+'ms');
- b.append(content);b.classList.add('show-answer-flash');
- s.lastBubbleBurst=Math.max(s.lastBubbleBurst??0,performance.now()+lead+duration);
- after(()=>{content.remove();b.classList.remove('show-answer-flash');},lead+duration);
+ // Keep the real answer on the same pixels; only the film gets its own layer.
+ // Re-introducing a copied answer after the film fades makes the art blink.
+ const film=reduced?null:orb.cloneNode(false);
+ if(film){
+  film.classList.add('bubble-pop-film');film.setAttribute('aria-hidden','true');b.prepend(film);
+ }
+ const duration=reduced?240:340;
+ orb.classList.add('bubble-answer-flash');
+ b.classList.add('show-answer-flash');
+ s.lastBubbleBurst=Math.max(s.lastBubbleBurst??0,performance.now()+duration);
+ after(()=>{
+  film?.remove();orb.classList.remove('bubble-answer-flash');b.classList.remove('show-answer-flash');
+ },duration);
 }
 function burstBubble(i,b){
  s.bubblePopped.add(i);
@@ -1466,7 +1469,7 @@ function animateBubbleBurst(b){
  const motion=!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
  if(!motion)return;
  const pack=currentBubblePack(), duration=pack?.motions.hit??BUBBLE_BURST_MS;
- s.lastBubbleBurst=performance.now()+duration;
+ s.lastBubbleBurst=Math.max(s.lastBubbleBurst??0,performance.now()+duration);
  b.classList.add('bursting');
  const effect=el('span','bubble-burst');
  effect.setAttribute('aria-hidden','true');
