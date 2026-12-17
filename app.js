@@ -309,9 +309,27 @@ function setNotice(t,type=''){$('notice').textContent=t;$('notice').dataset.type
 // Priorities are homepage markers, not lesson or question settings.
 const gamePriorityLevels=[['','未设置'],['high','高优先级'],['medium','中优先级'],['low','低优先级']];
 const gamePriorityKey=id=>'gameplay-lab-priority-v2:'+id;
-const unsavedPriorities=new Map(), priorityMarkers=new Map();
+// The shared lab starts from the published board, not an empty visitor profile.
+const publishedPriorities=Object.freeze({
+ bubble:'high',mole:'high',repeat:'low',drag:'low',flip:'low',find:'high',bridge:'medium',
+ spell:'high',order:'high',group:'high',trace:'high',puzzle:'high',voice:'high',link:'high',selection:'high'
+});
+const priorityCodes=Object.freeze({h:'high',m:'medium',l:'low',n:''});
+const priorityCode=Object.freeze({high:'h',medium:'m',low:'l','':'n'});
+function parseSharedPriorities(raw){
+ const out=new Map();
+ if(!raw||raw.length>350)return out;
+ for(const pair of raw.split(',')){
+  const [id,code,...extra]=pair.split(':');
+  if(!extra.length&&Object.hasOwn(publishedPriorities,id)&&Object.hasOwn(priorityCodes,code))out.set(id,priorityCodes[code]);
+ }
+ return out;
+}
+const sharedPriorities=parseSharedPriorities(skinPreviewParams.get('priorities'));
+const priorityEdits=new Map(), priorityMarkers=new Map();
 function getGamePriority(id){
- if(unsavedPriorities.has(id))return unsavedPriorities.get(id);
+ if(priorityEdits.has(id))return priorityEdits.get(id);
+ if(sharedPriorities.has(id))return sharedPriorities.get(id);
  const key=gamePriorityKey(id);
  const valid=level=>gamePriorityLevels.some(([value])=>value===level);
  try{
@@ -321,8 +339,23 @@ function getGamePriority(id){
   const preferred=localStorage.getItem('gameplay-lab-priority-project-v1')==='english'?'english':'reading';
   const other=preferred==='english'?'reading':'english';
   const old=[preferred,other].map(project=>localStorage.getItem('gameplay-lab-priority-v1:'+project+':'+id));
-  return old.find(level=>level&&valid(level))||'';
- }catch{return '';}
+  const legacy=old.find(level=>level&&valid(level));
+  if(legacy)return legacy;
+ }catch{}
+ return publishedPriorities[id]??'';
+}
+function buildPriorityShareURL(){
+ // Share markers only: no local questions, skin previews, or author settings.
+ const url=new URL('./',location.href);
+ url.hash=d?.id??'bubble';
+ url.searchParams.set('priorities',CATALOG.map(game=>game.id+':'+priorityCode[getGamePriority(game.id)]).join(','));
+ return url.href;
+}
+async function copyPriorityShareURL(){
+ const url=buildPriorityShareURL(),status=$('share-priority-status'),fallback=$('share-priority-fallback');
+ fallback.hidden=true;
+ try{await navigator.clipboard.writeText(url);status.textContent='已复制含优先级的链接。';}
+ catch{fallback.value=url;fallback.hidden=false;fallback.focus();fallback.select();status.textContent='请复制下方链接，包含当前优先级。';}
 }
 function showGamePriority(game, badge, option){
  const level=getGamePriority(game.id);
@@ -334,20 +367,19 @@ function showGamePriority(game, badge, option){
 }
 function priorityField(game){
  const wrap=el('div','game-priority-setting'), label=el('label','field'), select=el('select');
- const status=el('small','game-priority-help','选择后立即显示在首页。只做标记，不改排序。');
+ const status=el('small','game-priority-help','只做标记，不改排序。用「复制含优先级的链接」分享当前标记。');
  status.id='game-priority-help';status.setAttribute('role','status');
  select.setAttribute('aria-describedby',status.id);
  for(const [level,text] of gamePriorityLevels){const option=el('option','',text);option.value=level;select.append(option);}
  select.value=getGamePriority(game.id);
  select.onchange=()=>{
   const level=select.value;
+  priorityEdits.set(game.id,level);
   try{
    // Store even an empty choice so a legacy marker cannot reappear after clearing.
    localStorage.setItem(gamePriorityKey(game.id),level);
-   unsavedPriorities.delete(game.id);
    status.textContent=level?'已保存到本浏览器，并显示在首页。':'已清除首页优先级。';
   }catch{
-   unsavedPriorities.set(game.id,level);
    status.textContent='首页标记已更新，浏览器未允许保存，刷新后会恢复。';
   }
   const {badge,option}=priorityMarkers.get(game.id);
@@ -614,7 +646,7 @@ function readQuestionPrompt({automatic=false}={}){
   try{
    const u=new SpeechSynthesisUtterance(spoken);
    u.lang=d.id==='voice'?c.language:(/[\u3400-\u9fff]/.test(spoken)?'zh-CN':'en-US');
-   if(chickForest()||spoken===referencePromptText)u.rate=.86;
+   if(usesReferenceBubbleMotion()||spoken===referencePromptText)u.rate=.86;
    const voices=window.speechSynthesis.getVoices?.()||[];
    const voice=voices.find(v=>v.localService&&v.lang.replace('_','-').toLowerCase()===u.lang.toLowerCase());
    if(d.id==='selection')selectionSpeechVoice(u,spoken);else if(voice)u.voice=voice;
@@ -1474,10 +1506,13 @@ function animateBubbleBurst(b){
  b.classList.add('bursting');
  const effect=el('span','bubble-burst');
  effect.setAttribute('aria-hidden','true');
- if(chickForest()){effect.append(el('i','chick-burst'));b.append(effect);after(()=>{effect.remove();b.classList.remove('bursting');},duration);return;}
  if(pack){
   const im=el('img','bubble-pack-hit');im.alt='';im.src=pack.assets.hitEffect;effect.append(im);b.append(effect);
   im.animate([{transform:'scale(.62)',opacity:1},{transform:'scale(1.28)',opacity:0}],{duration,fill:'forwards'});
+  after(()=>{effect.remove();b.classList.remove('bursting');},duration);return;
+ }
+ if(usesReferenceBubbleMotion()){
+  effect.append(el('i','chick-burst'));b.append(effect);
   after(()=>{effect.remove();b.classList.remove('bursting');},duration);return;
  }
  effect.append(el('i','bubble-rupture'));
@@ -1633,8 +1668,8 @@ function renderBubbleGuide(){
  paintBubbleContent(b,label);
  b.setAttribute('aria-label','练习，点一下：'+(Object.hasOwn(ANIMAL_TOKEN,label)?ANIMAL_LABEL[ANIMAL_TOKEN[label]]:label));
  const halo=el('span','bubble-guide-halo');halo.setAttribute('aria-hidden','true');
- const hand=chickForest()?el('span','chick-guide-hand'):makeGuideHand();
- if(chickForest())for(const part of ['halo','ring','core','pointer'])hand.append(el('i','chick-hand-'+part));
+ const hand=usesReferenceBubbleMotion()?el('span','chick-guide-hand'):makeGuideHand();
+ if(usesReferenceBubbleMotion())for(const part of ['halo','ring','core','pointer'])hand.append(el('i','chick-hand-'+part));
  lane.append(b,halo,hand);field.append(lane);return field;
 }
 PLAY.bubble=()=>{
@@ -2027,6 +2062,7 @@ for(const game of CATALOG){
 }
 window.addEventListener('hashchange',openGame);
 mobileGames.onchange=()=>pickGame(mobileGames.value);
+$('share-priorities').onclick=copyPriorityShareURL;
 const configPanel=$('settings'),configWork=configPanel.parentElement;
 let configFrame=0;
 function sizeConfigPanel(){
