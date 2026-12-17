@@ -166,7 +166,7 @@
   current.cleanup();current=null;
  }
  function show(stage,args){
-  const {outcome,explanation,answers,action,actionText,streak,timedOut=false,preview=false,repaint=false}=args;
+  const {outcome,explanation,answers,action,actionText,streak,afterAnswerVoice,timedOut=false,preview=false,repaint=false}=args;
   clear();
   if(timer&&!preview){timer.state.labRemaining=Math.max(0,Math.ceil((timer.end-Date.now())/1000));const value=stage.querySelector('.lf-clock-value');if(value)value.textContent=formatCount(timer.state.labRemaining);stopTimer();}
   const corrected=!preview&&!timedOut&&outcome.tone==='corrected';
@@ -215,7 +215,9 @@
   function playVoice(){
    if(!voiceEnabled||voiceCancelled||voiceStarted||!rail.isConnected)return;
    clearTimeout(voiceTimer);voiceStarted=true;
-   stopVoice=film.voice.play(rail,()=>rail.isConnected&&!voiceCancelled);
+   const allowed=()=>rail.isConnected&&!voiceCancelled;
+   const play=()=>{if(allowed())stopVoice=film.voice.play(rail,allowed);};
+   if(afterAnswerVoice)afterAnswerVoice.then(play);else play();
   }
   function cancelVoice(){voiceCancelled=true;clearTimeout(voiceTimer);stopVoice();}
 

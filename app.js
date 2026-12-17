@@ -457,7 +457,7 @@ function say(text,type='',knowledgeError=true){
 function finish(good=true,t){if(s.ended)return;s.ended=true;s.win=good;s.selected=null;s.glow=null;bubbleMusic.scene(false);stopBubbleIdleVoice();stopQuestionPrompt();stopIO();say(t|| (good?'做对了，完成啦！':'未完成，可以查看解析或重玩。'),good?'good':'bad');$('explain').hidden=Boolean(globalThis.labFeedback)||!c.explanation.trim();$('explanation').textContent=c.explanation;globalThis.lessonUI?.finished(good);}
 function mistake(t='再试一次！'){if(!c.retry)finish(false,t+' 可重玩。');else say(t,'bad');}
 function ready(){const n=m.items?.length||0;const order=ordered(n);return {matched:new Set(), placed:{}, selected:null, glow:null, hits:0,bubbleHits:{},bubblePopped:new Set(), order, deck:m.pairs? (c.shuffle?mix(indices(m.pairs.length*2)):indices(m.pairs.length*2)):[],columns:m.pairs?ordered(m.pairs.length):[], picked:[], running:false, moleSlots:[], moleBlast:null, ended:false, win:false, traceAt:0, strokes:[], hint:hints[d.id],hintType:'', rec:false, answer:'', transcript:''};}
-function stopQuestion(){if(typeof stopSelectionAnswerSound==='function')stopSelectionAnswerSound();globalThis.labFeedback?.stopTimer();bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleCorrectSound();stopBubbleWrongSound();stopBubbleGuideVoice();stopBubbleIdleVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
+function stopQuestion(){if(typeof stopSelectionAnswerSound==='function')stopSelectionAnswerSound();globalThis.labFeedback?.stopTimer();bubbleMusic.scene(false);$('stage').querySelector('.operation-guide')?.cleanup?.();stopQuestionPrompt();stopBubbleAnswerVoice();stopBubbleCorrectSound();stopBubbleWrongSound();stopBubbleGuideVoice();stopBubbleIdleVoice();bubbleVoice()?.reset();generation++;timers.forEach(clearTimeout);timers.clear();endDrag(false);stopIO();moleAction=null;}
 const bubbleGuideSeen=new Set();
 let bubbleGuideVoice=null;
 function stopBubbleGuideVoice(){
@@ -550,7 +550,7 @@ function reset(replayGuide=false,resumeChoice=false){
 // One playback ticket per question, tied to the real start/end events.
 let questionVoice=null;
 const referencePromptText='三角龙喜欢吃什么食物呢？';
-function refreshBubbleMusicMix(){bubbleMusic.voice(Boolean(bubbleGuideVoice||questionVoice||bubbleIdleVoice));}
+function refreshBubbleMusicMix(){bubbleMusic.voice(Boolean(bubbleGuideVoice||questionVoice||bubbleIdleVoice||bubbleAnswerVoice));}
 function syncQuestionSpeaker(){
  refreshBubbleMusicMix();
  const button=$('stage').querySelector('.game-top .prompt-audio');
@@ -572,7 +572,7 @@ function stopQuestionPrompt(){
 }
 function readQuestionPrompt({automatic=false}={}){
  if(!s||s.guide||s.ended)return;
- if(d.id==='bubble'&&!automatic)noteBubbleActivity(false);
+ if(d.id==='bubble'&&!automatic){noteBubbleActivity(false);stopBubbleAnswerVoice();}
  if(s.choiceRun){if(!automatic)choiceReferenceAudio($('stage').querySelector('.prompt-audio'),m.promptAudio,m.promptSpeech||c.prompt);return;}
  const stage=$('stage'), text=(stage.dataset.spoken||stage.querySelector('.game-top .prompt-copy')?.textContent||c.prompt||'').trim();
  const gate=d.id==='bubble'&&!s.bubbleWave?.length?'bubble':d.id==='mole'&&!s.running?'mole':'';
@@ -1395,10 +1395,66 @@ function playBubbleCorrectSound(){
   audio.play()?.catch(()=>{});
  }catch{}
 }
+let bubbleAnswerVoice=null;
+function stopBubbleAnswerVoice(){
+ const old=bubbleAnswerVoice;
+ if(!old)return;
+ bubbleAnswerVoice=null;
+ try{old.stop?.();}finally{clearTimeout(old.cutoff);old.resolve();refreshBubbleMusicMix();}
+}
+function speakBubbleAnswer(label){
+ const words=bubbleName(label).trim();
+ if(!words||globalThis.labFeedback?.voice()===false)return;
+ stopQuestionPrompt();stopBubbleAnswerVoice();bubbleVoice()?.stop();
+ const ticket={stop:null};
+ ticket.finished=new Promise(resolve=>{ticket.resolve=resolve;});
+ bubbleAnswerVoice=ticket;refreshBubbleMusicMix();
+ const done=()=>{if(bubbleAnswerVoice===ticket)stopBubbleAnswerVoice();};
+ ticket.cutoff=setTimeout(done,6500);
+ const fallback=()=>{
+  if(bubbleAnswerVoice!==ticket)return;
+  ticket.stop?.();
+  if(!window.speechSynthesis||typeof SpeechSynthesisUtterance!=='function'){done();return;}
+  try{
+   const line=new SpeechSynthesisUtterance(words);
+   line.lang=/[\u3400-\u9fff]/u.test(words)?'zh-CN':/[a-z]/i.test(words)?'en-US':'zh-CN';
+   line.rate=.88;
+   const voices=speechSynthesis.getVoices?.()??[];
+   line.voice=voices.find(v=>v.lang===line.lang&&v.localService)||voices.find(v=>v.lang===line.lang)||null;
+   line.onend=line.onerror=done;
+   ticket.stop=()=>{line.onend=line.onerror=null;speechSynthesis.cancel();};
+   speechSynthesis.speak(line);
+  }catch{done();}
+ };
+ const source=globalThis.labNarration?.(words);
+ if(!source){fallback();return;}
+ try{
+  const audio=new Audio(source);audio.onended=done;audio.onerror=fallback;
+  audio.volume=.92;
+  ticket.stop=()=>{audio.onended=audio.onerror=null;audio.pause();};
+  audio.play()?.catch(fallback);
+ }catch{fallback();}
+}
+function flashBubbleAnswer(b){
+ const orb=b.querySelector('.bubble-glass-orb');
+ if(!orb)return;
+ const content=el('span','bubble-answer-flash');
+ content.setAttribute('aria-hidden','true');
+ for(const child of orb.childNodes)content.append(child.cloneNode(true));
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const burst=currentBubblePack()?.motions.hit??BUBBLE_BURST_MS;
+ const lead=reduced?0:Math.min(150,burst),duration=reduced?240:280;
+ b.style.setProperty('--answer-flash-delay',lead+'ms');
+ b.style.setProperty('--answer-flash-duration',duration+'ms');
+ b.append(content);b.classList.add('show-answer-flash');
+ s.lastBubbleBurst=Math.max(s.lastBubbleBurst??0,performance.now()+lead+duration);
+ after(()=>{content.remove();b.classList.remove('show-answer-flash');},lead+duration);
+}
 function burstBubble(i,b){
  s.bubblePopped.add(i);
  animateBubbleBurst(b);
  stopBubbleWrongSound();playBubbleCorrectSound();
+ if(!bubbleVoiceTrial){flashBubbleAnswer(b);speakBubbleAnswer(m.items[i]);}
 }
 function animateBubbleBurst(b){
  b.disabled=true;
@@ -1990,7 +2046,7 @@ $('mobile-settings').onclick=()=>{
 };
 }
 else $('bubble-trial-skin').onchange=openGame;
-window.addEventListener('pagehide',()=>{stopQuestionPrompt();stopBubbleWrongSound();stopBubbleGuideVoice();stopBubbleIdleVoice();stopIO();});
+window.addEventListener('pagehide',()=>{stopQuestionPrompt();stopBubbleAnswerVoice();stopBubbleWrongSound();stopBubbleGuideVoice();stopBubbleIdleVoice();stopIO();});
 window.addEventListener('pageshow',e=>{
  if(e.persisted&&s&&!s.guide&&!s.ended&&!questionVoice&&((d?.id==='mole'&&!s.running)||(d?.id==='bubble'&&!s.bubbleWave?.length)))readQuestionPrompt({automatic:true});
 });
