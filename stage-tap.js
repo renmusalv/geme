@@ -41,8 +41,7 @@
   const old=stage.querySelectorAll(':scope > .tap-spark-ring');if(old.length>=8)old[0].remove();
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   svg.setAttribute('viewBox','-96 -96 192 192');svg.setAttribute('focusable','false');
-  // Measured against the supplied clip: first visible ring ~11 px,
-  // then ~33 px at 80 ms, opening to ~45 px before fading out.
+  // Recreate the expanding ring, six rays, two dots and two asymmetrical stars.
   svg.innerHTML='<circle class="tap-spark-circle" r="45" fill="none" stroke="#f8fff3" stroke-width="2.2"/>'+
    '<g class="tap-spark-rays" fill="#f8fff3">'+
    '<path d="M-67-14l14 3 M-24-68l5 13 M48-49l-9 10 M53 16l13 4 M16 54l4 13 M-33 48l-8 9" fill="none" stroke="#f8fff3" stroke-width="5.5" stroke-linecap="round"/>'+
@@ -50,8 +49,40 @@
    '<g class="tap-spark-stars" fill="#ffd74d">'+
    '<path transform="translate(-71 20) rotate(-11) scale(1.17)" d="M0-10Q2-10 3-6L4-3 9-1Q12 0 9 2L4 4 2 9Q0 12-2 9L-4 4-9 2Q-12 0-9-2L-4-4-2-9Q-1-11 0-10Z"/>'+
    '<path transform="translate(68 -17) rotate(34) scale(.94)" d="M0-10Q2-10 3-6L4-3 9-1Q12 0 9 2L4 4 2 9Q0 12-2 9L-4 4-9 2Q-12 0-9-2L-4-4-2-9Q-1-11 0-10Z"/></g>';
+  const ring=svg.querySelector('.tap-spark-circle');
+  const rays=svg.querySelector('.tap-spark-rays');
+  const stars=svg.querySelector('.tap-spark-stars');
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const limit=(n)=>Math.max(0,Math.min(1,n));
+  const ease=(n)=>1-Math.pow(1-limit(n),2.25);
+  const draw=(ms)=>{
+   // Set SVG geometry on each frame; CSS overrides cannot flatten the sequence.
+   const size=ease(ms/425);
+   const fade=1-limit((ms-275)/245);
+   ring.setAttribute('r',(reduced?27+11*size:10+36*size).toFixed(2));
+   ring.setAttribute('opacity',((.56+.44*ease(ms/112))*Math.pow(fade,1.15)).toFixed(3));
+   const rayTime=ease((ms-25)/290), starTime=ease((ms-48)/305);
+   const rayAlpha=ease((ms-25)/100)*Math.pow(1-limit((ms-240)/245),1.2);
+   const starAlpha=ease((ms-48)/95)*Math.pow(1-limit((ms-272)/232),1.25);
+   rays.setAttribute('transform','scale('+(reduced?.8+.2*rayTime:.34+.71*rayTime).toFixed(4)+')');
+   stars.setAttribute('transform','scale('+(reduced?.8+.2*starTime:.43+.67*starTime).toFixed(4)+')');
+   rays.setAttribute('opacity',(rayAlpha*(reduced?.55:1)).toFixed(3));
+   stars.setAttribute('opacity',(starAlpha*(reduced?.65:1)).toFixed(3));
+  };
+  draw(0);
   target.append(svg);stage.append(target);
-  const cleanup=setTimeout(()=>target.remove(),560);
-  target.addEventListener('animationend',e=>{if(e.target===target){clearTimeout(cleanup);target.remove();}});
+  let startTime=null;
+  const cleanup=setTimeout(()=>target.remove(),900);
+  function frame(now){
+   if(!target.isConnected||generation!==start.version){
+    clearTimeout(cleanup);target.remove();return;
+   }
+   startTime??=now;
+   const ms=now-startTime;
+   if(ms>=520){clearTimeout(cleanup);target.remove();return;}
+   draw(ms);
+   requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
  },{capture:true,passive:true});
 })();
