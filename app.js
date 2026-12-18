@@ -702,10 +702,10 @@ function showStageResult(stage){
 }
 function render(){
  const stage=$('stage'), focus=document.activeElement?.dataset?.focus, voiceActive=document.activeElement?.id==='voiceSim';
- // Timed waves and other repaints may happen during a neutral cloud acknowledgment.
- // Do not detach that animation unless the question actually changes or ends.
+ // Timed waves and other repaints may happen during a neutral tap acknowledgment.
+ // Do not detach that animation unless the question actually changes.
  for(const child of [...stage.childNodes]){
-  if(!s.ended&&child.nodeType===1&&child.classList.contains('tap-cloud-rain')&&child.dataset.generation===String(generation))continue;
+  if(child.nodeType===1&&child.classList.contains('tap-spark-ring')&&child.dataset.generation===String(generation))continue;
   child.remove();
  }
  const nativeGuide=Boolean(s.guide&&SCENE_GUIDES.has(d.id));
